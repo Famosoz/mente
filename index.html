@@ -209,7 +209,7 @@
 
   .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;flex:none}
   .goals::-webkit-scrollbar{display:none}
-  .goal{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:14px 16px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+  .goal{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:10px;padding:14px 16px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
   .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
   .g-name{font-size:17px;font-weight:600}
   .g-check{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--card2);color:var(--text)}
@@ -249,6 +249,7 @@
   .cal-grid{flex:1;grid-auto-rows:minmax(0,1fr);min-height:0}
   .cal-day{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 2px;min-width:0;overflow:hidden;text-align:left}
   .cal-day.out>*{opacity:.35}
+  .cal-day.sel{box-shadow:inset 0 0 0 1px var(--muted);border-radius:10px}
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
   .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
@@ -507,7 +508,7 @@ function calendarView(){
   for (let i = 0; i < weeks * 7; i++){
     const date = new Date(y, m, i - lead + 1, 12), day = iso(date), evs = eventsOn(day);
     const room = weeks > 5 ? 2 : 3;
-    cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
+    cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
       <span class="cal-num ${tone(date.getDay())}">${date.getDate()}</span>
       ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
       ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
@@ -521,6 +522,7 @@ function calendarView(){
 function moveMonth(step){ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + step, 1, 12); render(); }
 function openDay(day){
   calDay = day;
+  $('view').querySelectorAll('[data-cday]').forEach(c => c.classList.toggle('sel', c.dataset.cday === day));
   $('dayTitle').textContent = longDay(day);
   $('dayList').innerHTML = eventsOn(day).map(e => `<button type="button" class="ev-row" data-ev="${e.id}" style="--c:${e.color}"><i></i><span><b>${esc(e.title)}</b>
     <small>${e.allday ? 'Dia inteiro' : [e.from, e.to].filter(Boolean).join(' – ') || 'Sem horário'}${e.place ? ' · ' + esc(e.place) : ''}</small></span></button>`).join('') || empty('Nenhum evento.');
