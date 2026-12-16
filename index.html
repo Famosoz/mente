@@ -56,6 +56,8 @@
   .search span{flex:1;text-align:left}
   kbd{font:10px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
   .avatar{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700;font-size:12px}
+  .avatar.on{box-shadow:0 0 0 2px #22c55e}
+  .pill[hidden]{display:none}
 
   #view{padding:16px 26px 40px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
@@ -196,6 +198,7 @@
       <div class="hello"><h1 id="hello"></h1><div class="date" id="date"></div></div>
       <button class="search" id="openSearch" aria-label="Buscar"></button>
       <button class="icon-btn" id="themeBtn"></button>
+      <button class="pill" id="login" hidden>Entrar</button>
       <div class="avatar" id="avatar"></div>
     </header>
     <div id="view"></div>
@@ -234,7 +237,8 @@ const KEY = 'minhavida.v1';
 let data = {name:'', tasks:[], events:[]};
 try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
 data.name ||= 'Gabriel';
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+let onSave = () => {}; // a sincronização (sync.js) se liga aqui
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} onSave(); };
 
 const pad = n => String(n).padStart(2,'0');
 const iso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -849,5 +853,6 @@ document.addEventListener('keydown', e => {
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
