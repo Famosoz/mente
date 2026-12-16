@@ -25,7 +25,8 @@
     --accent:#131418; --on-accent:#fff; --edge:#c9cacf;
     color-scheme:light;
   }
-  *{box-sizing:border-box;margin:0;padding:0}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :focus:not(:focus-visible),dialog:focus{outline:0}
   body{background:var(--bg);color:var(--text);font:14px/1.45 "Space Grotesk","Segoe UI",system-ui,sans-serif}
   button,input,select{font:inherit;color:inherit;background:none;border:0;outline:0}
   button{cursor:pointer}
@@ -161,9 +162,12 @@
   .bbar button:hover{background:var(--card)}
   .bbar button.on{background:var(--accent);color:var(--on-accent)}
   .bbar input{padding:5px 10px;font-size:12px;width:170px}
-  #tools{bottom:10px;left:50%;transform:translateX(-50%)}
+  #tools{left:0;right:0;bottom:0;width:auto;max-width:none;flex-wrap:nowrap;gap:2px;background:var(--card);border-width:1px 0 0;border-radius:0;box-shadow:none;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #tools button{flex:1;max-width:56px;height:42px;display:grid;place-items:center;border-radius:10px;padding:0;font-weight:700;font-size:15px;color:var(--muted)}
+  #tools button.on{color:var(--on-accent)}
+  #tools svg{width:21px;height:21px}
   #selbar{top:10px;left:50%;transform:translateX(-50%)}
-  #zoombar{top:10px;right:8px}
+  #zoombar{bottom:calc(66px + env(safe-area-inset-bottom));right:8px}
   .bbar .sw{width:22px;height:22px;padding:0;border:1px solid var(--edge)}
   .hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--faint);pointer-events:none}
 
@@ -187,7 +191,11 @@
   #noteMenu button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px}
   #noteMenu button:hover{background:var(--card2)}
   #menuTrash{color:#e5484d}
-  .note .open,.item .open{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .note,.item,.rows,.grid,.sec,#noteMenu{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+
+  .app.reading #view.wide{height:100vh;height:100dvh;padding:0;gap:0}
+  .app.reading .bhead{padding:10px 14px}
+  .app.reading .canvas{flex:1;height:auto;min-height:0;border-width:1px 0 0;border-radius:0}
 
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
@@ -202,8 +210,6 @@
     header .pill{padding:6px 11px}
     #view{padding:12px}
     #view.wide{padding:8px}
-    .canvas{height:calc(100vh - 190px)}
-    #zoombar{top:auto;bottom:150px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
    
    
@@ -292,7 +298,7 @@ function views(){
 
 // ---------- Quadros ----------
 data.boards ||= [];
-let boardId = null, tool = 'move', sel = null, drag = null, history = [];
+let boardTrash = false, boardId = null, tool = 'move', sel = null, drag = null, history = [];
 let view = {x:40, y:40, z:1};
 const SHAPES = {
   rect:{name:'Processo', w:150, h:70, svg:'<rect width="100" height="100" rx="6"/>'},
@@ -318,17 +324,23 @@ function newBoard(){
 
 function boardsView(){
   if (board()) return `<div class="bhead"><button class="link" data-bcmd="back">← Quadros</button>
-      <input id="btitle" placeholder="Quadro sem nome" value="${esc(board().title)}" autocomplete="off">
-      <button class="link" data-bcmd="destroy">Excluir quadro</button></div>
+      <input id="btitle" placeholder="Quadro sem nome" value="${esc(board().title)}" autocomplete="off"></div>
     <div class="canvas" id="canvas"><div id="world"><svg id="lines"></svg><div id="nodes"></div></div>
       <div class="hint" id="hint">Escolha uma forma na barra de baixo.<br>Depois puxe a bolinha azul para ligar à próxima.</div>
       <div class="bbar" id="selbar"></div><div class="bbar" id="zoombar"></div><div class="bbar" id="tools"></div></div>`;
-  const list = [...data.boards].sort((a,b) => b.updated - a.updated);
-  return `<div class="head" style="margin:0"><h2>Seus quadros</h2><span class="count">${list.length}</span>
-      <button class="pill" data-newboard style="margin-left:auto">+ Novo quadro</button></div>
-    ${list.length ? `<div class="grid">${list.map(b => `<div class="card note"><button class="open" data-board="${b.id}">
-      <b>${esc(b.title || 'Quadro sem nome')}</b><span class="prev">${esc(b.items.map(i => i.text).filter(Boolean).slice(0,6).join('\n'))}</span></button>
-      <div class="foot"><small>${br(iso(new Date(b.updated)))}</small></div></div>`).join('')}</div>` : empty('Nenhum quadro ainda.')}`;
+  const trash = boardTrash;
+  const list = data.boards.filter(b => !!b.trashed === trash).sort((a,b) => b.updated - a.updated);
+  const chip = (on, label, v) => `<button class="tab ${on ? 'on' : ''}" data-btab="${v}">${label}</button>`;
+  const name = b => esc(b.title || 'Quadro sem nome');
+  const open = b => trash ? '' : `data-board="${b.id}"`;
+  const acts = b => trash ? `<button data-brestore="${b.id}">Restaurar</button><button data-bdestroy="${b.id}">Excluir de vez</button>` : '';
+  const card = b => `<div class="card note slim"><button class="open" ${open(b)}><b>${name(b)}</b></button>
+    <div class="foot"><small>${br(iso(new Date(b.updated)))}</small>${acts(b)}</div></div>`;
+  const row = b => `<div class="item"><button class="open" ${open(b)}><span class="info"><b>${name(b)}</b><small>${when(b.updated)}</small></span></button>${acts(b)}</div>`;
+  return `<div class="chips">${chip(!trash, 'Todos', 'all')}${chip(trash, 'Lixeira', 'trash')}
+      <span style="flex:1"></span>${viewBtn()}<button class="pill" data-newboard>+ Novo quadro</button></div>
+    ${!list.length ? empty(trash ? 'A lixeira está vazia.' : 'Nenhum quadro ainda.')
+      : data.view === 'list' ? `<div class="rows">${list.map(row).join('')}</div>` : `<div class="grid">${list.map(card).join('')}</div>`}`;
 }
 
 // ponto na borda da forma, na direção do outro
@@ -375,8 +387,19 @@ function draw(){
 
 function drawBars(){
   const btn = (cmd, label, on) => `<button data-bcmd="${cmd}" class="${on ? 'on' : ''}">${label}</button>`;
-  $('tools').innerHTML = btn('move', 'Mover', tool === 'move') + btn('pen', 'Caneta', tool === 'pen')
-    + Object.entries(SHAPES).map(([k,v]) => `<button data-add="${k}">+ ${v.name}</button>`).join('') + btn('undo', '↶ Desfazer');
+  const tool_ = (attr, name, inner, on) => `<button ${attr} class="${on ? 'on' : ''}" title="${name}" aria-label="${name}">${inner}</button>`;
+  const draws = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    rect:draws('<rect x="3" y="7" width="18" height="10" rx="2"/>'),
+    oval:draws('<rect x="3" y="7" width="18" height="10" rx="5"/>'),
+    diamond:draws('<path d="m12 4 9 8-9 8-9-8z"/>'),
+    sticky:draws('<path d="M4 4h16v10l-6 6H4zM14 20v-6h6"/>'),
+    text:'Aa'
+  };
+  $('tools').innerHTML = tool_('data-bcmd="move"', 'Mover', draws('<path d="m5 3 14 8-6 2-3 6z"/>'), tool === 'move')
+    + tool_('data-bcmd="pen"', 'Caneta', draws('<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>'), tool === 'pen')
+    + Object.entries(SHAPES).map(([k,v]) => tool_(`data-add="${k}"`, v.name, ICON[k])).join('')
+    + tool_('data-bcmd="undo"', 'Desfazer', draws('<path d="M9 7H4V2M4 7a8 8 0 1 1-1 7"/>'));
   $('zoombar').innerHTML = btn('out', '−') + btn('fit', Math.round(view.z*100) + '%') + btn('in', '+');
   let html = '';
   if (sel?.kind === 'node') html = [0,1,2,3,4].map(c => `<button class="sw" data-color="${c}" aria-label="Cor ${c+1}" style="background:${['var(--card)','#ffe58a','#bfdbfe','#bbf7d0','#fbcfe8'][c]}"></button>`).join('')
@@ -509,6 +532,12 @@ document.addEventListener('click', e => {
   const d = el.dataset;
   if ('newboard' in d) return newBoard();
   if (d.board){ $('palette').close(); return openBoard(d.board); }
+  if (d.btab){ boardTrash = d.btab === 'trash'; return render(); }
+  if (d.brestore){ const b = data.boards.find(b => b.id === d.brestore); b.trashed = false; b.updated = Date.now(); save(); return render(); }
+  if (d.bdestroy){
+    if (!confirm('Excluir este quadro de vez? Não dá para desfazer.')) return;
+    data.boards = data.boards.filter(b => b.id !== d.bdestroy); save(); return render();
+  }
   if (!board()) return;
   if (d.add){
     const r = $('canvas').getBoundingClientRect(), k = board().items.length % 5;
@@ -520,10 +549,6 @@ document.addEventListener('click', e => {
   else if (d.bcmd){
     const c = d.bcmd;
     if (c === 'back'){ boardId = null; render(); }
-    else if (c === 'destroy'){
-      if (!confirm('Excluir este quadro? Não dá para desfazer.')) return;
-      data.boards = data.boards.filter(b => b.id !== boardId); boardId = null; save(); render();
-    }
     else if (c === 'move' || c === 'pen'){ tool = c; sel = null; $('canvas').classList.toggle('pen', c === 'pen'); draw(); }
     else if (c === 'undo') undo();
     else if (c === 'del') removeSelected();
@@ -630,7 +655,7 @@ function editorView(n){
   const acts = n.trashed
     ? `<button class="pill" data-act="restore">Restaurar</button><button class="link" data-act="destroy">Excluir de vez</button>`
     : `<select id="nfolder" aria-label="Pasta"><option value="">Sem pasta</option>${data.folders.map(f => `<option value="${f.id}" ${n.folder===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
-       <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button><button class="link" data-act="trash">Mover para a lixeira</button>`;
+       <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>`;
   return `<section class="card editor">
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
@@ -834,7 +859,7 @@ function render(){
   $('date').textContent = d[0].toUpperCase() + d.slice(1);
   $('avatar').textContent = data.name ? data.name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase() : '?';
   $('app').classList.toggle('noside', !!data.sideHidden);
-  $('app').classList.toggle('reading', page === 'notas' && !!note());
+  $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
   $('view').innerHTML = views();
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
@@ -867,7 +892,7 @@ function search(){
   const items = [
     ...Object.entries(PAGES).map(([k,v]) => [v[0], k, v[1]]),
     ...data.notes.filter(n => !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
-    , ...data.boards.map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
+    , ...data.boards.filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
   ].filter(i => i[0].toLowerCase().includes(q));
   $('results').innerHTML = items.map(i => `<button class="nav" ${i[3] ? `data-note="${i[3]}"` : i[4] ? `data-board="${i[4]}"` : `data-go="${i[1]}"`}>${icon(i[2])}<span>${esc(i[0])}</span></button>`).join('') || empty('Nada encontrado.');
 }
@@ -902,34 +927,39 @@ $('install').onclick = async () => {
 };
 
 // segurar uma nota abre o menu
-let holdTimer = null, holdAt = null, held = false, menuId = null;
-const pressable = e => { const el = e.target.closest?.('.note .open[data-note], .item .open[data-note]');
-  return el && data.notes.some(n => n.id === el.dataset.note && !n.trashed) ? el : null; };
-function noteMenu(id){
+let holdTimer = null, holdAt = null, held = false, menuKey = null;
+const findItem = key => key.board ? data.boards.find(b => b.id === key.board) : data.notes.find(n => n.id === key.note);
+const pressable = e => {
+  const d = e.target.closest?.('.note, .item')?.querySelector('[data-note], [data-board]')?.dataset;
+  if (!d) return null;
+  const key = d.board ? {board:d.board} : {note:d.note}, x = findItem(key);
+  return x && !x.trashed ? key : null;
+};
+function noteMenu(key){
   if ($('noteMenu').open) return;
-  menuId = id; held = true;
-  $('menuTitle').textContent = data.notes.find(n => n.id === id).title || 'Sem título';
+  menuKey = key; held = true;
+  $('menuTitle').textContent = findItem(key).title || (key.board ? 'Quadro sem nome' : 'Sem título');
   $('noteMenu').showModal();
 }
 const release = () => clearTimeout(holdTimer);
 document.addEventListener('pointerdown', e => {
   release(); held = false;
-  const el = pressable(e); if (!el || e.button > 0) return;
+  const key = pressable(e); if (!key || e.button > 0) return;
   holdAt = [e.clientX, e.clientY];
-  holdTimer = setTimeout(() => noteMenu(el.dataset.note), 500);
+  holdTimer = setTimeout(() => noteMenu(key), 500);
 });
 // arrastar para rolar a tela não conta como segurar
 document.addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 10) release(); });
 document.addEventListener('pointerup', release);
 document.addEventListener('pointercancel', release);
-document.addEventListener('contextmenu', e => { const el = pressable(e); if (el){ e.preventDefault(); release(); noteMenu(el.dataset.note); } });
+document.addEventListener('contextmenu', e => { const key = pressable(e); if (key){ e.preventDefault(); release(); noteMenu(key); } });
 // o toque que abriu o menu não deve abrir a nota nem acionar um botão do menu
 document.addEventListener('click', e => { if (held && e.detail){ held = false; e.stopPropagation(); e.preventDefault(); } }, true);
 $('menuCancel').onclick = () => $('noteMenu').close();
 $('noteMenu').onclick = e => { if (e.target === $('noteMenu')) $('noteMenu').close(); };
 $('menuTrash').onclick = () => {
-  const n = data.notes.find(n => n.id === menuId);
-  if (n){ n.trashed = true; n.pinned = false; save(); }
+  const x = findItem(menuKey);
+  if (x){ x.trashed = true; if (menuKey.board) x.updated = Date.now(); else x.pinned = false; save(); }
   $('noteMenu').close(); render();
 };
 
