@@ -95,10 +95,9 @@
   .note .foot button.on{color:#f5b800} .note .foot button.on svg{fill:currentColor}
   .sec{font-weight:600;margin:4px 4px 8px}
   .rows{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 14px;margin-bottom:14px}
-  .item{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
   .item:last-child{border:0}
   .item .open{display:flex;align-items:center;gap:16px;flex:1;min-width:0;text-align:left}
-  .thumb{width:64px;height:80px;flex:none;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:7px 6px;font-size:5px;line-height:1.6;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
   .info{flex:1;min-width:0}
   .info b{display:block;font-size:16px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .info small{color:var(--faint);font-size:12px}
@@ -106,6 +105,7 @@
   .item > button:not(.open):hover{background:var(--card2);color:var(--text)}
   .item > button:not(.open).on{color:#f5b800} .item > button:not(.open).on svg{fill:currentColor}
   .note .foot svg{width:15px;height:15px}
+  .note.slim{height:auto;gap:10px;padding:12px 14px}
   .note b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .note .prev{flex:1;overflow:hidden;color:var(--muted);font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
   .note small{color:var(--faint);font-size:11px}
@@ -198,7 +198,7 @@
     #zoombar{top:auto;bottom:150px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
     .editor{padding:14px 12px 30px}
-    .item .open{gap:10px} .thumb{width:44px;height:58px}
+   
   }
 </style>
 </head>
@@ -561,10 +561,6 @@ function noteCards(){
   return showNotes(list);
 }
 
-const preview = n => {
-  const mark = b => ({todo: b.done ? '☑ ' : '☐ ', ul:'• ', ol:'• '}[b.type] || '');
-  return esc(n.blocks.filter(b => b.text).slice(0,8).map(b => mark(b) + b.text).join('\n'));
-};
 const pinBtn = n => { const label = n.pinned ? 'Desafixar' : 'Fixar';
   return `<button class="${n.pinned ? 'on' : ''}" data-pin="${n.id}" title="${label}" aria-label="${label}">${icon('star')}</button>`; };
 const trashBtn = n => n.trashed
@@ -572,10 +568,9 @@ const trashBtn = n => n.trashed
   : `<button data-trash="${n.id}" title="Mover para a lixeira" aria-label="Mover para a lixeira">${icon('trash')}</button>`;
 
 function noteCard(n){
-  return `<div class="card note">
+  return `<div class="card note slim">
     <button class="open" data-note="${n.id}">
-      <b>${esc(n.title || 'Sem título')}</b>
-      <span class="prev">${preview(n)}</span></button>
+      <b>${esc(n.title || 'Sem título')}</b></button>
     <div class="foot"><small>${br(iso(new Date(n.updated)))}</small>${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div></div>`;
 }
 
@@ -587,8 +582,7 @@ function when(t){
 }
 function noteRow(n){
   return `<div class="item">
-    <button class="open" data-note="${n.id}"><span class="thumb">${preview(n)}</span>
-      <span class="info"><b>${esc(n.title || 'Sem título')}</b><small>${when(n.updated)}</small></span></button>
+    <button class="open" data-note="${n.id}"><span class="info"><b>${esc(n.title || 'Sem título')}</b><small>${when(n.updated)}</small></span></button>
     ${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div>`;
 }
 
