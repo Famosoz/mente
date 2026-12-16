@@ -207,17 +207,17 @@
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
 
-  .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;flex:none}
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,340px));column-gap:10px;align-items:stretch}
+  .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0}
   .goals::-webkit-scrollbar{display:none}
-  .goal{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:10px;padding:14px 16px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
-  .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-  .g-name{font-size:17px;font-weight:600}
+  .goal{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:6px;padding:10px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+  .g-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .g-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .g-check{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--card2);color:var(--text)}
   .g-check svg{width:22px;height:22px;stroke-width:2}
   .g-check.on{background:var(--g);color:var(--on-g)}
   .g-check.on svg{stroke-width:3.400}
   .g-stats{display:flex;flex-direction:column;gap:4px}
-  .g-stats.row{flex-direction:row;gap:14px;margin-top:2px}
   .g-stat{display:flex;align-items:center;gap:6px;color:var(--muted);min-height:20px}
   .g-stat svg{width:16px;height:16px;flex:none}
   .g-stat.hot{color:var(--text);font-weight:600}
@@ -226,14 +226,14 @@
   .g-day.on{background:var(--g);color:var(--on-g)}
   .g-day:disabled{opacity:.45;cursor:default}
   .g-day svg{width:60%;height:60%;stroke-width:3}
-  .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:100%;max-width:360px;margin:0 auto}
-  .g-weeks{display:grid;grid-auto-flow:column;justify-content:space-between}
-  .g-labels{position:relative;height:14px;font-size:11px;color:var(--muted)}
-  .g-labels span{position:absolute;top:0}
-  .g-foot{color:var(--muted);font-size:12px}
-  .g-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
-  .g-totals div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
-  .g-totals b{font-size:18px;color:var(--text)}
+  .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:auto}
+  .mini{display:flex;flex-direction:column;gap:6px;padding:10px;text-align:left;font-variant-numeric:tabular-nums}
+  .mini b{font-size:14px;font-weight:600;line-height:20px}
+  .mini-grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-items:center;justify-items:center;font-size:10px}
+  .mini-grid i{font-style:normal;color:var(--muted)}
+  .mini-grid span{position:relative;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+  .mini-grid span.today{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
+  .mini-grid span.has::after{content:"";position:absolute;bottom:-2px;width:4px;height:4px;border-radius:50%;background:var(--c)}
   .g-dots{display:flex;justify-content:center;margin-top:-8px}
   .g-dots button{width:44px;height:28px;display:grid;place-items:center}
   .g-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--edge);transition:width .2s}
@@ -262,10 +262,8 @@
   .ev-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
   .ev-row i{width:4px;align-self:stretch;border-radius:4px;background:var(--c);flex:none}
   .ev-row b{display:block;overflow-wrap:anywhere}
-  .ev-row small{color:var(--muted)}
   #eventDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
   #eventDlg label input,#eventDlg label select{width:auto;border:0;padding:4px 0;background:var(--card);color:var(--text);text-align:right;font:inherit}
-  #eventDlg input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
   #eventDlg input[hidden],#eventDlg label[hidden],#eventDlg button[hidden]{display:none}
   .swatches{display:flex;justify-content:center;gap:4px;padding:8px}
   .swatches button{width:40px;height:40px;display:grid;place-items:center}
@@ -288,7 +286,7 @@
     [data-page=calendario] #view{padding:8px} [data-page=calendario] header{padding:8px 12px} [data-page=calendario] header .hello{display:none}
     [data-page=calendario] .cal{height:calc(100dvh - 138px);min-height:360px}
     header .pill{padding:6px 11px}
-    #view{padding:12px}
+    #view{padding:12px} [data-page=inicio] #view{padding:12px 8px} .duo{column-gap:8px}
     #view.wide{padding:8px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
    
@@ -327,13 +325,8 @@
   <form id="eventForm">
     <h3 id="eventHead"></h3>
     <input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
-    <label>Dia inteiro<input type="checkbox" name="allday"></label>
     <label>Data<input type="date" name="date" required></label>
     <label>Até (opcional)<input type="date" name="end"></label>
-    <label data-time>Começa<input type="time" name="from"></label>
-    <label data-time>Termina<input type="time" name="to"></label>
-    <label>Repetir<select name="repeat"><option value="">Não repetir</option><option value="day">Todo dia</option><option value="week">Toda semana</option><option value="month">Todo mês</option><option value="year">Todo ano</option></select></label>
-    <label>Local<input name="place" autocomplete="off"></label>
     <div class="swatches" id="swatches"></div>
     <div class="dlg-actions"><button type="button" class="link" data-cal="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-cal="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
@@ -420,8 +413,8 @@ const G_FLAME = gSvg('<path d="M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.2
 const G_TROPHY = gSvg('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 21h8l-1-3H9z"/>');
 const plural = (n, one, many) => n === 1 ? one : many;
 
-const gStat = (svg, n, label, extra = '') => `<span class="g-stat ${n ? 'hot' : ''}" role="img" aria-label="${label}">${svg}<span aria-hidden="true">${n}${extra}</span></span>`;
-const gFlame = (st, long) => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`, long ? ' ' + plural(st.streak, 'dia seguido', 'dias seguidos') : '');
+const gStat = (svg, n, label) => `<span class="g-stat ${n ? 'hot' : ''}" role="img" aria-label="${label}">${svg}<span aria-hidden="true">${n}</span></span>`;
+const gFlame = st => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`);
 const gTrophy = st => gStat(G_TROPHY, st.record, `Recorde: ${st.record} ${plural(st.record, 'dia', 'dias')}`);
 
 function gDay(goal, st, d, tick){
@@ -429,73 +422,51 @@ function gDay(goal, st, d, tick){
   const label = dayDate(d).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
   return `<button class="g-day ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${d}" ${d > st.today ? 'disabled' : ''} aria-pressed="${done}" aria-label="${label}, ${done ? 'feito' : 'não feito'}">${done && tick ? G_CHECK : ''}</button>`;
 }
-// colunas = semanas (domingo em cima); a última é a semana atual
-function gWeeks(goal, st, width, cell, gap){
-  const weeks = Math.max(1, Math.min(57, Math.floor((width + gap) / (cell + gap))));
-  const first = st.today - dayDate(st.today).getUTCDay() - 7 * (weeks - 1);
-  const step = weeks > 1 ? (width - cell) / (weeks - 1) : 0;
-  const month = d => dayDate(d).toLocaleDateString('pt-BR', {month:'short', timeZone:'UTC'}).replace('.', '').replace(/^./, c => c.toUpperCase());
-  const labels = [];
-  let cells = '';
-  for (let w = 0; w < weeks; w++){
-    const sunday = first + 7 * w, end = dayDate(sunday + 6);
-    if (end.getUTCDate() <= 7) labels.push([w, month(sunday + 6)]); // a semana que contém o dia 1
-    for (let i = 0; i < 7; i++) cells += gDay(goal, st, sunday + i, cell >= 24);
-  }
-  if (!labels.length || labels[0][0] >= 3) labels.unshift([0, month(first + 6)]);
-  return `<div><div class="g-labels" aria-hidden="true">${labels.map(([w,m]) => `<span style="left:${Math.min(w * step, width - 24)}px">${m}</span>`).join('')}</div>
-    <div class="g-weeks" style="grid-template-rows:repeat(7,${cell}px);grid-auto-columns:${cell}px;row-gap:${gap}px">${cells}</div></div>`;
-}
-function drawGoal(card, width, layout){
-  const goal = GOALS.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id)), inner = width - 34;
+function drawGoal(card){
+  const goal = GOALS.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id));
   const done = st.set.has(st.today);
-  const name = `<span class="g-name">${goal.name}</span>`;
-  const check = `<button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${goal.name}">${G_CHECK}</button>`;
-  const smallTop = `${name}<div class="g-top" style="margin-top:-4px"><div class="g-stats">${gFlame(st)}${gTrophy(st)}</div>${check}</div>`;
-  const wideTop = `<div class="g-top"><div>${name}<div class="g-stats row">${gFlame(st, true)}${gTrophy(st)}</div></div>${check}</div>`;
-  let html;
-  if (layout === 'compact'){
-    const now = dayDate(st.today), start = st.today - now.getUTCDate() + 1;
-    const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
-    const tick = (Math.min(inner, 360) - 36) / 7 >= 24;
-    html = smallTop + `<div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
-  } else if (layout === 'tall')
-    html = smallTop + gWeeks(goal, st, inner, 24, 4) + `<div class="g-foot">Mês ${st.month} · Total ${st.total}</div>`;
-  else if (layout === 'large')
-    html = wideTop + gWeeks(goal, st, inner, 28, 4) + `<div class="g-totals"><div><b>${st.month}</b>Este mês</div><div><b>${st.total}</b>Total</div><div><b>${st.record}</b>Recorde</div></div>`;
-  else html = wideTop + gWeeks(goal, st, inner, 16, 3);
-  card.innerHTML = html;
+  const now = dayDate(st.today), start = st.today - now.getUTCDate() + 1;
+  const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  const tick = (card.clientWidth - 40) / 7 >= 24; // o ✓ só cabe em quadrado grande
+  card.innerHTML = `<span class="g-name">${goal.name}</span>
+    <div class="g-top"><div class="g-stats">${gFlame(st)}${gTrophy(st)}</div>
+      <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${goal.name}">${G_CHECK}</button></div>
+    <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
-// o desenho de cada cartão depende do espaço disponível
 function drawGoals(){
   const track = $('view').querySelector('.goals'); if (!track) return;
-  const width = track.clientWidth, short = innerHeight < 700;
-  const layout = width < 250 ? 'tall' : width < 440 ? 'compact' : short ? 'wide' : 'large';
-  track.querySelectorAll('.goal').forEach(c => drawGoal(c, width, layout));
-  track.scrollLeft = goalAt * (width + 12);
+  track.querySelectorAll('.goal').forEach(drawGoal);
+  track.scrollLeft = goalAt * (track.clientWidth + 12);
   markGoalDot();
   track.onscroll = () => { const i = Math.round(track.scrollLeft / (track.clientWidth + 12)); if (i !== goalAt){ goalAt = i; markGoalDot(); } };
 }
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
 }
-const goalsView = () => `<div class="goals" aria-label="Metas">${GOALS.map(g => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}"></section>`).join('')}</div>
-  <div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
+const goalsView = () => `<div class="goals" aria-label="Metas">${GOALS.map(g => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}"></section>`).join('')}</div>`;
+const dotsView = () => `<div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
+// mini calendário do Início: um toque abre o Calendário
+function miniCalendar(){
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth(), today = iso();
+  const lead = new Date(y, m, 1).getDay(), len = new Date(y, m + 1, 0).getDate();
+  const name = now.toLocaleDateString('pt-BR', {month:'long'}).replace(/^./, c => c.toUpperCase());
+  let cells = ['D','S','T','Q','Q','S','S'].map((d,i) => `<i class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</i>`).join('') + '<span></span>'.repeat(lead);
+  for (let n = 1; n <= len; n++){
+    const day = iso(new Date(y, m, n, 12)), ev = eventsOn(day)[0], col = (lead + n - 1) % 7;
+    cells += `<span class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''}>${n}</span>`;
+  }
+  const count = Array.from({length:len}, (_,i) => eventsOn(iso(new Date(y, m, i + 1, 12))).length).filter(Boolean).length;
+  return `<button class="card mini" data-go="calendario" aria-label="Abrir o calendário: ${name}, ${count} ${count === 1 ? 'dia' : 'dias'} com evento"><b>${name}</b><span class="mini-grid" aria-hidden="true">${cells}</span></button>`;
+}
 
 // ---------- Calendário ----------
-data.agenda ||= []; // {id, title, date, end, allday, from, to, repeat, place, color, updated}
+data.agenda ||= []; // {id, title, date, end, color, updated}
 const EV_COLORS = [['#3b82f6','azul'],['#e5484d','vermelho'],['#f5b800','amarelo'],['#30a46c','verde'],['#8b5cf6','roxo'],['#0ea5a4','turquesa']];
 let calMonth = null, calDay = null, editing = null, evColor = EV_COLORS[0][0];
 const atNoon = s => new Date(s + 'T12:00');
 const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1, 12);
-function occurs(e, day){
-  if (day < e.date) return false;
-  if (!e.repeat) return day <= (e.end || e.date);
-  if (e.repeat === 'day') return true;
-  if (e.repeat === 'week') return atNoon(day).getDay() === atNoon(e.date).getDay();
-  return e.repeat === 'month' ? day.slice(8) === e.date.slice(8) : day.slice(5) === e.date.slice(5);
-}
-const eventsOn = day => data.agenda.filter(e => occurs(e, day)).sort((a,b) => (a.allday ? '' : a.from || '').localeCompare(b.allday ? '' : b.from || '') || a.title.localeCompare(b.title));
+const occurs = (e, day) => day >= e.date && day <= (e.end || e.date);
+const eventsOn = day => data.agenda.filter(e => occurs(e, day)).sort((a,b) => a.title.localeCompare(b.title));
 const longDay = s => atNoon(s).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
 
 function calendarView(){
@@ -524,29 +495,26 @@ function openDay(day){
   calDay = day;
   $('view').querySelectorAll('[data-cday]').forEach(c => c.classList.toggle('sel', c.dataset.cday === day));
   $('dayTitle').textContent = longDay(day);
-  $('dayList').innerHTML = eventsOn(day).map(e => `<button type="button" class="ev-row" data-ev="${e.id}" style="--c:${e.color}"><i></i><span><b>${esc(e.title)}</b>
-    <small>${e.allday ? 'Dia inteiro' : [e.from, e.to].filter(Boolean).join(' – ') || 'Sem horário'}${e.place ? ' · ' + esc(e.place) : ''}</small></span></button>`).join('') || empty('Nenhum evento.');
+  $('dayList').innerHTML = eventsOn(day).map(e => `<button type="button" class="ev-row" data-ev="${e.id}" style="--c:${e.color}"><i></i><span><b>${esc(e.title)}</b></span></button>`).join('') || empty('Nenhum evento.');
   $('dayDlg').showModal();
 }
 function paintSwatches(){
   $('swatches').innerHTML = EV_COLORS.map(([c,n]) => `<button type="button" data-evcolor="${c}" class="${c === evColor ? 'on' : ''}" style="--c:${c}" aria-label="Cor ${n}" aria-pressed="${c === evColor}"></button>`).join('');
 }
-function showTimes(){ const off = $('eventForm').elements.allday.checked; $('eventForm').querySelectorAll('[data-time]').forEach(l => l.hidden = off); }
 function openEvent(id, day){
   editing = data.agenda.find(e => e.id === id) || null;
-  const f = $('eventForm').elements, e = editing || {title:'', date:day || iso(), end:'', allday:false, from:'09:00', to:'10:00', repeat:'', place:'', color:EV_COLORS[0][0]};
-  for (const k of ['title','date','end','from','to','repeat','place']) f[k].value = e[k] || '';
-  f.allday.checked = !!e.allday; evColor = e.color;
+  const f = $('eventForm').elements, e = editing || {title:'', date:day || iso(), end:'', color:EV_COLORS[0][0]};
+  for (const k of ['title','date','end']) f[k].value = e[k] || '';
+  evColor = e.color;
   $('eventHead').textContent = editing ? 'Editar evento' : 'Novo evento';
   const remove = $('eventForm').querySelector('[data-cal=remove]');
-  remove.hidden = !editing; remove.textContent = editing?.repeat ? 'Excluir todas' : 'Excluir';
-  paintSwatches(); showTimes(); $('dayDlg').close(); $('eventDlg').showModal();
+  remove.hidden = !editing;
+  paintSwatches(); $('dayDlg').close(); $('eventDlg').showModal();
 }
 function saveEvent(){
   const f = $('eventForm').elements, title = f.title.value.trim(); if (!title || !f.date.value) return;
   const e = editing || {id:uid()};
-  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', allday:f.allday.checked,
-    from:f.from.value, to:f.to.value, repeat:f.repeat.value, place:f.place.value.trim(), color:evColor, updated:Date.now()});
+  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', color:evColor, updated:Date.now()});
   if (!editing) data.agenda.push(e);
   calMonth = monthStart(atNoon(e.date));
   save(); $('eventDlg').close(); render();
@@ -562,7 +530,7 @@ function calendarClick(d){
   if (c === 'new') return openEvent(null, calDay);
   if (c === 'close') return $('dayDlg').close();
   if (c === 'cancel') return $('eventDlg').close();
-  if (c === 'remove' && editing && confirm(editing.repeat ? 'Excluir este evento e todas as repetições?' : 'Excluir este evento?')){
+  if (c === 'remove' && editing && confirm('Excluir este evento?')){
     data.agenda = data.agenda.filter(e => e !== editing); editing = null; save(); $('eventDlg').close(); render();
   }
 }
@@ -579,7 +547,7 @@ function views(){
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button>${viewBtn()}</div>
     ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}
-    ${goalsView()}`;
+    <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}</div>`;
 }
 
 // ---------- Quadros ----------
@@ -1274,7 +1242,7 @@ document.addEventListener('click', e => {
     $('palette').close(); calMonth = monthStart(atNoon(ev.date)); go('calendario'); return openEvent(ev.id);
   }
   if (d.cday || d.ev || d.cal || d.evcolor) return calendarClick(d);
-  if (d.go){ $('palette').close(); go(d.go); }
+  if (d.go){ $('palette').close(); if (b.classList.contains('mini')) calMonth = monthStart(); go(d.go); }
   else if ('collapse' in d){ data.sideHidden = true; save(); render(); }
 });
 
@@ -1405,7 +1373,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) newD
 addEventListener('resize', drawGoals);
 
 $('eventForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveEvent(); };
-$('eventForm').elements.allday.onchange = showTimes;
 // deslizar o calendário troca o mês
 let swipe = null, swiped = false;
 $('view').addEventListener('pointerdown', e => { swiped = false; swipe = e.target.closest('.cal') ? {x:e.clientX, y:e.clientY} : null; });
