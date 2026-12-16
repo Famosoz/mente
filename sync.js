@@ -71,12 +71,19 @@ async function startSync(){
   avatar.onclick = () => { if (auth.currentUser && confirm('Sair da conta? As notas continuam neste aparelho.')) A.signOut(auth); };
 
   A.onAuthStateChanged(auth, user => {
-    stop(); onSave = () => {};
+    stop(); onSave = () => {}; remotePhotos = null;
     login.hidden = !!user;
     avatar.title = user ? 'Sincronizando como ' + user.email + ' (toque para sair)' : '';
     avatar.style.cursor = user ? 'pointer' : '';
     avatar.classList.toggle('on', !!user);
     if (!user) return;
+    const photo = id => F.doc(db, 'usuarios', user.uid, 'fotos', id);
+    remotePhotos = {
+      put: (id, src) => F.setDoc(photo(id), {src}),
+      get: async id => (await F.getDoc(photo(id))).data()?.src,
+      del: id => F.deleteDoc(photo(id))
+    };
+    uploadPhotos(); loadPhotos();
     const items = F.collection(db, 'usuarios', user.uid, 'itens');
     const fail = e => {
       if (e.code === 'permission-denied'){ alert('Essa conta Google não tem acesso à sincronização do MENTE.'); A.signOut(auth); }
@@ -99,4 +106,8 @@ async function startSync(){
     stop = () => { unsubscribe(); clearTimeout(timer); document.removeEventListener('visibilitychange', leave); };
   });
 }
-if (location.protocol.startsWith('http')) startSync().catch(e => console.warn('Sincronização indisponível:', e.message));
+if (location.protocol.startsWith('http')){
+  const begin = () => startSync().catch(e => console.warn('Sincronização indisponível:', e.message));
+  const later = () => setTimeout(begin, 1500);
+  document.readyState === 'complete' ? later() : addEventListener('load', later);
+}

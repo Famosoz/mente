@@ -9,19 +9,20 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>MENTE</title>
+<meta name="description" content="MENTE: notas, listas e quadros num só lugar, no celular e no computador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
   :root{
     --bg:#040406; --side:#08080b; --card:#0e0f13; --card2:#15161b;
-    --line:#1d1f26; --text:#ececef; --muted:#8b8d96; --faint:#5d5f68;
+    --line:#1d1f26; --text:#ececef; --muted:#9a9ca5; --faint:#81838d;
     --accent:#fff; --on-accent:#08080a; --edge:#353842;
     color-scheme:dark;
   }
   :root[data-theme=light]{
     --bg:#f4f4f2; --side:#fff; --card:#fff; --card2:#ececea;
-    --line:#e1e1dd; --text:#17181c; --muted:#5d5f68; --faint:#8b8d95;
+    --line:#e1e1dd; --text:#17181c; --muted:#53545c; --faint:#666871;
     --accent:#131418; --on-accent:#fff; --edge:#c9cacf;
     color-scheme:light;
   }
@@ -202,6 +203,10 @@
   .p1{--c:#e5484d}.p2{--c:#f5b800}.p3{--c:#30a46c}
   .h1 .pri{margin-top:14px}.h2 .pri{margin-top:8px}
 
+  .b.img{display:block;padding:8px 0}
+  .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
+  .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -237,6 +242,7 @@
     <div id="view"></div>
   </main>
 </div>
+<input type="file" id="photoInput" accept="image/*" hidden>
 <dialog id="noteMenu">
   <b id="menuTitle"></b>
   <button id="menuTrash">Mover para a lixeira</button>
@@ -584,7 +590,7 @@ let noteId = null, folder = 'all', noteQuery = '', current = 0;
 const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória']];
 const note = () => data.notes.find(n => n.id === noteId);
 const noteText = n => n.blocks.map(b => b.text).filter(Boolean).join('\n');
-const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr');
+const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img');
 const block = (type = 'p', text = '') => ({type, text, done:false});
 
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
@@ -652,7 +658,69 @@ function notesView(){
     <div id="cards">${noteCards()}</div>`;
 }
 
-const blockHtml = (b, i) => `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
+// ---- fotos: ficam no IndexedDB deste aparelho; com a conta conectada, também em usuarios/{uid}/fotos
+let photoDb, remotePhotos = null; // sync.js preenche remotePhotos
+function photoStore(mode, run){
+  photoDb ||= new Promise((ok, fail) => {
+    const r = indexedDB.open('mente-fotos', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('fotos', {keyPath:'id'});
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  return photoDb.then(db => new Promise((ok, fail) => {
+    const tx = db.transaction('fotos', mode), req = run(tx.objectStore('fotos'));
+    tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => fail(tx.error);
+  }));
+}
+const photoGet = id => photoStore('readonly', t => t.get(id));
+const photoPut = x => photoStore('readwrite', t => t.put(x));
+const photoDel = id => photoStore('readwrite', t => t.delete(id));
+
+async function uploadPhotos(){
+  if (!remotePhotos) return;
+  for (const x of await photoStore('readonly', t => t.getAll()))
+    if (!x.sent) remotePhotos.put(x.id, x.src).then(() => photoPut({...x, sent:true})).catch(e => console.warn('Foto:', e.code || e.message));
+}
+// preenche as imagens da nota aberta
+async function loadPhotos(){
+  for (const img of document.querySelectorAll('img[data-img]:not([src])')){
+    const id = img.dataset.img;
+    let x = await photoGet(id).catch(() => null);
+    if (!x && remotePhotos){
+      const src = await remotePhotos.get(id).catch(() => null);
+      if (src){ x = {id, src, sent:true}; await photoPut(x).catch(() => {}); }
+    }
+    if (x){ img.src = x.src; img.alt = 'Foto'; }
+  }
+}
+// reduz a foto para caber na nuvem (menos de 1 MB por documento)
+async function shrink(file){
+  const bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+  let side = 1600, q = .8, src;
+  do {
+    const k = Math.min(1, side / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    src = c.toDataURL('image/jpeg', q); side *= .8; q = Math.max(.5, q - .08);
+  } while (src.length > 700000);
+  bmp.close();
+  return src;
+}
+async function addPhoto(file){
+  const n = note(); if (!n || !file) return;
+  const id = uid();
+  try { await photoPut({id, src: await shrink(file), sent:false}); }
+  catch (e) { return alert('Não consegui guardar essa foto.'); }
+  if (note() !== n) return; // saiu da nota enquanto a foto era preparada
+  const at = Math.min(current, n.blocks.length - 1), here = n.blocks[at];
+  const emptyLine = here.type === 'p' && !here.text;
+  n.blocks.splice(emptyLine ? at : at + 1, emptyLine ? 1 : 0, {type:'img', img:id, text:'', done:false}, block());
+  redraw((emptyLine ? at : at + 1) + 1, 0);
+  uploadPhotos();
+}
+
+const blockHtml = (b, i) => b.type === 'img'
+  ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" alt="Foto ainda não baixada">${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
+  : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
   <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${esc(b.text)}</div></div>`;
@@ -666,7 +734,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button></div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button></div>`}
   </section>`;
 }
 
@@ -689,7 +757,7 @@ function focusBlock(i, pos){
 function redraw(i, pos){ $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); focusBlock(i, pos); }
 
 function setType(i, type, text){
-  const b = note().blocks[i]; if (!b) return;
+  const b = note().blocks[i]; if (!b || b.type === 'img') return;
   if (type === 'hr'){
     // a divisória não substitui texto já escrito: entra depois dele
     const keep = text ?? b.text;
@@ -712,12 +780,13 @@ const FMT = {
   hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>')
 };
 const PRI = ['', 'alta', 'média', 'baixa'];
+const PHOTO = svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="8.500" cy="10.500" r="1.500"/><path d="m4 18 5-5 4 4 3-3 4 4"/>');
 const FLAG = svg('<path d="M5 21V4h11l-2 4 2 4H5"/>');
 const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
 
 // sem prioridade → alta → média → baixa → sem prioridade
 function cyclePriority(i){
-  const b = note()?.blocks[i]; if (!b || b.type === 'hr') return;
+  const b = note()?.blocks[i]; if (!b || b.type === 'hr' || b.type === 'img') return;
   const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
   b.pri = ((b.pri || 0) + 1) % 4;
   redraw(i, pos);
@@ -804,12 +873,13 @@ document.addEventListener('keydown', e => {
     }
   }
   const [a, z] = caretOf(t);
-  const step = dir => { let j = i + dir; while (blocks[j]?.type === 'hr') j += dir; return blocks[j] ? j : null; };
+  const step = dir => { let j = i + dir; while (['hr','img'].includes(blocks[j]?.type)) j += dir; return blocks[j] ? j : null; };
   if (e.key === 'Backspace' && a === 0 && z === 0){
     e.preventDefault();
     if (b.type !== 'p'){ setType(i, 'p'); return focusBlock(i, 0); }
     if (i === 0) return;
     const prev = blocks[i - 1];
+    if (prev.type === 'img') return; // foto só sai pelo ×
     if (prev.type === 'hr'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); }
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
@@ -857,6 +927,10 @@ document.addEventListener('click', e => {
   }
   else if ('flag' in d) cyclePriority(d.flag === '' ? current : +d.flag);
   else if ('sort' in d) sortByPriority();
+  else if ('photo' in d) $('photoInput').click();
+  else if (d.rmimg){
+    if (!confirm('Remover esta foto? Não dá para desfazer.')) return;
+    const [gone] = n.blocks.splice(+d.rmimg, 1); photoDel(gone.img).catch(() => {}); remotePhotos?.del(gone.img).catch(() => {}); if (!n.blocks.length) n.blocks.push(block()); $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); }
   else if (d.check){ const b = n.blocks[d.check]; b.done = !b.done; redraw(+d.check); }
   else if (d.type){
     const slash = 'slash' in d;
@@ -869,6 +943,7 @@ document.addEventListener('click', e => {
     else if (d.act === 'restore'){ n.trashed = false; touch(); }
     else if (d.act === 'destroy'){
       if (!confirm('Excluir esta nota de vez? Não dá para desfazer.')) return;
+      n.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
       data.notes = data.notes.filter(x => x.id !== noteId); leaveNote();
     }
     render();
@@ -897,6 +972,7 @@ function render(){
   $('app').classList.toggle('noside', !!data.sideHidden);
   $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
   $('view').innerHTML = views();
+  queueMicrotask(syncBack);
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
   if (onBoard) mountBoard();
@@ -999,9 +1075,31 @@ $('menuTrash').onclick = () => {
   $('noteMenu').close(); render();
 };
 
+// botão "voltar" do celular (a variável "history" acima é o desfazer dos quadros; aqui é window.history)
+let moving = false;
+const level = () => (page === 'notas' && note()) || (page === 'quadros' && board()) ? 2 : page === 'inicio' ? 0 : 1;
+function syncBack(){
+  if (moving) return;
+  const depth = window.history.state?.n || 0, want = level();
+  if (want > depth) for (let n = depth + 1; n <= want; n++) window.history.pushState({n}, '');
+  else if (want < depth){ moving = true; window.history.go(want - depth); }
+}
+addEventListener('popstate', e => {
+  if (moving){ moving = false; return syncBack(); }
+  const n = e.state?.n || 0;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (level() === 2){ if (note()) leaveNote(); boardId = null; }
+  if (n === 0) page = 'inicio';
+  moving = true; render(); moving = false; syncBack();
+});
+
+$('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
+// sempre que um bloco de foto aparece na tela, carrega a imagem
+new MutationObserver(loadPhotos).observe($('view'), {childList:true, subtree:true});
+
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script src="sync.js"></script>
+<script src="sync.js" defer></script>
 </body>
 </html>
