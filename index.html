@@ -182,6 +182,13 @@
   .fmt button:hover{background:var(--card2);color:var(--text)}
   .fmt svg{width:20px;height:20px}
 
+  #noteMenu{width:min(320px,88vw);margin:auto;padding:10px}
+  #noteMenu b{display:block;padding:10px 12px;overflow-wrap:anywhere}
+  #noteMenu button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px}
+  #noteMenu button:hover{background:var(--card2)}
+  #menuTrash{color:#e5484d}
+  .note .open,.item .open{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -219,6 +226,11 @@
     <div id="view"></div>
   </main>
 </div>
+<dialog id="noteMenu">
+  <b id="menuTitle"></b>
+  <button id="menuTrash">Mover para a lixeira</button>
+  <button id="menuCancel">Cancelar</button>
+</dialog>
 <dialog id="palette">
   <input id="q" placeholder="Buscar ou ir para..." autocomplete="off">
   <div id="results"></div>
@@ -564,9 +576,8 @@ function noteCards(){
 
 const pinBtn = n => { const label = n.pinned ? 'Desafixar' : 'Fixar';
   return `<button class="${n.pinned ? 'on' : ''}" data-pin="${n.id}" title="${label}" aria-label="${label}">${icon('star')}</button>`; };
-const trashBtn = n => n.trashed
-  ? `<button data-restore="${n.id}">Restaurar</button>`
-  : `<button data-trash="${n.id}" title="Mover para a lixeira" aria-label="Mover para a lixeira">${icon('trash')}</button>`;
+// a lixeira não aparece na nota: segure (ou clique com o botão direito) para ver a opção
+const trashBtn = n => n.trashed ? `<button data-restore="${n.id}">Restaurar</button>` : '';
 
 function noteCard(n){
   return `<div class="card note slim">
@@ -888,6 +899,38 @@ $('install').onclick = async () => {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   alert(ios ? 'No iPhone ou iPad:\n1. Abra este endereço no Safari.\n2. Toque em Compartilhar.\n3. Escolha "Adicionar à Tela de Início".'
     : 'Abra o menu do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".\nSe o MENTE já estiver instalado, abra pelo ícone.');
+};
+
+// segurar uma nota abre o menu
+let holdTimer = null, holdAt = null, held = false, menuId = null;
+const pressable = e => { const el = e.target.closest?.('.note .open[data-note], .item .open[data-note]');
+  return el && data.notes.some(n => n.id === el.dataset.note && !n.trashed) ? el : null; };
+function noteMenu(id){
+  if ($('noteMenu').open) return;
+  menuId = id; held = true;
+  $('menuTitle').textContent = data.notes.find(n => n.id === id).title || 'Sem título';
+  $('noteMenu').showModal();
+}
+const release = () => clearTimeout(holdTimer);
+document.addEventListener('pointerdown', e => {
+  release(); held = false;
+  const el = pressable(e); if (!el || e.button > 0) return;
+  holdAt = [e.clientX, e.clientY];
+  holdTimer = setTimeout(() => noteMenu(el.dataset.note), 500);
+});
+// arrastar para rolar a tela não conta como segurar
+document.addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 10) release(); });
+document.addEventListener('pointerup', release);
+document.addEventListener('pointercancel', release);
+document.addEventListener('contextmenu', e => { const el = pressable(e); if (el){ e.preventDefault(); release(); noteMenu(el.dataset.note); } });
+// o toque que abriu o menu não deve abrir a nota nem acionar um botão do menu
+document.addEventListener('click', e => { if (held && e.detail){ held = false; e.stopPropagation(); e.preventDefault(); } }, true);
+$('menuCancel').onclick = () => $('noteMenu').close();
+$('noteMenu').onclick = e => { if (e.target === $('noteMenu')) $('noteMenu').close(); };
+$('menuTrash').onclick = () => {
+  const n = data.notes.find(n => n.id === menuId);
+  if (n){ n.trashed = true; n.pinned = false; save(); }
+  $('noteMenu').close(); render();
 };
 
 render();
