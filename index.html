@@ -207,6 +207,73 @@
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
 
+  .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:flex-start;flex:none}
+  .goals::-webkit-scrollbar{display:none}
+  .goal{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;padding:14px 16px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+  .g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .g-name{font-size:17px;font-weight:600}
+  .g-check{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--card2);color:var(--text)}
+  .g-check svg{width:22px;height:22px;stroke-width:2}
+  .g-check.on{background:var(--g);color:var(--on-g)}
+  .g-check.on svg{stroke-width:3.400}
+  .g-stats{display:flex;flex-direction:column;gap:4px}
+  .g-stats.row{flex-direction:row;gap:14px;margin-top:2px}
+  .g-stat{display:flex;align-items:center;gap:6px;color:var(--muted);min-height:20px}
+  .g-stat svg{width:16px;height:16px;flex:none}
+  .g-stat.hot{color:var(--text);font-weight:600}
+  .g-stat.hot svg{color:var(--g);fill:var(--g)}
+  .g-day{display:grid;place-items:center;padding:0;border-radius:28%;background:var(--card2);aspect-ratio:1;min-width:0}
+  .g-day.on{background:var(--g);color:var(--on-g)}
+  .g-day:disabled{opacity:.45;cursor:default}
+  .g-day svg{width:60%;height:60%;stroke-width:3}
+  .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:100%;max-width:360px;margin:0 auto}
+  .g-weeks{display:grid;grid-auto-flow:column;justify-content:space-between}
+  .g-labels{position:relative;height:14px;font-size:11px;color:var(--muted)}
+  .g-labels span{position:absolute;top:0}
+  .g-foot{color:var(--muted);font-size:12px}
+  .g-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+  .g-totals div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+  .g-totals b{font-size:18px;color:var(--text)}
+  .g-dots{display:flex;justify-content:center;margin-top:-8px}
+  .g-dots button{width:44px;height:28px;display:grid;place-items:center}
+  .g-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--edge);transition:width .2s}
+  .g-dots button.on::before{width:18px;background:var(--g)}
+
+  .cal-head{display:flex;align-items:center;gap:6px}
+  .cal-head h2{flex:1;font-size:19px;font-weight:700;min-width:0}
+  .cal-head .tab{border:1px solid var(--line)}
+  .cal-arrow{width:34px;height:34px;border-radius:50%;font-size:20px;color:var(--muted);display:grid;place-items:center}
+  .cal{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:calc(100dvh - 160px);min-height:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .cal-week span{text-align:center;font-size:11px;color:var(--muted);padding:8px 0 4px}
+  .cal-grid{flex:1;grid-auto-rows:minmax(0,1fr);min-height:0}
+  .cal-day{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 2px;min-width:0;overflow:hidden;text-align:left}
+  .cal-day.out>*{opacity:.35}
+  .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
+  .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
+  .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
+  .cal-ev{background:color-mix(in srgb,var(--c) 22%,var(--card));border-left:2px solid var(--c);border-radius:4px;font-size:10px;line-height:15px;padding:0 2px;white-space:nowrap;overflow:hidden}
+  .cal-more{font-size:10px;color:var(--muted);text-align:center}
+  .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
+  .cal-fab svg{width:26px;height:26px}
+  #dayDlg h3,#eventDlg h3{padding:8px 12px;font-size:16px}
+  #dayTitle::first-letter{text-transform:uppercase}
+  .ev-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
+  .ev-row i{width:4px;align-self:stretch;border-radius:4px;background:var(--c);flex:none}
+  .ev-row b{display:block;overflow-wrap:anywhere}
+  .ev-row small{color:var(--muted)}
+  #eventDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+  #eventDlg label input,#eventDlg label select{width:auto;border:0;padding:4px 0;background:var(--card);color:var(--text);text-align:right;font:inherit}
+  #eventDlg input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+  #eventDlg input[hidden],#eventDlg label[hidden],#eventDlg button[hidden]{display:none}
+  .swatches{display:flex;justify-content:center;gap:4px;padding:8px}
+  .swatches button{width:40px;height:40px;display:grid;place-items:center}
+  .swatches button::before{content:"";width:24px;height:24px;border-radius:50%;background:var(--c)}
+  .swatches button.on::before{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+  .dlg-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:10px 6px 4px}
+  .dlg-actions .link{padding:8px 10px}
+  [data-page=calendario] .hello h1{font-size:19px}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -217,6 +284,8 @@
     .nav{justify-content:center;padding:11px 0}
     header{flex-wrap:wrap;padding:12px;gap:8px} header .hello{flex-basis:100%} .app.noside header .hello{flex-basis:calc(100% - 44px)} h1{font-size:19px}
     header .avatar:not(.on){display:none}
+    [data-page=calendario] #view{padding:8px} [data-page=calendario] header{padding:8px 12px} [data-page=calendario] header .hello{display:none}
+    [data-page=calendario] .cal{height:calc(100dvh - 138px);min-height:360px}
     header .pill{padding:6px 11px}
     #view{padding:12px}
     #view.wide{padding:8px}
@@ -248,6 +317,26 @@
   <button id="menuTrash">Mover para a lixeira</button>
   <button id="menuCancel">Cancelar</button>
 </dialog>
+<dialog id="dayDlg">
+  <h3 id="dayTitle"></h3>
+  <div id="dayList"></div>
+  <div class="dlg-actions"><button type="button" class="link" data-cal="close">Fechar</button><button type="button" class="pill" data-cal="new">+ Novo evento</button></div>
+</dialog>
+<dialog id="eventDlg">
+  <form id="eventForm">
+    <h3 id="eventHead"></h3>
+    <input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
+    <label>Dia inteiro<input type="checkbox" name="allday"></label>
+    <label>Data<input type="date" name="date" required></label>
+    <label>Até (opcional)<input type="date" name="end"></label>
+    <label data-time>Começa<input type="time" name="from"></label>
+    <label data-time>Termina<input type="time" name="to"></label>
+    <label>Repetir<select name="repeat"><option value="">Não repetir</option><option value="day">Todo dia</option><option value="week">Toda semana</option><option value="month">Todo mês</option><option value="year">Todo ano</option></select></label>
+    <label>Local<input name="place" autocomplete="off"></label>
+    <div class="swatches" id="swatches"></div>
+    <div class="dlg-actions"><button type="button" class="link" data-cal="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-cal="cancel">Cancelar</button><button class="pill">Salvar</button></div>
+  </form>
+</dialog>
 <dialog id="palette">
   <input id="q" placeholder="Buscar ou ir para..." autocomplete="off">
   <div id="results"></div>
@@ -260,6 +349,7 @@ const ICONS = {
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   panel:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   check:'<path d="m5 12 5 5 9-10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
@@ -271,7 +361,7 @@ const ICONS = {
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -294,9 +384,191 @@ let page = 'inicio';
 
 const empty = t => `<div class="empty">${t}</div>`;
 
+// ---------- Metas ----------
+data.goals ||= []; // só guarda metas já marcadas: {id, days:[dias desde 1970], updated}
+const GOALS = [
+  {id:'academia', name:'Academia', color:'#3b82f6', on:'#fff'},
+  {id:'leitura', name:'Leitura', color:'#f5b800', on:'#2a2100'},
+  {id:'autocontrole', name:'Autocontrole', color:'#e5484d', on:'#fff'}
+];
+let goalAt = 0;
+const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const dayDate = n => new Date(n * 864e5); // ler sempre em UTC
+const goalDays = id => data.goals.find(g => g.id === id)?.days || [];
+
+function goalStats(days){
+  const set = new Set(days), today = dayNum(), month = dayDate(today).toISOString().slice(0,7);
+  let streak = 0, record = 0, run = 0, prev = null;
+  for (let d = set.has(today) ? today : today - 1; set.has(d); d--) streak++;
+  for (const d of days){ run = d === prev + 1 ? run + 1 : 1; record = Math.max(record, run); prev = d; }
+  return {set, today, streak, record:Math.max(record, streak), total:days.length,
+    month:days.filter(d => dayDate(d).toISOString().startsWith(month)).length};
+}
+function toggleGoalDay(id, day){
+  const today = dayNum(); if (day > today) return;
+  let g = data.goals.find(x => x.id === id);
+  if (!g) data.goals.push(g = {id, days:[], updated:0});
+  g.days = (g.days.includes(day) ? g.days.filter(d => d !== day) : [...g.days, day])
+    .filter(d => d > today - 400).sort((a,b) => a - b);
+  g.updated = Date.now(); save();
+}
+
+const gSvg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const G_CHECK = gSvg('<path d="m5 12.500 4.500 4.500L19 7.500"/>');
+const G_FLAME = gSvg('<path d="M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.200-4 2.500-5 .3 1.500 1 2.500 2 3C10 9 10.500 5.500 12 3z"/>');
+const G_TROPHY = gSvg('<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1.500 4.500 3.500 4.500M17 6h3c0 3-1.500 4.500-3.500 4.500M12 14v4M8 21h8l-1-3H9z"/>');
+const plural = (n, one, many) => n === 1 ? one : many;
+
+const gStat = (svg, n, label, extra = '') => `<span class="g-stat ${n ? 'hot' : ''}" role="img" aria-label="${label}">${svg}<span aria-hidden="true">${n}${extra}</span></span>`;
+const gFlame = (st, long) => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`, long ? ' ' + plural(st.streak, 'dia seguido', 'dias seguidos') : '');
+const gTrophy = st => gStat(G_TROPHY, st.record, `Recorde: ${st.record} ${plural(st.record, 'dia', 'dias')}`);
+
+function gDay(goal, st, d, tick){
+  const done = st.set.has(d);
+  const label = dayDate(d).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
+  return `<button class="g-day ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${d}" ${d > st.today ? 'disabled' : ''} aria-pressed="${done}" aria-label="${label}, ${done ? 'feito' : 'não feito'}">${done && tick ? G_CHECK : ''}</button>`;
+}
+// colunas = semanas (domingo em cima); a última é a semana atual
+function gWeeks(goal, st, width, cell, gap){
+  const weeks = Math.max(1, Math.min(57, Math.floor((width + gap) / (cell + gap))));
+  const first = st.today - dayDate(st.today).getUTCDay() - 7 * (weeks - 1);
+  const step = weeks > 1 ? (width - cell) / (weeks - 1) : 0;
+  const month = d => dayDate(d).toLocaleDateString('pt-BR', {month:'short', timeZone:'UTC'}).replace('.', '').replace(/^./, c => c.toUpperCase());
+  const labels = [];
+  let cells = '';
+  for (let w = 0; w < weeks; w++){
+    const sunday = first + 7 * w, end = dayDate(sunday + 6);
+    if (end.getUTCDate() <= 7) labels.push([w, month(sunday + 6)]); // a semana que contém o dia 1
+    for (let i = 0; i < 7; i++) cells += gDay(goal, st, sunday + i, cell >= 24);
+  }
+  if (!labels.length || labels[0][0] >= 3) labels.unshift([0, month(first + 6)]);
+  return `<div><div class="g-labels" aria-hidden="true">${labels.map(([w,m]) => `<span style="left:${Math.min(w * step, width - 24)}px">${m}</span>`).join('')}</div>
+    <div class="g-weeks" style="grid-template-rows:repeat(7,${cell}px);grid-auto-columns:${cell}px;row-gap:${gap}px">${cells}</div></div>`;
+}
+function drawGoal(card, width, layout){
+  const goal = GOALS.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id)), inner = width - 34;
+  const done = st.set.has(st.today);
+  const name = `<span class="g-name">${goal.name}</span>`;
+  const check = `<button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${goal.name}">${G_CHECK}</button>`;
+  const smallTop = `${name}<div class="g-top" style="margin-top:-4px"><div class="g-stats">${gFlame(st)}${gTrophy(st)}</div>${check}</div>`;
+  const wideTop = `<div class="g-top"><div>${name}<div class="g-stats row">${gFlame(st, true)}${gTrophy(st)}</div></div>${check}</div>`;
+  let html;
+  if (layout === 'compact'){
+    const now = dayDate(st.today), start = st.today - now.getUTCDate() + 1;
+    const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+    const tick = (Math.min(inner, 360) - 36) / 7 >= 24;
+    html = smallTop + `<div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
+  } else if (layout === 'tall')
+    html = smallTop + gWeeks(goal, st, inner, 24, 4) + `<div class="g-foot">Mês ${st.month} · Total ${st.total}</div>`;
+  else if (layout === 'large')
+    html = wideTop + gWeeks(goal, st, inner, 28, 4) + `<div class="g-totals"><div><b>${st.month}</b>Este mês</div><div><b>${st.total}</b>Total</div><div><b>${st.record}</b>Recorde</div></div>`;
+  else html = wideTop + gWeeks(goal, st, inner, 16, 3);
+  card.innerHTML = html;
+}
+// o desenho de cada cartão depende do espaço disponível
+function drawGoals(){
+  const track = $('view').querySelector('.goals'); if (!track) return;
+  const width = track.clientWidth, short = innerHeight < 700;
+  const layout = width < 250 ? 'tall' : width < 440 ? 'compact' : short ? 'wide' : 'large';
+  track.querySelectorAll('.goal').forEach(c => drawGoal(c, width, layout));
+  track.scrollLeft = goalAt * (width + 12);
+  markGoalDot();
+  track.onscroll = () => { const i = Math.round(track.scrollLeft / (track.clientWidth + 12)); if (i !== goalAt){ goalAt = i; markGoalDot(); } };
+}
+function markGoalDot(){
+  $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
+}
+const goalsView = () => `<div class="goals" aria-label="Metas">${GOALS.map(g => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}"></section>`).join('')}</div>
+  <div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
+
+// ---------- Calendário ----------
+data.agenda ||= []; // {id, title, date, end, allday, from, to, repeat, place, color, updated}
+const EV_COLORS = [['#3b82f6','azul'],['#e5484d','vermelho'],['#f5b800','amarelo'],['#30a46c','verde'],['#8b5cf6','roxo'],['#0ea5a4','turquesa']];
+let calMonth = null, calDay = null, editing = null, evColor = EV_COLORS[0][0];
+const atNoon = s => new Date(s + 'T12:00');
+const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1, 12);
+function occurs(e, day){
+  if (day < e.date) return false;
+  if (!e.repeat) return day <= (e.end || e.date);
+  if (e.repeat === 'day') return true;
+  if (e.repeat === 'week') return atNoon(day).getDay() === atNoon(e.date).getDay();
+  return e.repeat === 'month' ? day.slice(8) === e.date.slice(8) : day.slice(5) === e.date.slice(5);
+}
+const eventsOn = day => data.agenda.filter(e => occurs(e, day)).sort((a,b) => (a.allday ? '' : a.from || '').localeCompare(b.allday ? '' : b.from || '') || a.title.localeCompare(b.title));
+const longDay = s => atNoon(s).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+
+function calendarView(){
+  calMonth ||= monthStart();
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), today = iso();
+  const lead = new Date(y, m, 1).getDay(), weeks = Math.ceil((lead + new Date(y, m + 1, 0).getDate()) / 7);
+  const title = calMonth.toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', ' ').replace(/^./, c => c.toUpperCase());
+  const tone = d => d === 0 ? 'sun' : d === 6 ? 'sat' : '';
+  let cells = '';
+  for (let i = 0; i < weeks * 7; i++){
+    const date = new Date(y, m, i - lead + 1, 12), day = iso(date), evs = eventsOn(day);
+    const room = weeks > 5 ? 2 : 3;
+    cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
+      <span class="cal-num ${tone(date.getDay())}">${date.getDate()}</span>
+      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
+      ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
+  }
+  return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
+      <button class="cal-arrow" data-cal="prev" aria-label="Mês anterior">‹</button><button class="cal-arrow" data-cal="next" aria-label="Próximo mês">›</button></div>
+    <div class="cal"><div class="cal-week" aria-hidden="true">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((n,i) => `<span class="${tone(i)}">${n}</span>`).join('')}</div>
+      <div class="cal-grid">${cells}</div></div>
+    <button class="cal-fab" data-cal="add" aria-label="Novo evento">${icon('plus')}</button>`;
+}
+function moveMonth(step){ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + step, 1, 12); render(); }
+function openDay(day){
+  calDay = day;
+  $('dayTitle').textContent = longDay(day);
+  $('dayList').innerHTML = eventsOn(day).map(e => `<button type="button" class="ev-row" data-ev="${e.id}" style="--c:${e.color}"><i></i><span><b>${esc(e.title)}</b>
+    <small>${e.allday ? 'Dia inteiro' : [e.from, e.to].filter(Boolean).join(' – ') || 'Sem horário'}${e.place ? ' · ' + esc(e.place) : ''}</small></span></button>`).join('') || empty('Nenhum evento.');
+  $('dayDlg').showModal();
+}
+function paintSwatches(){
+  $('swatches').innerHTML = EV_COLORS.map(([c,n]) => `<button type="button" data-evcolor="${c}" class="${c === evColor ? 'on' : ''}" style="--c:${c}" aria-label="Cor ${n}" aria-pressed="${c === evColor}"></button>`).join('');
+}
+function showTimes(){ const off = $('eventForm').elements.allday.checked; $('eventForm').querySelectorAll('[data-time]').forEach(l => l.hidden = off); }
+function openEvent(id, day){
+  editing = data.agenda.find(e => e.id === id) || null;
+  const f = $('eventForm').elements, e = editing || {title:'', date:day || iso(), end:'', allday:false, from:'09:00', to:'10:00', repeat:'', place:'', color:EV_COLORS[0][0]};
+  for (const k of ['title','date','end','from','to','repeat','place']) f[k].value = e[k] || '';
+  f.allday.checked = !!e.allday; evColor = e.color;
+  $('eventHead').textContent = editing ? 'Editar evento' : 'Novo evento';
+  const remove = $('eventForm').querySelector('[data-cal=remove]');
+  remove.hidden = !editing; remove.textContent = editing?.repeat ? 'Excluir todas' : 'Excluir';
+  paintSwatches(); showTimes(); $('dayDlg').close(); $('eventDlg').showModal();
+}
+function saveEvent(){
+  const f = $('eventForm').elements, title = f.title.value.trim(); if (!title || !f.date.value) return;
+  const e = editing || {id:uid()};
+  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', allday:f.allday.checked,
+    from:f.from.value, to:f.to.value, repeat:f.repeat.value, place:f.place.value.trim(), color:evColor, updated:Date.now()});
+  if (!editing) data.agenda.push(e);
+  calMonth = monthStart(atNoon(e.date));
+  save(); $('eventDlg').close(); render();
+}
+function calendarClick(d){
+  if (d.cday) return openDay(d.cday);
+  if (d.ev) return openEvent(d.ev);
+  if (d.evcolor){ evColor = d.evcolor; return paintSwatches(); }
+  const c = d.cal;
+  if (c === 'prev' || c === 'next') return moveMonth(c === 'prev' ? -1 : 1);
+  if (c === 'today'){ calMonth = monthStart(); return render(); }
+  if (c === 'add') return openEvent(null, monthStart().getTime() === calMonth.getTime() ? iso() : iso(calMonth));
+  if (c === 'new') return openEvent(null, calDay);
+  if (c === 'close') return $('dayDlg').close();
+  if (c === 'cancel') return $('eventDlg').close();
+  if (c === 'remove' && editing && confirm(editing.repeat ? 'Excluir este evento e todas as repetições?' : 'Excluir este evento?')){
+    data.agenda = data.agenda.filter(e => e !== editing); editing = null; save(); $('eventDlg').close(); render();
+  }
+}
+
 function views(){
   if (page === 'notas') return notesView();
   if (page === 'quadros') return boardsView();
+  if (page === 'calendario') return calendarView();
   const recent = data.notes.filter(n => !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
@@ -304,7 +576,8 @@ function views(){
       <button class="pill">Adicionar</button></form>
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button>${viewBtn()}</div>
-    ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}`;
+    ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}
+    ${goalsView()}`;
 }
 
 // ---------- Quadros ----------
@@ -959,7 +1232,7 @@ function render(){
   $('themeBtn').setAttribute('aria-label', $('themeBtn').title);
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -971,8 +1244,10 @@ function render(){
   $('avatar').textContent = data.name ? data.name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase() : '?';
   $('app').classList.toggle('noside', !!data.sideHidden);
   $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
+  $('app').dataset.page = page;
   $('view').innerHTML = views();
   queueMicrotask(syncBack);
+  drawGoals();
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
   if (onBoard) mountBoard();
@@ -983,6 +1258,20 @@ function go(p){ leaveNote(); boardId = null; page = p; render(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.goal){
+    const focused = document.activeElement === b;
+    toggleGoalDay(d.goal, +d.day);
+    const card = b.closest('.goal');
+    drawGoals();
+    if (focused) card.querySelector(`${b.classList.contains('g-check') ? '.g-check' : '.g-day'}[data-day="${d.day}"]`)?.focus();
+    return;
+  }
+  if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:+d.dot * (track.clientWidth + 12), behavior:'smooth'}); }
+  if (d.found){
+    const ev = data.agenda.find(x => x.id === d.found);
+    $('palette').close(); calMonth = monthStart(atNoon(ev.date)); go('calendario'); return openEvent(ev.id);
+  }
+  if (d.cday || d.ev || d.cal || d.evcolor) return calendarClick(d);
   if (d.go){ $('palette').close(); go(d.go); }
   else if ('collapse' in d){ data.sideHidden = true; save(); render(); }
 });
@@ -1004,9 +1293,10 @@ function search(){
   const items = [
     ...Object.entries(PAGES).map(([k,v]) => [v[0], k, v[1]]),
     ...data.notes.filter(n => !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
+    , ...data.agenda.map(e => [e.title, 'calendario', 'calendar', null, null, e.id])
     , ...data.boards.filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
   ].filter(i => i[0].toLowerCase().includes(q));
-  $('results').innerHTML = items.map(i => `<button class="nav" ${i[3] ? `data-note="${i[3]}"` : i[4] ? `data-board="${i[4]}"` : `data-go="${i[1]}"`}>${icon(i[2])}<span>${esc(i[0])}</span></button>`).join('') || empty('Nada encontrado.');
+  $('results').innerHTML = items.map(i => `<button class="nav" ${i[3] ? `data-note="${i[3]}"` : i[4] ? `data-board="${i[4]}"` : i[5] ? `data-found="${i[5]}"` : `data-go="${i[1]}"`}>${icon(i[2])}<span>${esc(i[0])}</span></button>`).join('') || empty('Nada encontrado.');
 }
 function openSearch(){ if ($('palette').open) return; $('q').value = ''; search(); $('palette').showModal(); }
 
@@ -1096,6 +1386,33 @@ addEventListener('popstate', e => {
 $('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
 // sempre que um bloco de foto aparece na tela, carrega a imagem
 new MutationObserver(loadPhotos).observe($('view'), {childList:true, subtree:true});
+
+// vira o dia sozinho à meia-noite (e ao voltar para o app no dia seguinte)
+let shownDay = dayNum();
+function newDay(){
+  if (dayNum() === shownDay) return;
+  shownDay = dayNum();
+  document.activeElement?.matches('input, [contenteditable="plaintext-only"]') ? drawGoals() : render();
+}
+function atMidnight(){
+  const n = new Date();
+  setTimeout(() => { newDay(); atMidnight(); }, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n + 500);
+}
+atMidnight();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+addEventListener('resize', drawGoals);
+
+$('eventForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveEvent(); };
+$('eventForm').elements.allday.onchange = showTimes;
+// deslizar o calendário troca o mês
+let swipe = null, swiped = false;
+$('view').addEventListener('pointerdown', e => { swiped = false; swipe = e.target.closest('.cal') ? {x:e.clientX, y:e.clientY} : null; });
+$('view').addEventListener('pointerup', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){ swiped = true; setTimeout(() => swiped = false, 300); moveMonth(dx < 0 ? 1 : -1); }
+});
+$('view').addEventListener('click', e => { if (swiped){ swiped = false; e.stopPropagation(); } }, true);
 
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

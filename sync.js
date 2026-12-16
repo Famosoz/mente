@@ -1,5 +1,5 @@
 // Sincronização com a conta Google (Firebase). O aparelho continua sendo a cópia de trabalho:
-// cada nota, pasta e quadro vira um documento em usuarios/{uid}/itens, e só o que mudou é enviado.
+// cada nota, pasta, quadro, meta e evento vira um documento em usuarios/{uid}/itens, e só o que mudou é enviado.
 // Quem protege os dados são as regras do Firestore; os valores abaixo são públicos por natureza.
 const FIREBASE = {
   apiKey: 'AIzaSyCMnt-eEIbH-Mb89Kl2pKE2ah01tmVIiGU',
@@ -7,7 +7,7 @@ const FIREBASE = {
   projectId: 'mente-a68f42',
   appId: '1:744718920896:web:d18a7a3dac8fefbba99125'
 };
-const LISTS = {n:'notes', f:'folders', b:'boards'};
+const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda'};
 
 // write(chave, documento) devolve uma promessa que termina quando a nuvem confirma
 function createSync(uid, write, onError = () => {}){
