@@ -197,6 +197,11 @@
   .app.reading .bhead{padding:10px 14px}
   .app.reading .canvas{flex:1;height:auto;min-height:0;border-width:1px 0 0;border-radius:0}
 
+  .pri{width:18px;height:1.5em;flex:none;display:grid;place-items:center}
+  .pri::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .p1{--c:#e5484d}.p2{--c:#f5b800}.p3{--c:#30a46c}
+  .h1 .pri{margin-top:14px}.h2 .pri{margin-top:8px}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -648,6 +653,7 @@ function notesView(){
 }
 
 const blockHtml = (b, i) => `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
+  ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
   <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${esc(b.text)}</div></div>`;
 
@@ -660,7 +666,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}</div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button></div>`}
   </section>`;
 }
 
@@ -705,6 +711,31 @@ const FMT = {
   quote:svg('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>'),
   hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>')
 };
+const PRI = ['', 'alta', 'média', 'baixa'];
+const FLAG = svg('<path d="M5 21V4h11l-2 4 2 4H5"/>');
+const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
+
+// sem prioridade → alta → média → baixa → sem prioridade
+function cyclePriority(i){
+  const b = note()?.blocks[i]; if (!b || b.type === 'hr') return;
+  const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
+  b.pri = ((b.pri || 0) + 1) % 4;
+  redraw(i, pos);
+}
+// ordena cada grupo de linhas; títulos, citações, divisórias e linhas vazias separam os grupos
+function sortByPriority(){
+  const out = []; let group = [];
+  const rank = b => b.done ? 5 : b.pri || 4;
+  const flush = () => { out.push(...group.sort((a,b) => rank(a) - rank(b))); group = []; };
+  for (const b of note().blocks){
+    if (['p','todo','ul','ol'].includes(b.type) && b.text.trim()) group.push(b);
+    else { flush(); out.push(b); }
+  }
+  flush();
+  note().blocks = out; current = 0;
+  $('blocks').innerHTML = out.map(blockHtml).join(''); touch();
+}
+
 const slashItems = q => TYPES.filter(t => t[1].toLowerCase().includes(q.toLowerCase()));
 const closeSlash = () => $('slash')?.remove();
 function showSlash(el, q){
@@ -752,7 +783,9 @@ document.addEventListener('beforeinput', e => {
   if (!b.text && !['p','h1','h2'].includes(b.type)) return setType(i, 'p');
   const [a, z] = caretOf(t);
   const rest = b.text.slice(z); b.text = b.text.slice(0, a);
-  note().blocks.splice(i + 1, 0, block(['todo','ul','ol'].includes(b.type) ? b.type : 'p', rest));
+  const added = block(['todo','ul','ol'].includes(b.type) ? b.type : 'p', rest);
+  if (!b.text && rest){ added.pri = b.pri; added.done = b.done; b.pri = 0; b.done = false; }
+  note().blocks.splice(i + 1, 0, added);
   redraw(i + 1, 0);
 });
 
@@ -779,6 +812,7 @@ document.addEventListener('keydown', e => {
     const prev = blocks[i - 1];
     if (prev.type === 'hr'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); }
     const pos = prev.text.length;
+    if (!prev.text) prev.pri = b.pri;
     prev.text += b.text; blocks.splice(i, 1); redraw(i - 1, pos);
   } else if (e.key === 'ArrowUp' && a === 0){
     e.preventDefault(); step(-1) === null ? $('ntitle').focus() : focusBlock(step(-1));
@@ -821,6 +855,8 @@ document.addEventListener('click', e => {
     data.notes.forEach(x => { if (x.folder === folder) x.folder = ''; });
     data.folders = data.folders.filter(f => f.id !== folder); folder = 'all'; save(); render();
   }
+  else if ('flag' in d) cyclePriority(d.flag === '' ? current : +d.flag);
+  else if ('sort' in d) sortByPriority();
   else if (d.check){ const b = n.blocks[d.check]; b.done = !b.done; redraw(+d.check); }
   else if (d.type){
     const slash = 'slash' in d;
