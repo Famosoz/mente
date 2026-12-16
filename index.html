@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#f4f4f2">
 <meta name="apple-mobile-web-app-title" content="MENTE">
 <link rel="manifest" href="manifest.webmanifest">
@@ -129,9 +129,6 @@
   .todo.done .tx{text-decoration:line-through;color:var(--faint)}
   .hr{padding:12px 0} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
-  .fmt{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;gap:4px;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:5px;margin-top:30px;width:fit-content;max-width:100%}
-  .fmt button{padding:5px 11px;border-radius:99px;font-size:12px;white-space:nowrap;color:var(--muted)}
-  .fmt button:hover{background:var(--card);color:var(--text)}
 
   #view.wide{max-width:none;padding:12px;gap:10px}
   .bhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -178,8 +175,12 @@
   .app.reading{display:block}
   .app.reading aside,.app.reading header{display:none}
   .app.reading #view{max-width:none;padding:0}
-  .app.reading .editor{border:0;border-radius:0;min-height:100vh;min-height:100dvh;padding:18px max(16px, calc((100% - 820px) / 2)) 30px}
-  .app.reading .fmt{bottom:12px}
+  .app.reading .editor{border:0;border-radius:0;min-height:100vh;min-height:100dvh;padding:18px max(16px, calc((100% - 820px) / 2)) 90px}
+
+  .fmt{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .fmt button{flex:1;max-width:56px;height:42px;display:grid;place-items:center;border-radius:10px;font-weight:700;font-size:15px;color:var(--muted)}
+  .fmt button:hover{background:var(--card2);color:var(--text)}
+  .fmt svg{width:20px;height:20px}
 
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
@@ -197,7 +198,7 @@
     .canvas{height:calc(100vh - 190px)}
     #zoombar{top:auto;bottom:150px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-    .editor{padding:14px 12px 30px}
+   
    
   }
 </style>
@@ -623,7 +624,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}">${t[1]}</button>`).join('')}</div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}</div>`}
   </section>`;
 }
 
@@ -658,6 +659,16 @@ function setType(i, type, text){
 }
 
 let slashSel = 0;
+// ícone de cada tipo de bloco na barra
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const FMT = {
+  p:'Aa', h1:'H1', h2:'H2',
+  todo:svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8 12 3 3 5-6"/>'),
+  ul:svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
+  ol:svg('<path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 4h2"/>'),
+  quote:svg('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>'),
+  hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>')
+};
 const slashItems = q => TYPES.filter(t => t[1].toLowerCase().includes(q.toLowerCase()));
 const closeSlash = () => $('slash')?.remove();
 function showSlash(el, q){
