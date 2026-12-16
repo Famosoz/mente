@@ -180,7 +180,9 @@
     aside{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);z-index:5}
     aside .brand,aside .label{display:none}
     .nav{width:auto;padding:11px} .nav.on::after{display:none}
-    header{padding:12px 14px} h1{font-size:18px}
+    header{padding:12px 14px;gap:8px} h1{font-size:18px}
+    header .avatar:not(.on){display:none}
+    header .pill{padding:6px 11px} .date{display:none}
     #view{padding:12px 12px 90px}
     .fmt{bottom:70px}
     #view.wide{padding:8px 8px 70px}
@@ -198,6 +200,7 @@
       <div class="hello"><h1 id="hello"></h1><div class="date" id="date"></div></div>
       <button class="search" id="openSearch" aria-label="Buscar"></button>
       <button class="icon-btn" id="themeBtn"></button>
+      <button class="pill" id="install" hidden>Instalar</button>
       <button class="pill" id="login" hidden>Entrar</button>
       <div class="avatar" id="avatar"></div>
     </header>
@@ -849,6 +852,23 @@ $('q').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('results
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openSearch(); }
 });
+
+// botão Instalar: usa a instalação do navegador quando existe; senão, explica o caminho
+let installEvent = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('install').hidden = installed() || !location.protocol.startsWith('http');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { installEvent = null; $('install').hidden = true; });
+$('install').onclick = async () => {
+  if (installEvent){
+    const e = installEvent; installEvent = null; // cada pedido só pode ser usado uma vez
+    e.prompt(); await e.userChoice;
+    return;
+  }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  alert(ios ? 'No iPhone ou iPad:\n1. Abra este endereço no Safari.\n2. Toque em Compartilhar.\n3. Escolha "Adicionar à Tela de Início".'
+    : 'Abra o menu do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".\nSe o MENTE já estiver instalado, abra pelo ícone.');
+};
 
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
