@@ -298,9 +298,7 @@
   .dlg-actions .link{padding:8px 10px}
   [data-page=calendario] .hello h1{font-size:19px}
 
-  aside .nav.undo{margin-top:auto}
-  aside .nav.undo[disabled]{opacity:.35;cursor:default}
-  aside .nav.undo ~ .nav.theme{margin-top:0}
+  .fmt [data-undo][disabled]{opacity:.3}
   .avatar{cursor:pointer}
   .profile{width:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
   .p-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 18px}
@@ -576,9 +574,13 @@ async function loadData(){
   if (first) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   Object.assign(data, stored || {});
   data.name ||= 'Gabriel';
-  for (const k of ['notes','folders','boards','goals','agenda','diary']) data[k] ||= [];
+  for (const k of ['notes','folders','boards','goals','agenda','diary','locks']) data[k] ||= [];
+  // versão antiga guardava o código só neste aparelho: passa para a lista que sincroniza
+  const oldLock = data.lock; delete data.lock;
+  if (oldLock && !data.locks.length) data.locks.push({id:'lock', ...oldLock, updated:Date.now()});
+  const migrated = !!oldLock;
   loaded = true; undoReset();
-  if (first && stored) persist();
+  if ((first && stored) || migrated) persist();
   navigator.storage?.persist?.().catch(() => {}); // pede ao navegador para não apagar sozinho
 }
 const dataReady = loadData();
@@ -953,7 +955,7 @@ function trackChange(){
   }
   lastChange = Date.now(); lastJson = now; paintUndo();
 }
-function paintUndo(){ const b = document.querySelector('#side .nav.undo'); if (b) b.disabled = !undoStack.length; }
+function paintUndo(){ document.querySelectorAll('[data-undo]').forEach(b => { b.disabled = !undoStack.length; }); }
 function undoAction(){
   flushSave?.();
   const prev = undoStack.pop(); if (!prev) return;
@@ -984,12 +986,14 @@ const finNotes = () => data.notes.filter(n => n.fin && !n.trashed).sort((a,b) =>
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const normKey = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
+// o código fica numa lista que sincroniza pela conta, para valer em todos os aparelhos
+const lockRec = () => data.locks.find(x => x.id === 'lock') || null;
+function setLock(rec){ data.locks = rec ? [{id:'lock', ...rec, updated:Date.now()}] : []; save(); }
 async function makeLock(code){
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const raw = [...crypto.getRandomValues(new Uint8Array(12))].map(b => abc[b % abc.length]).join('');
   const salt = hex(16);
-  data.lock = {salt, hash: await sha(salt + code), rec: await sha(salt + raw)};
-  save();
+  setLock({salt, hash: await sha(salt + code), rec: await sha(salt + raw)});
   return raw.match(/.{4}/g).join('-');
 }
 function finView(){
@@ -997,7 +1001,8 @@ function finView(){
   const msg = finMsg ? `<p class="fin-msg">${esc(finMsg)}</p>` : '';
   const input = (id, ph) => `<input class="fin-in" id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
   if (!crypto.subtle) return box('<h2>Finanças</h2><p>O bloqueio precisa de uma conexão segura (https).</p>');
-  if (!data.lock) return `<div class="fin-page">${box(`<h2>Proteja suas finanças</h2><p>Crie um código de 4 a 6 números. Ele será pedido sempre que você abrir esta aba.</p>
+  if (!lockRec()) return `<div class="fin-page">${box(`<h2>Proteja suas finanças</h2><p>Crie um código de 4 a 6 números. Ele será pedido sempre que você abrir esta aba.</p>
+    <p>${account.user ? 'Se você já criou o código em outro aparelho, espere alguns segundos e abra esta aba de novo: ele vem pela sua conta.' : 'Entre na sua conta (Perfil) para usar o mesmo código em todos os seus aparelhos.'}</p>
     ${input('finA', 'Código')}${input('finB', 'Repita o código')}${msg}<button class="pill fin-ok" data-fin="create">Criar código</button>`)}</div>`;
   if (finKey) return `<div class="fin-page">${box(`<h2>Guarde esta chave</h2><p>Se esquecer o código, só esta chave redefine. Anote em um lugar seguro: ela não aparece de novo.</p>
     <div class="fin-key">${finKey}</div><button class="pill fin-ok" data-fin="saved">Anotei</button>`)}</div>`;
@@ -1034,7 +1039,7 @@ async function finClick(d){
   if (d.fin === 'saved'){ finKey = null; return render(); }
   if (d.fin === 'open'){
     if (Date.now() < finWait) return bad('Muitas tentativas. Espere alguns segundos.');
-    if (await sha(data.lock.salt + v('finPin')) === data.lock.hash){ finOpen = true; finFails = 0; return render(); }
+    if (await sha(lockRec().salt + v('finPin')) === lockRec().hash){ finOpen = true; finFails = 0; return render(); }
     if (++finFails >= 5){ finFails = 0; finWait = Date.now() + 30000; return bad('Código errado. Espere 30 segundos.'); }
     return bad('Código errado.');
   }
@@ -1042,14 +1047,14 @@ async function finClick(d){
   if (d.fin === 'back'){ finMode = ''; return render(); }
   if (d.fin === 'recover'){
     if (Date.now() < finWait) return bad('Muitas tentativas. Espere alguns segundos.');
-    if (await sha(data.lock.salt + normKey(v('finK'))) === data.lock.rec){ data.lock = null; finMode = ''; finOpen = false; save(); return render(); }
+    if (await sha(lockRec().salt + normKey(v('finK'))) === lockRec().rec){ finMode = ''; finOpen = false; setLock(null); return render(); }
     if (++finFails >= 5){ finFails = 0; finWait = Date.now() + 30000; return bad('Chave errada. Espere 30 segundos.'); }
     return bad('Chave errada.');
   }
   if (d.fin === 'lock'){ finOpen = false; return render(); }
   if (d.fin === 'change'){
     if (!await ask('Trocar o código? Você vai criar um novo código e receber uma chave nova.', 'Trocar')) return;
-    data.lock = null; finOpen = false; save(); return render();
+    finOpen = false; setLock(null); return render();
   }
   if (d.fin === 'tpl') return newFinNote(true);
   if (d.fin === 'blank') return newFinNote(false);
@@ -1068,7 +1073,7 @@ function profileView(){
     <div class="card p-head"><div class="p-photo">${u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('${esc(initials)}')">` : esc(initials)}</div>
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
-    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
+    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button></div>
     ${action}</div>`;
 }
@@ -1171,7 +1176,7 @@ function views(){
   if (page === 'metas') return goalsPage();
   if (page === 'diario') return diaryView();
   if (page === 'financas') return finView();
-  const recent = data.notes.filter(n => !n.fin && !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
+  const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
@@ -1485,7 +1490,7 @@ function newNote(){
 function noteCards(){
   const q = noteQuery.toLowerCase();
   const list = data.notes
-    .filter(n => !n.fin)
+    .filter(n => !n.fin && !n.year) // finanças e metas do ano têm lugar próprio
     .filter(n => folder === 'trash' ? n.trashed : !n.trashed && (folder === 'all' || n.folder === folder))
     .filter(n => (n.title + '\n' + noteText(n)).toLowerCase().includes(q))
     .sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
@@ -1648,7 +1653,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button></div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
   </section>`;
 }
 
@@ -1891,7 +1896,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav undo" data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}<span class="label">Desfazer</span></button><button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1962,7 +1967,7 @@ function search(){
   const q = $('q').value.toLowerCase();
   const items = [
     ...Object.entries(PAGES).map(([k,v]) => [v[0], k, v[1]]),
-    ...data.notes.filter(n => !n.fin && !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
+    ...data.notes.filter(n => !n.fin && !n.year && !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
     , ...data.agenda.map(e => [e.title, 'calendario', 'calendar', null, null, e.id])
     , ...data.boards.filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
   ].filter(i => i[0].toLowerCase().includes(q));
