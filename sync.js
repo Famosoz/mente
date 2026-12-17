@@ -7,7 +7,7 @@ const FIREBASE = {
   projectId: 'mente-a68f42',
   appId: '1:744718920896:web:d18a7a3dac8fefbba99125'
 };
-const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda', d:'diary', l:'locks'};
+const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda', d:'diary', l:'locks', t:'topics', m:'media'};
 
 // write(chave, documento) devolve uma promessa que termina quando a nuvem confirma
 function createSync(uid, write, onError = () => {}){

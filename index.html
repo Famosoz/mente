@@ -94,6 +94,21 @@
   .note .foot small{flex:1}
   .note .foot button{padding:4px 6px;border-radius:8px;color:var(--faint);display:flex;align-items:center;font-size:12px}
   .note .foot button:hover{color:var(--text);background:var(--card2)}
+  .topics{display:flex;flex-direction:column;padding-top:6px}
+  .t-row{font-size:17px;font-weight:500;padding:13px 2px;text-align:left;color:var(--text);width:100%}
+  .t-pick{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
+  .t-pick button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+  .t-pick button.on{background:var(--text);color:var(--bg)}
+  [data-page=vida] .hello h1{font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+  [data-page=vida] .date{display:none}
+  .v-h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+  .media{display:flex;flex-direction:column;gap:10px;padding-bottom:24px}
+  .m-list{padding:0 14px}
+  .m-empty{color:var(--faint);padding:8px 2px}
+  .m-item .m-status{font-size:12px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .m-item .m-status.s1{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .m-item .m-status.s2{color:var(--faint);text-decoration:line-through}
+  .m-item .del:hover{color:#e5484d}
   .note .foot button.del:hover,.item>button.del:hover{color:#e5484d}
   .note .foot button.on{color:#f5b800} .note .foot button.on svg{fill:currentColor}
   .sec{font-weight:600;margin:4px 4px 8px}
@@ -114,7 +129,13 @@
   .note small{color:var(--faint);font-size:11px}
   .editor{min-height:70vh;padding:18px clamp(14px,5vw,56px) 40px}
   .ebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
-  .ebar select{border:1px solid var(--line);border-radius:99px;padding:6px 10px;background:var(--card2);font-size:12px}
+  .fsel{position:relative;display:inline-block}
+  .fbtn{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:6px 10px;background:var(--card2);font-size:12px}
+  .fbtn svg{width:12px;height:12px}
+  .fmenu{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;z-index:30;display:flex;flex-direction:column;max-height:240px;overflow:auto;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.16)}
+  .fmenu button{padding:8px 12px;text-align:left;border-radius:8px;font-size:13px;white-space:nowrap}
+  .fmenu button:hover{background:var(--card2)}
+  .fmenu button.on{font-weight:700}
   .ebar .link{margin-left:0}
   .ebar .gap{flex:1}
   #ntitle{width:100%;font-size:28px;font-weight:700;margin-bottom:14px}
@@ -532,6 +553,7 @@ const ICONS = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   install:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
   undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  heart:'<path d="M12 20s-7-4.400-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/>',
   wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h12M16 14h2"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
   board:'<rect x="3" y="3" width="7" height="6" rx="1.500"/><rect x="14" y="15" width="7" height="6" rx="1.500"/><path d="M10 6h7.500v9"/>',
@@ -541,9 +563,10 @@ const ICONS = {
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const TOPIC_DEFAULTS = [['Profissional',10],['Social',10],['Relacionamento',10],['Familiar',9],['Emocional',9],['Educacional',8],['Saúde',8],['Espiritual',8]];
 const QUADROS_ON = false; // Quadros (fluxograma) desativado: os dados continuam guardados; troque por true para voltar
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], perfil:['Perfil','user']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -581,7 +604,10 @@ async function loadData(){
   if (first) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   Object.assign(data, stored || {});
   data.name ||= 'Gabriel';
-  for (const k of ['notes','folders','boards','goals','agenda','diary','locks']) data[k] ||= [];
+  const seedTopics = !Array.isArray(data.topics);
+  for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media']) data[k] ||= [];
+  // áreas da vida (ids fixos: os aparelhos não duplicam); updated 0 deixa qualquer nota dada por você valer mais
+  if (seedTopics) TOPIC_DEFAULTS.forEach(([name, score], o) => data.topics.push({id:'tp' + o, name, score, o, updated:0}));
   // versão antiga guardava o código só neste aparelho: passa para a lista que sincroniza
   const oldLock = data.lock; delete data.lock;
   if (oldLock && !data.locks.length) data.locks.push({id:'lock', ...oldLock, updated:Date.now()});
@@ -682,7 +708,7 @@ function drawGoal(card){
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
 // carrossel em volta: há uma cópia da última antes da primeira e uma da primeira depois da última
-let goalTimer = null;
+let goalTimer = null, goalHold = 0, goalsW = 0;
 const goalStep = track => track.clientWidth + 12;
 function drawGoals(){
   const track = $('view').querySelector('.goals'); if (!track) return;
@@ -695,6 +721,7 @@ function drawGoals(){
     if (Math.abs(slot - at) < .02 && (at === 0 || at === goalList().length + 1)) track.scrollLeft = (at ? 1 : goalList().length) * goalStep(track);
   };
   track.onscroll = () => {
+    if (Date.now() < goalHold) return; // a largura está mudando (barra abrindo/fechando): não é o dedo
     const i = (Math.round(track.scrollLeft / goalStep(track)) - 1 + goalList().length) % goalList().length;
     if (i !== goalAt){ goalAt = i; markGoalDot(); }
     clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
@@ -724,6 +751,31 @@ function fitHome(){
     cards[i].style.display = 'none';
   }
   view.querySelectorAll('.grid, .rows').forEach(box => box.style.display = [...box.children].some(c => c.style.display !== 'none') ? '' : 'none');
+}
+
+// ---------- aba Vida Pessoal: áreas da vida (nota de 0 a 10) + livros e séries ----------
+let topicOpen = null, mediaFilter = 'all';
+const MEDIA_STATUS = {book:['Quero ler','Lendo','Lido'], series:['Quero ver','Assistindo','Visto']};
+function mediaItem(m){
+  const st = MEDIA_STATUS[m.kind][m.status];
+  return `<div class="item m-item"><span class="info"><b>${esc(m.title)}</b><small>${m.kind === 'book' ? 'Livro' : 'Série'}</small></span>
+    <button class="m-status s${m.status}" data-mstatus="${m.id}" title="Mudar situação" aria-label="Situação: ${st}. Tocar para mudar">${st}</button>
+    <button class="del" data-mdel="${m.id}" title="Excluir" aria-label="Excluir ${esc(m.title)}">${icon('trash')}</button></div>`;
+}
+function vidaView(){
+  const topics = [...data.topics].sort((a, b) => b.score - a.score || a.o - b.o);
+  const order = [1, 0, 2]; // em andamento, depois quero, depois concluídos
+  const media = data.media.filter(m => mediaFilter === 'all' || m.kind === mediaFilter)
+    .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updated - a.updated);
+  const chip = (v, label) => `<button class="tab ${mediaFilter === v ? 'on' : ''}" data-mfilter="${v}">${label}</button>`;
+  return `<div class="topics"><h2 class="v-h">Tópicos</h2>${topics.map(t => `<div class="topic"><button class="t-row" data-topic="${t.id}" aria-expanded="${topicOpen === t.id}">${esc(t.name)} (${t.score})</button>
+    ${topicOpen === t.id ? `<div class="t-pick" role="group" aria-label="Nota de ${esc(t.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${t.id}:${n}" class="${n === t.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
+  <div class="media"><h2 class="v-h">Livros e Séries</h2>
+    <form class="card bar" data-form="media"><input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
+      <button class="pill" name="kind" value="book">Livro</button><button class="pill" name="kind" value="series">Série</button></form>
+    <div class="chips">${chip('all', 'Todos')}${chip('book', 'Livros')}${chip('series', 'Séries')}</div>
+    ${media.length ? `<div class="card m-list">${media.map(mediaItem).join('')}</div>` : `<p class="m-empty">${data.media.length ? 'Nada nesta lista.' : 'Adicione o primeiro livro ou série.'}</p>`}
+  </div>`;
 }
 
 // ---------- aba Metas ----------
@@ -949,7 +1001,7 @@ async function calendarClick(d){
 
 // ---------- Desfazer (Ctrl+Z e botão na barra) ----------
 // Guarda o conteúdo (notas, pastas, quadros, metas, eventos e diário) antes de cada mudança. Mudanças seguidas em menos de 1,5 s viram um passo só.
-const CONTENT = ['notes','folders','boards','goals','agenda','diary'];
+const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media'];
 const contentJson = () => JSON.stringify(Object.fromEntries(CONTENT.map(k => [k, data[k] || []])));
 let undoStack = [], lastJson = null, lastChange = 0;
 const undoReset = () => { lastJson = contentJson(); paintUndo(); }; // chamado depois de ler os dados ou de receber mudanças da nuvem
@@ -1004,12 +1056,13 @@ async function makeLock(code){
   setLock({salt, hash: await sha(salt + code), rec: await sha(salt + raw)});
   return raw.match(/.{4}/g).join('-');
 }
-function finView(){
+// telas do código (criar, digitar, esquecer); devolve null quando já está aberto
+function lockGate(name, what){
   const box = (inner) => `<div class="fin-box card">${inner}</div>`;
   const msg = finMsg ? `<p class="fin-msg">${esc(finMsg)}</p>` : '';
   const input = (id, ph) => `<input class="fin-in" id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
-  if (!crypto.subtle) return box('<h2>Finanças</h2><p>O bloqueio precisa de uma conexão segura (https).</p>');
-  if (!lockRec()) return `<div class="fin-page">${box(`<h2>Proteja suas finanças</h2><p>Crie um código de 4 a 6 números. Ele será pedido sempre que você abrir esta aba.</p>
+  if (!crypto.subtle) return box(`<h2>${name}</h2><p>O bloqueio precisa de uma conexão segura (https).</p>`);
+  if (!lockRec()) return `<div class="fin-page">${box(`<h2>Proteja ${what}</h2><p>Crie um código de 4 a 6 números. Ele será pedido sempre que você abrir esta aba.</p>
     <p>${account.user ? 'Se você já criou o código em outro aparelho, espere alguns segundos e abra esta aba de novo: ele vem pela sua conta.' : 'Entre na sua conta (Perfil) para usar o mesmo código em todos os seus aparelhos.'}</p>
     ${input('finA', 'Código')}${input('finB', 'Repita o código')}${msg}<button class="pill fin-ok" data-fin="create">Criar código</button>`)}</div>`;
   if (finKey) return `<div class="fin-page">${box(`<h2>Guarde esta chave</h2><p>Se esquecer o código, só esta chave redefine. Anote em um lugar seguro: ela não aparece de novo.</p>
@@ -1017,8 +1070,12 @@ function finView(){
   if (!finOpen && finMode === 'forgot') return `<div class="fin-page">${box(`<h2>Redefinir o código</h2><p>Digite a chave que você anotou quando criou o código.</p>
     <input class="fin-in" id="finK" autocomplete="off" placeholder="XXXX-XXXX-XXXX" aria-label="Chave de recuperação" style="letter-spacing:2px;text-transform:uppercase">${msg}
     <button class="pill fin-ok" data-fin="recover">Redefinir</button><button class="link" data-fin="back">Voltar</button>`)}</div>`;
-  if (!finOpen) return `<div class="fin-page">${box(`<h2>Finanças</h2><p>Digite o código para abrir.</p>${input('finPin', 'Código')}${msg}
+  if (!finOpen) return `<div class="fin-page">${box(`<h2>${name}</h2><p>Digite o código para abrir.</p>${input('finPin', 'Código')}${msg}
     <button class="pill fin-ok" data-fin="open">Abrir</button><button class="link" data-fin="forgot">Esqueci o código</button>`)}</div>`;
+  return null;
+}
+function finView(){
+  const gate = lockGate('Finanças', 'suas finanças'); if (gate) return gate;
   const list = finNotes();
   return `<div class="m-page"><div class="m-head"><p><b>Finanças</b>Só você vê esta aba com o código.</p>
       <button class="pill" data-fin="blank">+ Nova nota</button></div>
@@ -1194,6 +1251,7 @@ function views(){
   if (page === 'metas') return goalsPage();
   if (page === 'diario') return diaryView();
   if (page === 'financas') return finView();
+  if (page === 'vida') return vidaView();
   const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
@@ -1665,7 +1723,7 @@ async function tableAction(d){
 function editorView(n){
   const acts = n.trashed
     ? `<button class="pill" data-act="restore">Restaurar</button><button class="link" data-act="destroy">Excluir de vez</button>`
-    : `<select id="nfolder" aria-label="Pasta"><option value="">Sem pasta</option>${data.folders.map(f => `<option value="${f.id}" ${n.folder===f.id?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
+    : `<span class="fsel"><button type="button" class="fbtn" data-fsel aria-haspopup="listbox" aria-expanded="false" aria-label="Pasta"><span>${esc(data.folders.find(f => f.id === n.folder)?.name || 'Sem pasta')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
        <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>`;
   return `<section class="card editor">
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
@@ -1788,7 +1846,6 @@ document.addEventListener('input', e => {
   if (text.startsWith('/')){ slashSel = 0; showSlash(t, text.slice(1)); } else closeSlash();
 });
 
-document.addEventListener('change', e => { if (e.target.id === 'nfolder'){ note().folder = e.target.value; touch(); } });
 
 // Enter cria um bloco novo
 document.addEventListener('beforeinput', e => {
@@ -1864,12 +1921,36 @@ document.addEventListener('paste', e => {
   redraw(i + added.length, pos);
 });
 
+// menu de pastas da nota (no lugar do seletor do sistema, que abria em azul)
+function closeFolderMenu(){ document.querySelector('.fmenu')?.remove(); document.querySelector('[data-fsel]')?.setAttribute('aria-expanded', 'false'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFolderMenu(); });
 document.addEventListener('click', async e => {
+  if (!e.target.closest('.fsel')) closeFolderMenu();
   const el = e.target.closest('button'); if (!el) return;
   const d = el.dataset, n = note();
+  if ('fsel' in d){
+    if (document.querySelector('.fmenu')) return closeFolderMenu();
+    const opts = [{id:'', name:'Sem pasta'}, ...data.folders];
+    el.setAttribute('aria-expanded', 'true');
+    el.parentElement.insertAdjacentHTML('beforeend', `<div class="fmenu" role="listbox">${opts.map(f => `<button type="button" role="option" data-fopt="${f.id}" aria-selected="${(n?.folder || '') === f.id}" class="${(n?.folder || '') === f.id ? 'on' : ''}">${esc(f.name)}</button>`).join('')}</div>`);
+    return;
+  }
+  if ('fopt' in d){
+    if (n){ n.folder = d.fopt; touch(); el.closest('.fsel').querySelector('.fbtn span').textContent = data.folders.find(f => f.id === d.fopt)?.name || 'Sem pasta'; }
+    return closeFolderMenu();
+  }
   if (d.folder){ folder = d.folder; render(); }
   else if ('newnote' in d) newNote();
   else if ('view' in d){ data.view = data.view === 'list' ? 'grid' : 'list'; save(); render(); }
+  else if (d.mfilter){ mediaFilter = d.mfilter; render(); }
+  else if (d.mstatus){ const m = data.media.find(m => m.id === d.mstatus); if (m){ m.status = (m.status + 1) % 3; m.updated = Date.now(); save(); render(); } }
+  else if (d.mdel){ data.media = data.media.filter(m => m.id !== d.mdel); save(); render(); }
+  else if (d.topic){ topicOpen = topicOpen === d.topic ? null : d.topic; render(); }
+  else if (d.tscore){
+    const [id, v] = d.tscore.split(':'), t = data.topics.find(t => t.id === id);
+    if (t){ t.score = +v; t.updated = Date.now(); save(); }
+    topicOpen = null; render();
+  }
   else if (d.destroy){
     const x = data.notes.find(x => x.id === d.destroy); if (!x) return;
     x.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
@@ -1919,7 +2000,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${nav('vida')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1982,6 +2063,7 @@ document.addEventListener('submit', e => {
   const title = (f.get('title') || '').trim();
   if (!title) return;
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
+  else if (kind === 'media') data.media.push({id:uid(), title, kind: e.submitter?.value === 'series' ? 'series' : 'book', status:0, updated:Date.now()});
   else if (kind === 'quick') data.notes.push({id:uid(), title, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]});
   save();
   fitLock = true;
@@ -2142,7 +2224,11 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('resize', () => { drawGoals(); drawBig(); fitHome(); });
 document.fonts?.ready.then(fitHome);
 document.addEventListener('focusout', () => setTimeout(fitHome, 150)); // teclado fechou: ajusta de novo
-new ResizeObserver(fitHome).observe($('view')); // a altura muda com o teclado e com a barra do navegador
+new ResizeObserver(() => {
+  const g = $('view').querySelector('.goals');
+  if (g && g.clientWidth !== goalsW){ goalsW = g.clientWidth; goalHold = Date.now() + 250; drawGoals(); drawBig(); } // largura mudou: redesenha as metas na posição certa
+  fitHome();
+}).observe($('view')); // a altura muda com o teclado e com a barra do navegador
 document.addEventListener('focusout', () => setTimeout(fitHome, 250));
 $('goalForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveGoal(); };
 
