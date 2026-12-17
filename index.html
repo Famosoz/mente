@@ -1919,6 +1919,8 @@ function render(){
   $('avatar').textContent = data.name ? data.name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase() : '?';
   $('app').classList.toggle('noside', !!data.sideHidden);
   $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
+  // sair de Finanças (para qualquer outra função) bloqueia de novo; só a nota aberta a partir de Finanças mantém aberto
+  if (finOpen && page !== 'financas' && !(page === 'notas' && backTo === 'financas' && note()?.fin)){ finOpen = false; finMode = ''; finMsg = ''; finKey = null; }
   $('app').dataset.page = page;
   $('view').innerHTML = views();
   if (page === 'financas') $('view').querySelector('.fin-in')?.focus();
