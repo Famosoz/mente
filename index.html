@@ -251,13 +251,13 @@
   .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .cal-week span{text-align:center;font-size:11px;color:var(--muted);padding:8px 0 4px}
   .cal-grid{flex:1;grid-auto-rows:minmax(0,1fr);min-height:0}
-  .cal-day{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 2px;min-width:0;overflow:hidden;text-align:left}
+  .cal-day{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 1px;min-width:0;overflow:hidden;text-align:left}
   .cal-day.out>*{opacity:.35}
   .cal-day.sel{box-shadow:inset 0 0 0 1px var(--muted);border-radius:10px}
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
   .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
-  .cal-ev{height:3px;flex:none;margin:1px 6px 0;border-radius:3px;background:var(--c)}
+  .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0 0 2px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;border-bottom:2px solid var(--c);margin:0 0 2px}
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
   .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
   .cal-fab svg{width:26px;height:26px}
@@ -490,7 +490,7 @@ function calendarView(){
     const room = weeks > 5 ? 2 : 3;
     cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
       <span class="cal-num ${tone(date.getDay())}">${date.getDate()}</span>
-      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}"></span>`).join('')}
+      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
       ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
   }
   return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
