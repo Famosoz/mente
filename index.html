@@ -94,6 +94,7 @@
   .note .foot small{flex:1}
   .note .foot button{padding:4px 6px;border-radius:8px;color:var(--faint);display:flex;align-items:center;font-size:12px}
   .note .foot button:hover{color:var(--text);background:var(--card2)}
+  .note .foot button.del:hover,.item>button.del:hover{color:#e5484d}
   .note .foot button.on{color:#f5b800} .note .foot button.on svg{fill:currentColor}
   .sec{font-weight:600;margin:4px 4px 8px}
   .rows{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 14px;margin-bottom:14px}
@@ -711,8 +712,9 @@ function goalsView(){
 const dotsView = () => `<div class="g-dots">${goalList().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
 
 // esconde notas recentes, da última para a primeira, até o Início caber na tela
+let fitLock = false; // enquanto o campo de nova nota é recriado com o teclado aberto, não esconde cartões
 function fitHome(){
-  if (page !== 'inicio' || document.activeElement?.matches('input, textarea')) return; // com o teclado aberto, não mexe
+  if (fitLock || page !== 'inicio' || document.activeElement?.matches('input, textarea')) return; // com o teclado aberto, não mexe
   const view = $('view'), cards = [...view.querySelectorAll('.grid > *, .rows > *')];
   cards.forEach(c => c.style.display = '');
   // esconde primeiro as notas comuns; as fixadas ficam sempre (se não couberem, a página rola)
@@ -1516,7 +1518,7 @@ function noteCards(){
 const pinBtn = n => { const label = n.pinned ? 'Desafixar' : 'Fixar';
   return `<button class="${n.pinned ? 'on' : ''}" data-pin="${n.id}" title="${label}" aria-label="${label}">${icon('star')}</button>`; };
 // a lixeira não aparece na nota: segure (ou clique com o botão direito) para ver a opção
-const trashBtn = n => n.trashed ? `<button data-restore="${n.id}">Restaurar</button>` : '';
+const trashBtn = n => n.trashed ? `<button data-destroy="${n.id}" class="del" title="Excluir de vez" aria-label="Excluir de vez">${icon('trash')}</button><button data-restore="${n.id}">Restaurar</button>` : '';
 
 function noteCard(n){
   return `<div class="card note slim">
@@ -1867,6 +1869,11 @@ document.addEventListener('click', async e => {
   if (d.folder){ folder = d.folder; render(); }
   else if ('newnote' in d) newNote();
   else if ('view' in d){ data.view = data.view === 'list' ? 'grid' : 'list'; save(); render(); }
+  else if (d.destroy){
+    const x = data.notes.find(x => x.id === d.destroy); if (!x) return;
+    x.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
+    data.notes = data.notes.filter(y => y.id !== d.destroy); save(); render();
+  }
   else if (d.pin || d.trash || d.restore){
     const x = data.notes.find(x => x.id === (d.pin || d.trash || d.restore));
     if (d.pin) x.pinned = !x.pinned;
@@ -1976,8 +1983,10 @@ document.addEventListener('submit', e => {
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
   else if (kind === 'quick') data.notes.push({id:uid(), title, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]});
   save();
+  fitLock = true;
   render();
   document.querySelector(`[data-form="${kind}"] input`)?.focus();
+  fitLock = false;
 });
 
 function search(){
@@ -2131,6 +2140,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('resize', () => { drawGoals(); drawBig(); fitHome(); });
 document.fonts?.ready.then(fitHome);
+document.addEventListener('focusout', () => setTimeout(fitHome, 150)); // teclado fechou: ajusta de novo
 new ResizeObserver(fitHome).observe($('view')); // a altura muda com o teclado e com a barra do navegador
 document.addEventListener('focusout', () => setTimeout(fitHome, 250));
 $('goalForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveGoal(); };
