@@ -277,6 +277,7 @@
   .ev-row i{width:4px;align-self:stretch;border-radius:4px;background:var(--c);flex:none}
   .ev-row b{display:block;overflow-wrap:anywhere}
   #eventDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+  #eventDlg label input.dbr{width:9em;min-width:0}
   #eventDlg label input,#eventDlg label select{width:auto;border:0;padding:4px 0;background:var(--card);color:var(--text);text-align:right;font:inherit}
   #eventDlg input[hidden],#eventDlg label[hidden],#eventDlg button[hidden]{display:none}
   .swatches{display:flex;justify-content:center;gap:4px;padding:8px}
@@ -488,8 +489,8 @@
   <form id="eventForm">
     <h3 id="eventHead"></h3>
     <input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
-    <label>Data<input type="date" name="date" required></label>
-    <label>Até (opcional)<input type="date" name="end"></label>
+    <label>Data<input name="date" class="dbr" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" required></label>
+    <label>Até (opcional)<input name="end" class="dbr" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off"></label>
     <label>Contagem regressiva<input type="checkbox" name="count"></label>
     <div class="swatches" id="swatches"></div>
     <div class="dlg-actions"><button type="button" class="link" data-cal="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-cal="cancel">Cancelar</button><button class="pill">Salvar</button></div>
@@ -863,10 +864,24 @@ function openDay(day){
 function paintSwatches(){
   $('swatches').innerHTML = EV_COLORS.map(([c,n]) => `<button type="button" data-evcolor="${c}" class="${c === evColor ? 'on' : ''}" style="--c:${c}" aria-label="Cor ${n}" aria-pressed="${c === evColor}"></button>`).join('');
 }
+// datas dos campos: dia/mês/ano na tela, AAAA-MM-DD guardado
+const dateToBr = d => d ? d.split('-').reverse().join('/') : '';
+function dateFromBr(t){
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t.trim()); if (!m) return '';
+  const [, dd, mm, yy] = m, x = new Date(+yy, +mm - 1, +dd, 12);
+  return x.getFullYear() === +yy && x.getMonth() === +mm - 1 && x.getDate() === +dd ? `${yy}-${mm}-${dd}` : '';
+}
+document.addEventListener('input', e => {
+  if (!e.target.classList?.contains('dbr')) return;
+  const v = e.target.value.replace(/\D/g, '').slice(0, 8);
+  e.target.value = v.slice(0, 2) + (v.length > 2 ? '/' : '') + v.slice(2, 4) + (v.length > 4 ? '/' : '') + v.slice(4);
+  e.target.setCustomValidity('');
+});
 function openEvent(id, day){
   editing = data.agenda.find(e => e.id === id) || null;
   const f = $('eventForm').elements, e = editing || {title:'', date:day || iso(), end:'', color:EV_COLORS[0][0]};
-  for (const k of ['title','date','end']) f[k].value = e[k] || '';
+  f.title.value = e.title || ''; f.date.value = dateToBr(e.date); f.end.value = dateToBr(e.end);
+  f.date.setCustomValidity(''); f.end.setCustomValidity('');
   f.count.checked = !!e.count;
   evColor = e.color;
   $('eventHead').textContent = editing ? 'Editar evento' : 'Novo evento';
@@ -876,9 +891,13 @@ function openEvent(id, day){
   if (editing) $('eventDlg').focus();
 }
 function saveEvent(){
-  const f = $('eventForm').elements, title = f.title.value.trim(); if (!title || !f.date.value) return;
+  const f = $('eventForm').elements, title = f.title.value.trim(); if (!title) return;
+  const date = dateFromBr(f.date.value), end = dateFromBr(f.end.value);
+  const bad = (el, m) => { el.setCustomValidity(m); el.reportValidity(); };
+  if (!date) return bad(f.date, 'Use dia/mês/ano, por exemplo 16/12/2026.');
+  if (f.end.value.trim() && !end) return bad(f.end, 'Use dia/mês/ano, por exemplo 16/12/2026.');
   const e = editing || {id:uid()};
-  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', color:evColor, count:f.count.checked, updated:Date.now()});
+  Object.assign(e, {title, date, end:end > date ? end : '', color:evColor, count:f.count.checked, updated:Date.now()});
   if (!editing) data.agenda.push(e);
   calMonth = monthStart(atNoon(e.date));
   save(); $('eventDlg').close(); render();
