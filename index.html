@@ -468,6 +468,15 @@
     .app{grid-template-columns:58px minmax(0,1fr)}
     /* altura fixa (lvh): o teclado do celular não encolhe a barra e não empurra Tema/Perfil para cima */
     aside{padding:14px 7px calc(14px + env(safe-area-inset-bottom));height:100dvh;height:var(--tall,100lvh)}
+    /* gaveta: a barra desliza (só movimento, sem refazer a página); o conteúdo troca de largura de uma vez */
+    .app,.app.noside,.app.anim{grid-template-columns:minmax(0,1fr);transition:none}
+    aside{position:fixed;top:0;left:0;width:58px;z-index:20;transform:translateX(0);will-change:transform}
+    .app.anim aside{transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s}
+    .app.noside aside{transform:translateX(-100%);padding:14px 7px calc(14px + env(safe-area-inset-bottom));border-right-width:1px}
+    .app.anim.noside aside{transition:transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s linear .24s}
+    main{margin-left:58px}
+    .app.noside main,.app.reading main{margin-left:0}
+    @media (prefers-reduced-motion:reduce){.app.anim aside,.app.anim.noside aside{transition:none}}
     .app:not([data-page=inicio]){min-height:var(--tall,100vh)}
     .app[data-page=inicio]{grid-template-rows:minmax(0,1fr)}
     .app[data-page=inicio] aside{height:var(--tall,100lvh)}
