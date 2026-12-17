@@ -177,6 +177,7 @@
   .app.noside{grid-template-columns:0px minmax(0,1fr)}
   .app.noside aside{visibility:hidden;padding-left:0;padding-right:0;border-right-width:0}
   aside{overflow-x:hidden;min-width:0}
+  aside .nav.theme{margin-top:auto}
   .app.anim{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
   .app.anim aside{transition:visibility .26s,padding .26s cubic-bezier(.2,.8,.2,1)}
   @media (prefers-reduced-motion:reduce){.app.anim,.app.anim aside{transition:none}}
@@ -1059,6 +1060,16 @@ async function finClick(d){
   if (d.fin === 'tpl') return newFinNote(true);
   if (d.fin === 'blank') return newFinNote(false);
 }
+// abre sozinho assim que o que foi digitado for o código certo (sem precisar tocar em Abrir)
+document.addEventListener('input', async e => {
+  const el = e.target; if (el.id !== 'finPin' || !lockRec()) return;
+  const v = el.value.trim(); if (v.length < 4 || Date.now() < finWait) return;
+  if (await sha(lockRec().salt + v) === lockRec().hash){
+    if ($('finPin') !== el || el.value.trim() !== v) return; // mudou enquanto conferia
+    finOpen = true; finFails = 0; finMsg = ''; return render();
+  }
+  if (v.length >= 6) document.querySelector('.fin-ok')?.click(); // tamanho máximo e errado: conta como tentativa
+});
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('fin-in')){ e.preventDefault(); document.querySelector('.fin-ok')?.click(); } });
 
 // ---------- Perfil ----------
@@ -1896,7 +1907,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${nav('quadros')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
