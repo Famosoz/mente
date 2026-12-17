@@ -68,13 +68,13 @@ async function startSync(){
     try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); }
     catch (e) { if (!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) alert('Não consegui entrar: ' + e.code); }
   };
-  avatar.onclick = () => { if (auth.currentUser && confirm('Sair da conta? As notas continuam neste aparelho.')) A.signOut(auth); };
 
   A.onAuthStateChanged(auth, user => {
     stop(); onSave = () => {}; remotePhotos = null;
     login.hidden = !!user;
-    avatar.title = user ? 'Sincronizando como ' + user.email + ' (toque para sair)' : '';
-    avatar.style.cursor = user ? 'pointer' : '';
+    avatar.title = user ? 'Sincronizando como ' + user.email : 'Perfil';
+    account = {ready:true, user, signIn:login.onclick, signOut:() => A.signOut(auth)};
+    if (page === 'perfil') render();
     avatar.classList.toggle('on', !!user);
     if (!user) return;
     const photo = id => F.doc(db, 'usuarios', user.uid, 'fotos', id);
