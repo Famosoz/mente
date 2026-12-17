@@ -234,6 +234,10 @@
   .mini-grid span{position:relative;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
   .mini-grid span.today{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
   .mini-grid span.has::after{content:"";position:absolute;bottom:-2px;width:4px;height:4px;border-radius:50%;background:var(--c)}
+  .today-ev{grid-column:2;grid-row:2;align-self:start;min-width:0;padding:4px 6px 0}
+  .today-ev button{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;text-align:left;font-size:12px}
+  .today-ev i{width:3px;height:14px;border-radius:3px;background:var(--c);flex:none}
+  .today-ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .g-dots{display:flex;justify-content:center;margin-top:-8px}
   .g-dots button{width:44px;height:28px;display:grid;place-items:center}
   .g-dots button::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--edge);transition:width .2s}
@@ -253,7 +257,7 @@
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
   .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
-  .cal-ev{background:color-mix(in srgb,var(--c) 22%,var(--card));border-left:2px solid var(--c);border-radius:4px;font-size:10px;line-height:15px;padding:0 2px;white-space:nowrap;overflow:hidden}
+  .cal-ev{height:3px;flex:none;margin:1px 6px 0;border-radius:3px;background:var(--c)}
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
   .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
   .cal-fab svg{width:26px;height:26px}
@@ -445,6 +449,11 @@ function markGoalDot(){
 }
 const goalsView = () => `<div class="goals" aria-label="Metas">${GOALS.map(g => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}"></section>`).join('')}</div>`;
 const dotsView = () => `<div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
+// eventos de hoje, logo abaixo do mini calendário
+function todayEvents(){
+  const list = eventsOn(iso());
+  return list.length ? `<div class="today-ev" aria-label="Eventos de hoje">${list.map(e => `<button data-ev="${e.id}" style="--c:${e.color}"><i></i><span>${esc(e.title)}</span></button>`).join('')}</div>` : '';
+}
 // mini calendário do Início: um toque abre o Calendário
 function miniCalendar(){
   const now = new Date(), y = now.getFullYear(), m = now.getMonth(), today = iso();
@@ -481,7 +490,7 @@ function calendarView(){
     const room = weeks > 5 ? 2 : 3;
     cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
       <span class="cal-num ${tone(date.getDay())}">${date.getDate()}</span>
-      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
+      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}"></span>`).join('')}
       ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
   }
   return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
@@ -547,7 +556,7 @@ function views(){
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button>${viewBtn()}</div>
     ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}
-    <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}</div>`;
+    <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>`;
 }
 
 // ---------- Quadros ----------
