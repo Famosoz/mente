@@ -210,6 +210,16 @@
   .p1{--c:#e5484d}.p2{--c:#f5b800}.p3{--c:#30a46c}
   .h1 .pri{margin-top:14px}.h2 .pri{margin-top:8px}
 
+  .b.tbl{display:block;padding:8px 0}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  .tbl-wrap table{border-collapse:collapse;width:100%;table-layout:fixed;min-width:max-content}
+  .tbl-wrap td{border:1px solid var(--line);padding:0;min-width:96px;vertical-align:top}
+  .tbl-wrap tr:first-child td{border-top:0}.tbl-wrap tr:last-child td{border-bottom:0}
+  .tbl-wrap td:first-child{border-left:0}.tbl-wrap td:last-child{border-right:0}
+  .tc{padding:9px 11px;outline:0;min-height:20px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
+  .th .tc{font-weight:700;background:var(--card2)}
+  .tbl-bar{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 2px 0}
+  .tbl-bar .link{font-size:12px}
   .b.img{display:block;padding:8px 0}
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
@@ -288,7 +298,9 @@
   .dlg-actions .link{padding:8px 10px}
   [data-page=calendario] .hello h1{font-size:19px}
 
-  aside .nav.theme{margin-top:auto}
+  aside .nav.undo{margin-top:auto}
+  aside .nav.undo[disabled]{opacity:.35;cursor:default}
+  aside .nav.undo ~ .nav.theme{margin-top:0}
   .avatar{cursor:pointer}
   .profile{width:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
   .p-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 18px}
@@ -515,6 +527,7 @@ const ICONS = {
   check:'<path d="m5 12 5 5 9-10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   install:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
+  undo:'<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
   wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h12M16 14h2"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
   board:'<rect x="3" y="3" width="7" height="6" rx="1.500"/><rect x="14" y="15" width="7" height="6" rx="1.500"/><path d="M10 6h7.500v9"/>',
@@ -563,14 +576,15 @@ async function loadData(){
   if (first) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   Object.assign(data, stored || {});
   data.name ||= 'Gabriel';
-  loaded = true;
+  for (const k of ['notes','folders','boards','goals','agenda','diary']) data[k] ||= [];
+  loaded = true; undoReset();
   if (first && stored) persist();
   navigator.storage?.persist?.().catch(() => {}); // pede ao navegador para não apagar sozinho
 }
 const dataReady = loadData();
 let onSave = () => {}; // a sincronização (sync.js) se liga aqui
 let account = {ready:false, user:null}; // idem: entrar e sair da conta
-const save = () => { if (!loaded) return; persist(); onSave(); };
+const save = () => { if (!loaded) return; trackChange(); persist(); onSave(); };
 
 const pad = n => String(n).padStart(2,'0');
 const iso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -694,7 +708,11 @@ function fitHome(){
   if (page !== 'inicio' || document.activeElement?.matches('input, textarea')) return; // com o teclado aberto, não mexe
   const view = $('view'), cards = [...view.querySelectorAll('.grid > *, .rows > *')];
   cards.forEach(c => c.style.display = '');
-  for (let i = cards.length - 1; i >= 0 && view.scrollHeight > view.clientHeight + 1; i--) cards[i].style.display = 'none';
+  // esconde primeiro as notas comuns; as fixadas ficam sempre (se não couberem, a página rola)
+  for (let i = cards.length - 1; i >= 0 && view.scrollHeight > view.clientHeight + 1; i--){
+    if (cards[i].querySelector('.foot button.on')) break;
+    cards[i].style.display = 'none';
+  }
   view.querySelectorAll('.grid, .rows').forEach(box => box.style.display = [...box.children].some(c => c.style.display !== 'none') ? '' : 'none');
 }
 
@@ -918,6 +936,47 @@ async function calendarClick(d){
   }
 }
 
+
+// ---------- Desfazer (Ctrl+Z e botão na barra) ----------
+// Guarda o conteúdo (notas, pastas, quadros, metas, eventos e diário) antes de cada mudança. Mudanças seguidas em menos de 1,5 s viram um passo só.
+const CONTENT = ['notes','folders','boards','goals','agenda','diary'];
+const contentJson = () => JSON.stringify(Object.fromEntries(CONTENT.map(k => [k, data[k] || []])));
+let undoStack = [], lastJson = null, lastChange = 0;
+const undoReset = () => { lastJson = contentJson(); paintUndo(); }; // chamado depois de ler os dados ou de receber mudanças da nuvem
+function trackChange(){
+  const now = contentJson();
+  if (now === lastJson) return;
+  if (lastJson !== null && Date.now() - lastChange > 1500){
+    undoStack.push(lastJson);
+    let total = undoStack.reduce((n, x) => n + x.length, 0);
+    while (undoStack.length > 30 || (total > 30e6 && undoStack.length > 1)){ total -= undoStack.shift().length; }
+  }
+  lastChange = Date.now(); lastJson = now; paintUndo();
+}
+function paintUndo(){ const b = document.querySelector('#side .nav.undo'); if (b) b.disabled = !undoStack.length; }
+function undoAction(){
+  flushSave?.();
+  const prev = undoStack.pop(); if (!prev) return;
+  const before = new Map(CONTENT.flatMap(k => (data[k] || []).map(x => [k + x.id, JSON.stringify(x)])));
+  const old = JSON.parse(prev), t = Date.now();
+  for (const k of CONTENT){
+    data[k] = old[k] || [];
+    // o que voltou a ser diferente ganha a data de agora, para valer também nos outros aparelhos
+    for (const x of data[k]) if (before.get(k + x.id) !== JSON.stringify(x)) x.updated = t;
+  }
+  if (noteId && !note()) noteId = null;
+  if (boardId && !board()) boardId = null;
+  lastJson = contentJson(); lastChange = 0;
+  persist(); onSave(); render();
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+  if (e.target.closest?.('input, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return; // dentro de um texto vale o desfazer do próprio texto
+  if (page === 'quadros' && board()) return; // o quadro tem o seu desfazer
+  if (!undoStack.length) return;
+  e.preventDefault(); undoAction();
+});
+
 // ---------- Finanças (notas protegidas por código) ----------
 // O código só esconde a aba: os textos continuam gravados normalmente (não é criptografia).
 let finOpen = false, finMode = '', finMsg = '', finKey = null, finFails = 0, finWait = 0;
@@ -1119,7 +1178,7 @@ function views(){
       <button class="pill">Adicionar</button></form>
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button></div>
-    ${recent.length ? `<div class="grid notes4">${recent.slice(0,4).map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
+    ${recent.length ? `<div class="grid notes4">${[...recent.filter(n => n.pinned), ...recent.filter(n => !n.pinned).slice(0, Math.max(0, 4 - recent.filter(n => n.pinned).length))].map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
     <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>
     <div class="card d-home"><div class="d-home-head"><b>Diário</b><button class="link" data-go="diario">Ver todos</button></div>
       <textarea class="d-text" id="dhome" rows="3" aria-label="Diário de hoje" placeholder="Como foi o seu dia?">${esc(diaryEntry(iso())?.text || '')}</textarea></div>`;
@@ -1405,10 +1464,10 @@ document.addEventListener('keydown', e => {
 // ---------- Notas ----------
 data.notes ||= []; data.folders ||= [];
 let noteId = null, folder = 'all', noteQuery = '', current = 0;
-const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória']];
+const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória'],['table','Tabela']];
 const note = () => data.notes.find(n => n.id === noteId);
-const noteText = n => n.blocks.map(b => b.text).filter(Boolean).join('\n');
-const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img');
+const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.text).filter(t => t && t.trim()).join('\n');
+const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table');
 const block = (type = 'p', text = '') => ({type, text, done:false});
 
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
@@ -1542,12 +1601,43 @@ async function addPhoto(file){
   uploadPhotos();
 }
 
-const blockHtml = (b, i) => b.type === 'img'
+const blockHtml = (b, i) => b.type === 'table'
+  ? tableHtml(b, i)
+  : b.type === 'img'
   ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" alt="Foto ainda não baixada">${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
   <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${esc(b.text)}</div></div>`;
+
+// tabela simples: células de texto, a primeira linha é o cabeçalho
+function tableHtml(b, i){
+  const ro = note().trashed, btn = (a, t) => `<button class="link" data-tbl="${a}" data-bi="${i}">${t}</button>`;
+  return `<div class="b tbl" data-i="${i}"><div class="tbl-wrap"><table>${b.rows.map((r, ri) => `<tr>${r.map((c, ci) =>
+      `<td class="${ri === 0 ? 'th' : ''}"><div class="tc" contenteditable="${ro ? 'false' : 'plaintext-only'}" data-r="${ri}" data-c="${ci}" aria-label="Linha ${ri + 1}, coluna ${ci + 1}">${esc(c)}</div></td>`).join('')}</tr>`).join('')}</table></div>
+    ${ro ? '' : `<div class="tbl-bar">${btn('row', '+ Linha')}${btn('col', '+ Coluna')}${btn('delrow', '− Linha')}${btn('delcol', '− Coluna')}${btn('del', 'Remover tabela')}</div>`}</div>`;
+}
+const cellAt = (i, r, c) => document.querySelector(`.b[data-i="${i}"] .tc[data-r="${r}"][data-c="${c}"]`);
+function focusCell(i, r, c){
+  const el = cellAt(i, r, c); if (!el) return;
+  current = i; el.focus();
+  const rg = document.createRange(); rg.selectNodeContents(el); rg.collapse(false);
+  getSelection().removeAllRanges(); getSelection().addRange(rg);
+}
+function redrawTable(i, r, c){ $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); if (r !== undefined) focusCell(i, r, c); }
+async function tableAction(d){
+  const i = +d.bi, b = note().blocks[i]; if (!b || b.type !== 'table') return;
+  const rows = b.rows, cols = rows[0].length;
+  if (d.tbl === 'row'){ rows.push(Array(cols).fill('')); return redrawTable(i, rows.length - 1, 0); }
+  if (d.tbl === 'col'){ rows.forEach(r => r.push('')); return redrawTable(i, 0, cols); }
+  if (d.tbl === 'delrow'){ if (rows.length > 1) rows.pop(); return redrawTable(i); }
+  if (d.tbl === 'delcol'){ if (cols > 1) rows.forEach(r => r.pop()); return redrawTable(i); }
+  if (d.tbl === 'del'){
+    if (!await ask('Remover esta tabela?', 'Remover')) return;
+    note().blocks.splice(i, 1); if (!note().blocks.length) note().blocks.push(block());
+    redrawTable(i);
+  }
+}
 
 function editorView(n){
   const acts = n.trashed
@@ -1581,7 +1671,13 @@ function focusBlock(i, pos){
 function redraw(i, pos){ $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); focusBlock(i, pos); }
 
 function setType(i, type, text){
-  const b = note().blocks[i]; if (!b || b.type === 'img') return;
+  const b = note().blocks[i]; if (!b || b.type === 'img' || b.type === 'table') return;
+  if (type === 'table'){
+    // a tabela não substitui texto já escrito: entra depois dele
+    const keep = text ?? b.text, at = i + (keep ? 1 : 0);
+    note().blocks.splice(i, 1, ...(keep ? [{...b, text:keep}] : []), {type:'table', rows:[['','',''],['','',''],['','','']], text:'', done:false}, block());
+    return redrawTable(at, 0, 0);
+  }
   if (type === 'hr'){
     // a divisória não substitui texto já escrito: entra depois dele
     const keep = text ?? b.text;
@@ -1601,7 +1697,8 @@ const FMT = {
   ul:svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
   ol:svg('<path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 4h2"/>'),
   quote:svg('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>'),
-  hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>')
+  hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>'),
+  table:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18M9 5v14M15 5v14"/>')
 };
 const PRI = ['', 'alta', 'média', 'baixa'];
 const PHOTO = svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="8.500" cy="10.500" r="1.500"/><path d="m4 18 5-5 4 4 3-3 4 4"/>');
@@ -1610,7 +1707,7 @@ const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
 
 // sem prioridade → alta → média → baixa → sem prioridade
 function cyclePriority(i){
-  const b = note()?.blocks[i]; if (!b || b.type === 'hr' || b.type === 'img') return;
+  const b = note()?.blocks[i]; if (!b || b.type === 'hr' || b.type === 'img' || b.type === 'table') return;
   const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
   b.pri = ((b.pri || 0) + 1) % 4;
   redraw(i, pos);
@@ -1647,6 +1744,10 @@ document.addEventListener('input', e => {
   if (t.id === 'nq'){ noteQuery = t.value; $('cards').innerHTML = noteCards(); return; }
   const n = note(); if (!n) return;
   if (t.id === 'ntitle'){ n.title = t.value; return touch(); }
+  if (t.classList.contains('tc')){
+    const tb = n.blocks[+t.closest('.b').dataset.i]; if (tb?.rows) tb.rows[+t.dataset.r][+t.dataset.c] = t.textContent.replace(/\n/g, ' ');
+    return touch();
+  }
   if (!t.classList.contains('tx')) return;
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
@@ -1685,6 +1786,15 @@ document.addEventListener('beforeinput', e => {
 document.addEventListener('keydown', e => {
   const t = e.target;
   if (t.id === 'ntitle' && (e.key === 'Enter' || e.key === 'ArrowDown')){ e.preventDefault(); return focusBlock(0); }
+  if (t.classList?.contains('tc')){
+    // Enter desce uma célula; Tab vai para a próxima (e cria linha no fim)
+    const bi = +t.closest('.b').dataset.i, tb = note().blocks[bi], r = +t.dataset.r, c = +t.dataset.c, cols = tb.rows[0].length;
+    const next = (rr, cc) => { if (rr >= tb.rows.length){ tb.rows.push(Array(cols).fill('')); return redrawTable(bi, rr, 0); } focusCell(bi, rr, cc); };
+    if (e.key === 'Enter'){ e.preventDefault(); next(r + 1, c); }
+    else if (e.key === 'Tab' && !e.shiftKey){ e.preventDefault(); c + 1 < cols ? focusCell(bi, r, c + 1) : next(r + 1, 0); }
+    else if (e.key === 'Tab' && e.shiftKey){ e.preventDefault(); if (c > 0) focusCell(bi, r, c - 1); else if (r > 0) focusCell(bi, r - 1, cols - 1); }
+    return;
+  }
   if (!t.classList?.contains('tx')) return;
   const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
   const menu = $('slash');
@@ -1697,13 +1807,13 @@ document.addEventListener('keydown', e => {
     }
   }
   const [a, z] = caretOf(t);
-  const step = dir => { let j = i + dir; while (['hr','img'].includes(blocks[j]?.type)) j += dir; return blocks[j] ? j : null; };
+  const step = dir => { let j = i + dir; while (['hr','img','table'].includes(blocks[j]?.type)) j += dir; return blocks[j] ? j : null; };
   if (e.key === 'Backspace' && a === 0 && z === 0){
     e.preventDefault();
     if (b.type !== 'p'){ setType(i, 'p'); return focusBlock(i, 0); }
     if (i === 0) return;
     const prev = blocks[i - 1];
-    if (prev.type === 'img') return; // foto só sai pelo ×
+    if (prev.type === 'img' || prev.type === 'table') return; // foto e tabela só saem pelos botões deles
     if (prev.type === 'hr'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); }
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
@@ -1744,6 +1854,7 @@ document.addEventListener('click', async e => {
     else x.trashed = false;
     save(); render();
   }
+  else if (d.tbl) tableAction(d);
   else if (d.note){ noteId = d.note; current = 0; page = 'notas'; $('palette').close(); render(); }
   else if ('rmfolder' in d){
     data.notes.forEach(x => { if (x.folder === folder) x.folder = ''; });
@@ -1780,7 +1891,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav undo" data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}<span class="label">Desfazer</span></button><button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1816,6 +1927,7 @@ document.addEventListener('click', e => {
     if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
     return;
   }
+  if ('undo' in d) return undoAction();
   if (d.newday) return openEvent(null, d.newday); // tocar num dia do mini calendário já cria um evento
   if (d.fin || d.finnote) return finClick(d);
   if (d.yearnote) return openYearNote(+d.yearnote);

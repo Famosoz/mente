@@ -96,7 +96,7 @@ async function startSync(){
       let changed = false;
       snap.docChanges().forEach(c => { if (!c.doc.metadata.hasPendingWrites && c.type !== 'removed') changed = sync.incoming(c.doc.id, c.doc.data()) || changed; });
       if (first){ first = false; snap.docs.forEach(d => { changed = sync.incoming(d.id, d.data()) || changed; }); onSave = later; sync.push(); }
-      persist();
+      persist(); undoReset(); // o que veio da nuvem não entra no desfazer
       if (changed) refresh();
     }, fail);
     const leave = () => { if (document.visibilityState === 'hidden' && !first) sync.push(); };
