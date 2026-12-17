@@ -306,10 +306,21 @@
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
 
   .m-page{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-  .y-goals{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;width:100%}
+  .y-goals{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:16px 18px;width:100%}
   .y-goals b{font-size:16px}
-  .y-goals span{color:var(--muted);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
-  .y-goals span.faint{color:var(--faint)}
+  .y-goals span{color:var(--faint);font-size:20px}
+  .fin-page{width:100%;max-width:420px;margin:8vh auto 0}
+  .fin-box{display:flex;flex-direction:column;gap:12px;padding:22px 20px;text-align:center}
+  .fin-box h2{font-size:19px;font-weight:700}
+  .fin-box p{color:var(--muted);font-size:13px;line-height:1.5}
+  .fin-in{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;text-align:center;font-size:18px;letter-spacing:6px}
+  .fin-in::placeholder{letter-spacing:0;font-size:14px}
+  .fin-msg{color:#e5484d!important}
+  .fin-key{font:600 20px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;padding:14px;border-radius:14px;background:var(--card2);user-select:all}
+  .fin-ok{align-self:center;padding:10px 22px}
+  .fin-empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:26px}
+  .fin-empty p{color:var(--muted);font-size:13px}
+  .fin-foot{display:flex;justify-content:center;gap:18px;padding:6px}
   .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .m-head p{color:var(--muted);font-size:13px}
   .m-head b{display:block;color:var(--text);font-size:19px;font-weight:700}
@@ -500,6 +511,7 @@ const ICONS = {
   check:'<path d="m5 12 5 5 9-10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   install:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
+  wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h12M16 14h2"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
   board:'<rect x="3" y="3" width="7" height="6" rx="1.500"/><rect x="14" y="15" width="7" height="6" rx="1.500"/><path d="M10 6h7.500v9"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
@@ -509,7 +521,7 @@ const ICONS = {
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], perfil:['Perfil','user']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], perfil:['Perfil','user']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -703,9 +715,7 @@ function gWeeks(goal, st, width, cell, gap){
 }
 const yearNote = y => data.notes.find(n => n.year === y && !n.trashed);
 function yearCard(y){
-  const n = yearNote(y), text = n ? noteText(n).replace(/\s+/g, ' ').trim() : '';
-  return `<button class="card y-goals" data-yearnote="${y}"><b>Metas de ${y}</b>
-    <span class="${text ? '' : 'faint'}">${text ? esc(text.slice(0, 160)) : 'Toque para escrever o que você quer conquistar neste ano.'}</span></button>`;
+  return `<button class="card y-goals" data-yearnote="${y}"><b>Metas de ${y}</b><span aria-hidden="true">›</span></button>`;
 }
 function openYearNote(y){
   let n = yearNote(y);
@@ -886,6 +896,85 @@ async function calendarClick(d){
   }
 }
 
+// ---------- Finanças (notas protegidas por código) ----------
+// O código só esconde a aba: os textos continuam gravados normalmente (não é criptografia).
+let finOpen = false, finMode = '', finMsg = '', finKey = null, finFails = 0, finWait = 0;
+const finNotes = () => data.notes.filter(n => n.fin && !n.trashed).sort((a,b) => b.updated - a.updated);
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const normKey = k => k.toUpperCase().replace(/[^A-Z0-9]/g, '');
+async function makeLock(code){
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const raw = [...crypto.getRandomValues(new Uint8Array(12))].map(b => abc[b % abc.length]).join('');
+  const salt = hex(16);
+  data.lock = {salt, hash: await sha(salt + code), rec: await sha(salt + raw)};
+  save();
+  return raw.match(/.{4}/g).join('-');
+}
+function finView(){
+  const box = (inner) => `<div class="fin-box card">${inner}</div>`;
+  const msg = finMsg ? `<p class="fin-msg">${esc(finMsg)}</p>` : '';
+  const input = (id, ph) => `<input class="fin-in" id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
+  if (!crypto.subtle) return box('<h2>Finanças</h2><p>O bloqueio precisa de uma conexão segura (https).</p>');
+  if (!data.lock) return `<div class="fin-page">${box(`<h2>Proteja suas finanças</h2><p>Crie um código de 4 a 6 números. Ele será pedido sempre que você abrir esta aba.</p>
+    ${input('finA', 'Código')}${input('finB', 'Repita o código')}${msg}<button class="pill fin-ok" data-fin="create">Criar código</button>`)}</div>`;
+  if (finKey) return `<div class="fin-page">${box(`<h2>Guarde esta chave</h2><p>Se esquecer o código, só esta chave redefine. Anote em um lugar seguro: ela não aparece de novo.</p>
+    <div class="fin-key">${finKey}</div><button class="pill fin-ok" data-fin="saved">Anotei</button>`)}</div>`;
+  if (!finOpen && finMode === 'forgot') return `<div class="fin-page">${box(`<h2>Redefinir o código</h2><p>Digite a chave que você anotou quando criou o código.</p>
+    <input class="fin-in" id="finK" autocomplete="off" placeholder="XXXX-XXXX-XXXX" aria-label="Chave de recuperação" style="letter-spacing:2px;text-transform:uppercase">${msg}
+    <button class="pill fin-ok" data-fin="recover">Redefinir</button><button class="link" data-fin="back">Voltar</button>`)}</div>`;
+  if (!finOpen) return `<div class="fin-page">${box(`<h2>Finanças</h2><p>Digite o código para abrir.</p>${input('finPin', 'Código')}${msg}
+    <button class="pill fin-ok" data-fin="open">Abrir</button><button class="link" data-fin="forgot">Esqueci o código</button>`)}</div>`;
+  const list = finNotes();
+  return `<div class="m-page"><div class="m-head"><p><b>Finanças</b>Só você vê esta aba com o código.</p>
+      <button class="pill" data-fin="blank">+ Nova nota</button></div>
+    ${list.map(n => `<button class="card y-goals" data-finnote="${n.id}"><b>${esc(n.title || 'Sem título')}</b><span aria-hidden="true">›</span></button>`).join('')
+      || `<div class="card fin-empty"><p>Nenhuma nota ainda.</p><button class="pill" data-fin="tpl">Usar o modelo Contas</button></div>`}
+    <div class="fin-foot"><button class="link" data-fin="lock">Bloquear agora</button><button class="link" data-fin="change">Trocar código</button></div></div>`;
+}
+function openFinNote(id){ backTo = 'financas'; noteId = id; current = 0; page = 'notas'; render(); }
+function newFinNote(template){
+  const n = {id:uid(), title: template ? 'Contas' : '', fin:true, folder:'', pinned:false, trashed:false, updated:Date.now(),
+    blocks: template ? [block('p','Nubank: '), block('p','Físico: '), block('p','Total: '), block('p','Mês (Ganho): '), block('hr'), block('p','Histórico')] : [block()]};
+  data.notes.push(n); openFinNote(n.id);
+  if (!template) $('ntitle')?.focus();
+}
+async function finClick(d){
+  const bad = m => { finMsg = m; render(); };
+  if (d.finnote) return openFinNote(d.finnote);
+  finMsg = '';
+  const v = id => $(id)?.value.trim() || '';
+  if (d.fin === 'create'){
+    const a = v('finA'), b = v('finB');
+    if (!/^\d{4,6}$/.test(a)) return bad('Use de 4 a 6 números.');
+    if (a !== b) return bad('Os dois códigos precisam ser iguais.');
+    finKey = await makeLock(a); finOpen = true; return render();
+  }
+  if (d.fin === 'saved'){ finKey = null; return render(); }
+  if (d.fin === 'open'){
+    if (Date.now() < finWait) return bad('Muitas tentativas. Espere alguns segundos.');
+    if (await sha(data.lock.salt + v('finPin')) === data.lock.hash){ finOpen = true; finFails = 0; return render(); }
+    if (++finFails >= 5){ finFails = 0; finWait = Date.now() + 30000; return bad('Código errado. Espere 30 segundos.'); }
+    return bad('Código errado.');
+  }
+  if (d.fin === 'forgot'){ finMode = 'forgot'; return render(); }
+  if (d.fin === 'back'){ finMode = ''; return render(); }
+  if (d.fin === 'recover'){
+    if (Date.now() < finWait) return bad('Muitas tentativas. Espere alguns segundos.');
+    if (await sha(data.lock.salt + normKey(v('finK'))) === data.lock.rec){ data.lock = null; finMode = ''; finOpen = false; save(); return render(); }
+    if (++finFails >= 5){ finFails = 0; finWait = Date.now() + 30000; return bad('Chave errada. Espere 30 segundos.'); }
+    return bad('Chave errada.');
+  }
+  if (d.fin === 'lock'){ finOpen = false; return render(); }
+  if (d.fin === 'change'){
+    if (!await ask('Trocar o código? Você vai criar um novo código e receber uma chave nova.', 'Trocar')) return;
+    data.lock = null; finOpen = false; save(); return render();
+  }
+  if (d.fin === 'tpl') return newFinNote(true);
+  if (d.fin === 'blank') return newFinNote(false);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('fin-in')){ e.preventDefault(); document.querySelector('.fin-ok')?.click(); } });
+
 // ---------- Perfil ----------
 function profileView(){
   const u = account.user, name = u?.displayName || data.name;
@@ -898,7 +987,7 @@ function profileView(){
     <div class="card p-head"><div class="p-photo">${u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('${esc(initials)}')">` : esc(initials)}</div>
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
-    <div class="card p-stats">${stat(data.notes.filter(n => !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
+    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button></div>
     ${action}</div>`;
 }
@@ -1000,7 +1089,8 @@ function views(){
   if (page === 'perfil') return profileView();
   if (page === 'metas') return goalsPage();
   if (page === 'diario') return diaryView();
-  const recent = data.notes.filter(n => !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
+  if (page === 'financas') return finView();
+  const recent = data.notes.filter(n => !n.fin && !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
@@ -1314,6 +1404,7 @@ function newNote(){
 function noteCards(){
   const q = noteQuery.toLowerCase();
   const list = data.notes
+    .filter(n => !n.fin)
     .filter(n => folder === 'trash' ? n.trashed : !n.trashed && (folder === 'all' || n.folder === folder))
     .filter(n => (n.title + '\n' + noteText(n)).toLowerCase().includes(q))
     .sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
@@ -1667,7 +1758,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1681,6 +1772,7 @@ function render(){
   $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
   $('app').dataset.page = page;
   $('view').innerHTML = views();
+  if (page === 'financas') $('view').querySelector('.fin-in')?.focus();
   queueMicrotask(syncBack);
   drawGoals();
   drawBig();
@@ -1702,6 +1794,7 @@ document.addEventListener('click', e => {
     if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
     return;
   }
+  if (d.fin || d.finnote) return finClick(d);
   if (d.yearnote) return openYearNote(+d.yearnote);
   if (d.meta || d.goalcolor) return metaClick(d);
   if (d.diary) return diaryClick(d.diary);
@@ -1734,7 +1827,7 @@ function search(){
   const q = $('q').value.toLowerCase();
   const items = [
     ...Object.entries(PAGES).map(([k,v]) => [v[0], k, v[1]]),
-    ...data.notes.filter(n => !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
+    ...data.notes.filter(n => !n.fin && !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
     , ...data.agenda.map(e => [e.title, 'calendario', 'calendar', null, null, e.id])
     , ...data.boards.filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
   ].filter(i => i[0].toLowerCase().includes(q));
