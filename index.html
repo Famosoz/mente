@@ -233,7 +233,7 @@
   .mini-grid i{font-style:normal;color:var(--muted)}
   .mini-grid span{position:relative;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
   .mini-grid span.today{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
-  .mini-grid span.has::after{content:"";position:absolute;bottom:-2px;width:4px;height:4px;border-radius:50%;background:var(--c)}
+  .mini-grid span.has::after{content:"";position:absolute;bottom:-5px;width:4px;height:4px;border-radius:50%;background:var(--c)}
   .today-ev{grid-column:2;grid-row:2;align-self:start;min-width:0;padding:4px 6px 0}
   .today-ev button{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;text-align:left;font-size:12px}
   .today-ev i{width:3px;height:14px;border-radius:3px;background:var(--c);flex:none}
@@ -437,17 +437,30 @@ function drawGoal(card){
       <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${goal.name}">${G_CHECK}</button></div>
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
+// carrossel em volta: há uma cópia da última antes da primeira e uma da primeira depois da última
+let goalTimer = null;
+const goalStep = track => track.clientWidth + 12;
 function drawGoals(){
   const track = $('view').querySelector('.goals'); if (!track) return;
   track.querySelectorAll('.goal').forEach(drawGoal);
-  track.scrollLeft = goalAt * (track.clientWidth + 12);
+  track.scrollLeft = (goalAt + 1) * goalStep(track);
   markGoalDot();
-  track.onscroll = () => { const i = Math.round(track.scrollLeft / (track.clientWidth + 12)); if (i !== goalAt){ goalAt = i; markGoalDot(); } };
+  // parou numa cópia: pula, sem animação, para a meta de verdade (são iguais na tela)
+  const settle = () => {
+    const slot = track.scrollLeft / goalStep(track), at = Math.round(slot);
+    if (Math.abs(slot - at) < .02 && (at === 0 || at === GOALS.length + 1)) track.scrollLeft = (at ? 1 : GOALS.length) * goalStep(track);
+  };
+  track.onscroll = () => {
+    const i = (Math.round(track.scrollLeft / goalStep(track)) - 1 + GOALS.length) % GOALS.length;
+    if (i !== goalAt){ goalAt = i; markGoalDot(); }
+    clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
+  };
 }
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
 }
-const goalsView = () => `<div class="goals" aria-label="Metas">${GOALS.map(g => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}"></section>`).join('')}</div>`;
+const goalCard = (g, copy) => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}" ${copy ? 'inert' : ''}></section>`;
+const goalsView = () => `<div class="goals" aria-label="Metas">${goalCard(GOALS.at(-1), true)}${GOALS.map(g => goalCard(g)).join('')}${goalCard(GOALS[0], true)}</div>`;
 const dotsView = () => `<div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
 // eventos de hoje, logo abaixo do mini calendário
 function todayEvents(){
@@ -1245,7 +1258,7 @@ document.addEventListener('click', e => {
     if (focused) card.querySelector(`${b.classList.contains('g-check') ? '.g-check' : '.g-day'}[data-day="${d.day}"]`)?.focus();
     return;
   }
-  if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:+d.dot * (track.clientWidth + 12), behavior:'smooth'}); }
+  if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:(+d.dot + 1) * goalStep(track), behavior:'smooth'}); }
   if (d.found){
     const ev = data.agenda.find(x => x.id === d.found);
     $('palette').close(); calMonth = monthStart(atNoon(ev.date)); go('calendario'); return openEvent(ev.id);
