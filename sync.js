@@ -1,5 +1,5 @@
 // Sincronização com a conta Google (Firebase). O aparelho continua sendo a cópia de trabalho:
-// cada nota, pasta, quadro, meta e evento vira um documento em usuarios/{uid}/itens, e só o que mudou é enviado.
+// cada nota, pasta, quadro, meta, evento e dia do diário vira um documento em usuarios/{uid}/itens, e só o que mudou é enviado.
 // Quem protege os dados são as regras do Firestore; os valores abaixo são públicos por natureza.
 const FIREBASE = {
   apiKey: 'AIzaSyCMnt-eEIbH-Mb89Kl2pKE2ah01tmVIiGU',
@@ -7,7 +7,7 @@ const FIREBASE = {
   projectId: 'mente-a68f42',
   appId: '1:744718920896:web:d18a7a3dac8fefbba99125'
 };
-const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda'};
+const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda', d:'diary'};
 
 // write(chave, documento) devolve uma promessa que termina quando a nuvem confirma
 function createSync(uid, write, onError = () => {}){
@@ -60,7 +60,7 @@ async function startSync(){
   const login = document.getElementById('login'), avatar = document.getElementById('avatar');
   let stop = () => {}, timer = null, stale = false;
 
-  const typing = () => document.activeElement?.matches('input, [contenteditable="plaintext-only"]') || drag;
+  const typing = () => document.activeElement?.matches('input, textarea, [contenteditable="plaintext-only"]') || drag;
   const refresh = () => { if (typing()){ stale = true; return; } stale = false; render(); };
   document.addEventListener('focusout', () => setTimeout(() => { if (stale) refresh(); }, 100));
 

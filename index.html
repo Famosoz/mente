@@ -43,7 +43,6 @@
   .nav{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--muted);text-align:left;width:100%;position:relative}
   .nav:hover{color:var(--text);background:var(--card)}
   .nav.on{background:var(--card2);color:var(--text)}
-  .nav.on::after{content:"";position:absolute;right:0;top:9px;bottom:9px;width:2px;background:var(--accent);border-radius:2px}
 
   main{min-width:0}
   header{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--line)}
@@ -300,6 +299,47 @@
   .p-out{background:var(--card);color:#e5484d;border:1px solid var(--line)}
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
 
+  .m-page{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .m-head p{color:var(--muted);font-size:13px}
+  .m-head b{display:block;color:var(--text);font-size:19px;font-weight:700}
+  .gbig{display:flex;flex-direction:column;gap:10px;padding:14px 16px;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+  .gbig .g-name{font-size:17px}
+  .gbig .g-stats{flex-direction:row;gap:14px;margin-top:2px}
+  .g-weeks{display:grid;grid-auto-flow:column;justify-content:space-between}
+  .g-labels{position:relative;height:14px;font-size:11px;color:var(--muted)}
+  .g-labels span{position:absolute;top:0}
+  .g-bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+  .g-bar i{display:block;height:100%;background:var(--g)}
+  .g-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px}
+  .g-totals div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+  .g-totals b{font-size:18px;color:var(--text)}
+  .g-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
+  #goalDlg h3{padding:8px 12px;font-size:16px}
+  .goal-none{display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px}
+
+  aside{overflow-y:auto}
+  .d-page{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .d-head{display:flex;align-items:center;gap:6px}
+  .d-head h2{flex:1;font-size:17px;font-weight:700}
+  .d-head h2::first-letter{text-transform:uppercase}
+  .d-card{display:flex;padding:14px 16px}
+  .d-text{width:100%;min-height:42dvh;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1.6;resize:none;outline:0}
+  .d-text:focus-visible{outline:0}
+  .d-list{padding:4px 16px}
+  .d-list button{display:flex;gap:12px;width:100%;min-height:46px;align-items:center;text-align:left}
+  .d-list button+button{border-top:1px solid var(--line)}
+  .d-list small{color:var(--muted);width:52px;flex:none;font-variant-numeric:tabular-nums}
+  .d-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .cal-hol{font-size:9px;line-height:11px;letter-spacing:-.2px;text-align:center;color:#e5484d;overflow:hidden;flex:none}
+  .hol-row{padding:4px 12px 8px;color:#e5484d;font-size:12px}
+  .count-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}
+  .count-strip::-webkit-scrollbar{display:none}
+  .count-strip button{display:flex;align-items:center;gap:8px;flex:none;height:36px;padding:0 14px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:12px;background:var(--card);font-size:12px}
+  .count-strip span{color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #eventDlg input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -311,7 +351,7 @@
     header{flex-wrap:wrap;padding:12px;gap:8px} header .hello{flex-basis:100%} .app.noside header .hello{flex-basis:calc(100% - 44px)} h1{font-size:19px}
     header .avatar:not(.on){display:none}
     [data-page=calendario] #view{padding:8px} [data-page=calendario] header{padding:8px 12px} [data-page=calendario] header .hello{display:none}
-    [data-page=calendario] .cal{height:calc(100dvh - 138px);min-height:360px}
+    [data-page=calendario] .cal{height:calc(100dvh - 138px);min-height:360px} [data-page=calendario] .cal.with-count{height:calc(100dvh - 188px)}
     header .pill{padding:6px 11px}
     #view{padding:12px} [data-page=inicio] #view{padding:12px 8px} .duo{column-gap:8px}
     #view.wide{padding:8px}
@@ -337,6 +377,14 @@
   </main>
 </div>
 <input type="file" id="photoInput" accept="image/*" hidden>
+<dialog id="goalDlg" tabindex="-1">
+  <form id="goalForm">
+    <h3 id="goalHead"></h3>
+    <input name="name" placeholder="Nome da meta" aria-label="Nome da meta" autocomplete="off" maxlength="30" required>
+    <div class="swatches" id="goalColors"></div>
+    <div class="dlg-actions"><button type="button" class="link" data-meta="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-meta="cancel">Cancelar</button><button class="pill">Salvar</button></div>
+  </form>
+</dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
   <div class="dlg-actions"><button type="button" class="link" id="askNo" autofocus>Cancelar</button><button type="button" class="pill" id="askYes"></button></div>
@@ -357,6 +405,7 @@
     <input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
     <label>Data<input type="date" name="date" required></label>
     <label>Até (opcional)<input type="date" name="end"></label>
+    <label>Contagem regressiva<input type="checkbox" name="count"></label>
     <div class="swatches" id="swatches"></div>
     <div class="dlg-actions"><button type="button" class="link" data-cal="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-cal="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
@@ -372,6 +421,8 @@ const ICONS = {
   note:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   panel:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  book:'<path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2zM5 4v18M9 7h6"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -386,7 +437,7 @@ const ICONS = {
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], perfil:['Perfil','user']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], perfil:['Perfil','user']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -420,13 +471,25 @@ function ask(text, yes){
 }
 
 // ---------- Metas ----------
-data.goals ||= []; // só guarda metas já marcadas: {id, days:[dias desde 1970], updated}
-const GOALS = [
+data.goals ||= []; // o que mudou em cada meta: {id, days:[dias desde 1970], name?, color?, removed?, created?, updated}
+const DEFAULT_GOALS = [
   {id:'academia', name:'Academia', color:'#3b82f6', on:'#fff'},
   {id:'leitura', name:'Leitura', color:'#f5b800', on:'#2a2100'},
   {id:'autocontrole', name:'Autocontrole', color:'#e5484d', on:'#fff'}
 ];
 let goalAt = 0;
+const onColor = c => c === '#f5b800' ? '#2a2100' : '#fff';
+function goalList(){
+  const all = new Map(DEFAULT_GOALS.map(g => [g.id, {...g}]));
+  for (const g of [...data.goals].sort((a,b) => (a.created || 0) - (b.created || 0))){
+    const x = all.get(g.id) || {id:g.id, name:'Meta', color:'#3b82f6'};
+    if (g.name) x.name = g.name;
+    if (g.color) x.color = g.color;
+    x.removed = g.removed; x.on = onColor(x.color);
+    all.set(g.id, x);
+  }
+  return [...all.values()].filter(g => !g.removed);
+}
 const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const dayDate = n => new Date(n * 864e5); // ler sempre em UTC
 const goalDays = id => data.goals.find(g => g.id === id)?.days || [];
@@ -464,14 +527,14 @@ function gDay(goal, st, d, tick){
   return `<button class="g-day ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${d}" ${d > st.today ? 'disabled' : ''} aria-pressed="${done}" aria-label="${label}, ${done ? 'feito' : 'não feito'}">${done && tick ? G_CHECK : ''}</button>`;
 }
 function drawGoal(card){
-  const goal = GOALS.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id));
+  const goal = goalList().find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id));
   const done = st.set.has(st.today);
   const now = dayDate(st.today), start = st.today - now.getUTCDate() + 1;
   const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
   const tick = (card.clientWidth - 40) / 7 >= 24; // o ✓ só cabe em quadrado grande
-  card.innerHTML = `<span class="g-name">${goal.name}</span>
+  card.innerHTML = `<span class="g-name">${esc(goal.name)}</span>
     <div class="g-top"><div class="g-stats">${gFlame(st)}${gTrophy(st)}</div>
-      <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${goal.name}">${G_CHECK}</button></div>
+      <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
 // carrossel em volta: há uma cópia da última antes da primeira e uma da primeira depois da última
@@ -485,10 +548,10 @@ function drawGoals(){
   // parou numa cópia: pula, sem animação, para a meta de verdade (são iguais na tela)
   const settle = () => {
     const slot = track.scrollLeft / goalStep(track), at = Math.round(slot);
-    if (Math.abs(slot - at) < .02 && (at === 0 || at === GOALS.length + 1)) track.scrollLeft = (at ? 1 : GOALS.length) * goalStep(track);
+    if (Math.abs(slot - at) < .02 && (at === 0 || at === goalList().length + 1)) track.scrollLeft = (at ? 1 : goalList().length) * goalStep(track);
   };
   track.onscroll = () => {
-    const i = (Math.round(track.scrollLeft / goalStep(track)) - 1 + GOALS.length) % GOALS.length;
+    const i = (Math.round(track.scrollLeft / goalStep(track)) - 1 + goalList().length) % goalList().length;
     if (i !== goalAt){ goalAt = i; markGoalDot(); }
     clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
   };
@@ -496,9 +559,90 @@ function drawGoals(){
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
 }
-const goalCard = (g, copy) => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${g.name}" ${copy ? 'inert' : ''}></section>`;
-const goalsView = () => `<div class="goals" aria-label="Metas">${goalCard(GOALS.at(-1), true)}${GOALS.map(g => goalCard(g)).join('')}${goalCard(GOALS[0], true)}</div>`;
-const dotsView = () => `<div class="g-dots">${GOALS.map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${g.name}"></button>`).join('')}</div>`;
+const goalCard = (g, copy) => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${esc(g.name)}" ${copy ? 'inert' : ''}></section>`;
+function goalsView(){
+  const list = goalList();
+  if (!list.length) return '<button class="card goal-none" data-go="metas">Nenhuma meta.<br>Criar uma</button>';
+  goalAt %= list.length;
+  return `<div class="goals" aria-label="Metas">${goalCard(list.at(-1), true)}${list.map(g => goalCard(g)).join('')}${goalCard(list[0], true)}</div>`;
+}
+const dotsView = () => `<div class="g-dots">${goalList().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
+
+// ---------- aba Metas ----------
+let editGoal = null, goalColor = '#3b82f6';
+// colunas = semanas (domingo em cima); a última é a semana atual
+function gWeeks(goal, st, width, cell, gap){
+  const weeks = Math.max(1, Math.min(57, Math.floor((width + gap) / (cell + gap))));
+  const first = st.today - dayDate(st.today).getUTCDay() - 7 * (weeks - 1);
+  const step = weeks > 1 ? (width - cell) / (weeks - 1) : 0;
+  const month = d => dayDate(d).toLocaleDateString('pt-BR', {month:'short', timeZone:'UTC'}).replace('.', '').replace(/^./, c => c.toUpperCase());
+  const labels = [];
+  let cells = '';
+  for (let w = 0; w < weeks; w++){
+    const sunday = first + 7 * w, end = dayDate(sunday + 6);
+    if (end.getUTCDate() <= 7) labels.push([w, month(sunday + 6)]); // a semana que contém o dia 1
+    for (let i = 0; i < 7; i++) cells += gDay(goal, st, sunday + i, cell >= 24);
+  }
+  if (!labels.length || labels[0][0] >= 3) labels.unshift([0, month(first + 6)]);
+  return `<div><div class="g-labels" aria-hidden="true">${labels.map(([w,m]) => `<span style="left:${Math.min(w * step, width - 24)}px">${m}</span>`).join('')}</div>
+    <div class="g-weeks" style="grid-template-rows:repeat(7,${cell}px);grid-auto-columns:${cell}px;row-gap:${gap}px">${cells}</div></div>`;
+}
+function goalsPage(){
+  const list = goalList(), today = dayNum(), done = list.filter(g => goalDays(g.id).includes(today)).length;
+  return `<div class="m-page"><div class="m-head"><p><b>${done} de ${list.length} hoje</b>${list.length && done === list.length ? 'Tudo feito por hoje.' : 'Toque no ✓ para marcar o dia.'}</p>
+      <button class="pill" data-meta="new">+ Nova meta</button></div>
+    ${list.map(g => `<section class="card gbig" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${esc(g.name)}"></section>`).join('') || empty('Nenhuma meta ainda.')}</div>`;
+}
+function drawBig(){
+  const list = goalList();
+  $('view').querySelectorAll('.gbig').forEach(card => {
+    const goal = list.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id)), done = st.set.has(st.today);
+    const day = dayDate(st.today).getUTCDate(), pct = Math.round(st.month / day * 100);
+    card.innerHTML = `<div class="g-top"><div><span class="g-name">${esc(goal.name)}</span>
+        <div class="g-stats">${gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`)}${gTrophy(st)}</div></div>
+        <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
+      ${gWeeks(goal, st, card.clientWidth - 34, 24, 4)}
+      <div class="g-bar" role="img" aria-label="${pct}% dos dias deste mês"><i style="width:${pct}%"></i></div>
+      <div class="g-foot"><span>${pct}% dos dias deste mês</span><button class="link" data-meta="edit" data-id="${goal.id}">Editar</button></div>
+      <div class="g-totals"><div><b>${st.month}</b>Este mês</div><div><b>${st.total}</b>Total</div><div><b>${st.record}</b>Recorde</div></div>`;
+  });
+}
+function paintGoalColors(){
+  $('goalColors').innerHTML = EV_COLORS.map(([c,n]) => `<button type="button" data-goalcolor="${c}" class="${c === goalColor ? 'on' : ''}" style="--c:${c}" aria-label="Cor ${n}" aria-pressed="${c === goalColor}"></button>`).join('');
+}
+function openGoal(id){
+  editGoal = goalList().find(g => g.id === id) || null;
+  $('goalForm').elements.name.value = editGoal?.name || '';
+  goalColor = editGoal?.color || EV_COLORS[0][0];
+  $('goalHead').textContent = editGoal ? 'Editar meta' : 'Nova meta';
+  $('goalForm').querySelector('[data-meta=remove]').hidden = !editGoal;
+  paintGoalColors(); $('goalDlg').showModal();
+  if (editGoal) $('goalDlg').focus();
+}
+function goalRecord(id){
+  let g = data.goals.find(x => x.id === id);
+  if (!g) data.goals.push(g = {id, days:[], updated:0});
+  return g;
+}
+function saveGoal(){
+  const name = $('goalForm').elements.name.value.trim(); if (!name) return;
+  const g = goalRecord(editGoal?.id || uid());
+  if (!editGoal) g.created = Date.now();
+  Object.assign(g, {name, color:goalColor, updated:Date.now()});
+  save(); $('goalDlg').close(); render();
+}
+async function metaClick(d){
+  if (d.goalcolor){ goalColor = d.goalcolor; return paintGoalColors(); }
+  if (d.meta === 'new') return openGoal();
+  if (d.meta === 'edit') return openGoal(d.id);
+  if (d.meta === 'cancel') return $('goalDlg').close();
+  if (d.meta === 'remove' && editGoal && await ask(`Excluir a meta "${editGoal.name}" e o histórico dela?`, 'Excluir')){
+    const id = editGoal.id;
+    if (DEFAULT_GOALS.some(g => g.id === id)) Object.assign(goalRecord(id), {removed:true, days:[], updated:Date.now()});
+    else data.goals = data.goals.filter(g => g.id !== id);
+    goalAt = 0; save(); $('goalDlg').close(); render();
+  }
+}
 // eventos de hoje, logo abaixo do mini calendário
 function todayEvents(){
   const list = eventsOn(iso());
@@ -512,7 +656,7 @@ function miniCalendar(){
   let cells = ['D','S','T','Q','Q','S','S'].map((d,i) => `<i class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</i>`).join('') + '<span></span>'.repeat(lead);
   for (let n = 1; n <= len; n++){
     const day = iso(new Date(y, m, n, 12)), ev = eventsOn(day)[0], col = (lead + n - 1) % 7;
-    cells += `<span class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''}>${n}</span>`;
+    cells += `<span class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 || holiday(day) ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''}>${n}</span>`;
   }
   const count = Array.from({length:len}, (_,i) => eventsOn(iso(new Date(y, m, i + 1, 12))).length).filter(Boolean).length;
   return `<button class="card mini" data-go="calendario" aria-label="Abrir o calendário: ${name}, ${count} ${count === 1 ? 'dia' : 'dias'} com evento"><b>${name}</b><span class="mini-grid" aria-hidden="true">${cells}</span></button>`;
@@ -526,6 +670,19 @@ const atNoon = s => new Date(s + 'T12:00');
 const monthStart = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1, 12);
 const occurs = (e, day) => day >= e.date && day <= (e.end || e.date);
 const eventsOn = day => data.agenda.filter(e => occurs(e, day)).sort((a,b) => a.title.localeCompare(b.title));
+// feriados nacionais; a Sexta-feira Santa muda com a Páscoa
+const FIXED_HOLIDAYS = {'01-01':'Ano-Novo', '04-21':'Tira­dentes', '05-01':'Trabalho', '09-07':'Indepen­dência', '10-12':'Apare­cida',
+  '11-02':'Finados', '11-15':'Repú­blica', '11-20':'Consci­ência Negra', '12-25':'Natal'};
+function goodFriday(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19*a + b - Math.floor(b/4) - Math.floor((b - Math.floor((b+8)/25) + 1)/3) + 15) % 30;
+  const l = (32 + 2*(b % 4) + 2*Math.floor(c/4) - h - c % 4) % 7, m = Math.floor((a + 11*h + 22*l) / 451), t = h + l - 7*m + 114;
+  return iso(new Date(y, Math.floor(t/31) - 1, t % 31 + 1 - 2, 12)); // domingo de Páscoa menos 2 dias
+}
+const holiday = day => FIXED_HOLIDAYS[day.slice(5)] || (day === goodFriday(+day.slice(0,4)) ? 'Sexta Santa' : '');
+// contagem regressiva dos eventos marcados para isso
+const daysUntil = day => Math.round((atNoon(day) - atNoon(iso())) / 864e5);
+const countList = () => data.agenda.filter(e => e.count && e.date >= iso()).sort((a,b) => a.date.localeCompare(b.date));
+const countText = n => n === 0 ? 'É hoje' : n === 1 ? 'Falta 1 dia' : `Faltam ${n} dias`;
 const longDay = s => atNoon(s).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
 
 function calendarView(){
@@ -538,14 +695,17 @@ function calendarView(){
   for (let i = 0; i < weeks * 7; i++){
     const date = new Date(y, m, i - lead + 1, 12), day = iso(date), evs = eventsOn(day);
     const room = weeks > 5 ? 2 : 3;
-    cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
-      <span class="cal-num ${tone(date.getDay())}">${date.getDate()}</span>
+    const hol = holiday(day);
+    cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${hol ? 'feriado, ' : ''}${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
+      <span class="cal-num ${hol ? 'sun' : tone(date.getDay())}">${date.getDate()}</span>
+      ${hol ? `<span class="cal-hol">${hol}</span>` : ''}
       ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
       ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
   }
   return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
       <button class="cal-arrow" data-cal="prev" aria-label="Mês anterior">‹</button><button class="cal-arrow" data-cal="next" aria-label="Próximo mês">›</button></div>
-    <div class="cal"><div class="cal-week" aria-hidden="true">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((n,i) => `<span class="${tone(i)}">${n}</span>`).join('')}</div>
+    ${countList().length ? `<div class="count-strip">${countList().map(e => `<button data-ev="${e.id}" style="--c:${e.color}"><b>${countText(daysUntil(e.date))}</b><span>${esc(e.title)}</span></button>`).join('')}</div>` : ''}
+    <div class="cal ${countList().length ? 'with-count' : ''}"><div class="cal-week" aria-hidden="true">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((n,i) => `<span class="${tone(i)}">${n}</span>`).join('')}</div>
       <div class="cal-grid">${cells}</div></div>
     <button class="cal-fab" data-cal="add" aria-label="Novo evento">${icon('plus')}</button>`;
 }
@@ -555,6 +715,7 @@ function openDay(day){
   $('view').querySelectorAll('[data-cday]').forEach(c => c.classList.toggle('sel', c.dataset.cday === day));
   $('dayTitle').textContent = longDay(day);
   $('dayList').innerHTML = eventsOn(day).map(e => `<button type="button" class="ev-row" data-ev="${e.id}" style="--c:${e.color}"><i></i><span><b>${esc(e.title)}</b></span></button>`).join('') || empty('Nenhum evento.');
+  if (holiday(day)) $('dayList').insertAdjacentHTML('afterbegin', `<p class="hol-row">Feriado · ${holiday(day)}</p>`);
   $('dayDlg').showModal();
 }
 function paintSwatches(){
@@ -564,6 +725,7 @@ function openEvent(id, day){
   editing = data.agenda.find(e => e.id === id) || null;
   const f = $('eventForm').elements, e = editing || {title:'', date:day || iso(), end:'', color:EV_COLORS[0][0]};
   for (const k of ['title','date','end']) f[k].value = e[k] || '';
+  f.count.checked = !!e.count;
   evColor = e.color;
   $('eventHead').textContent = editing ? 'Editar evento' : 'Novo evento';
   const remove = $('eventForm').querySelector('[data-cal=remove]');
@@ -574,7 +736,7 @@ function openEvent(id, day){
 function saveEvent(){
   const f = $('eventForm').elements, title = f.title.value.trim(); if (!title || !f.date.value) return;
   const e = editing || {id:uid()};
-  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', color:evColor, updated:Date.now()});
+  Object.assign(e, {title, date:f.date.value, end:f.end.value > f.date.value ? f.end.value : '', color:evColor, count:f.count.checked, updated:Date.now()});
   if (!editing) data.agenda.push(e);
   calMonth = monthStart(atNoon(e.date));
   save(); $('eventDlg').close(); render();
@@ -619,11 +781,46 @@ async function accountClick(what){
   if (what === 'out' && await ask('Sair da conta? As notas continuam neste aparelho.', 'Sair')) account.signOut();
 }
 
+// ---------- Diário ----------
+data.diary ||= []; // uma entrada por dia: {id:'AAAA-MM-DD', text, updated}
+let diaryDay = null; // null = hoje
+const shownDiary = () => diaryDay || iso();
+const shiftDay = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
+const diaryEntry = day => data.diary.find(e => e.id === day);
+function diaryView(){
+  const day = shownDiary(), today = iso();
+  const past = data.diary.filter(e => e.id !== day && e.text.trim()).sort((a,b) => b.id.localeCompare(a.id));
+  return `<div class="d-page"><div class="d-head">
+      <h2>${new Date(day + 'T12:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})}</h2>
+      ${day === today ? '' : '<button class="tab" data-diary="today">Hoje</button>'}
+      <button class="cal-arrow" data-diary="prev" aria-label="Dia anterior">‹</button>
+      <button class="cal-arrow" data-diary="next" aria-label="Próximo dia" ${day >= today ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+    <div class="card d-card"><textarea class="d-text" id="dtext" aria-label="Texto do dia" placeholder="${day === today ? 'Como foi o seu dia?' : 'O que aconteceu nesse dia?'}">${esc(diaryEntry(day)?.text || '')}</textarea></div>
+    ${past.length ? `<div class="card d-list">${past.map(e => `<button data-diary="${e.id}"><small>${br(e.id)}</small><span>${esc(e.text.trim().split('\n')[0])}</span></button>`).join('')}</div>` : ''}</div>`;
+}
+// salva enquanto escreve; apagar tudo remove o dia
+function writeDiary(text){
+  const day = shownDiary(); let e = diaryEntry(day);
+  if (!text.trim()) data.diary = data.diary.filter(x => x.id !== day);
+  else {
+    if (!e) data.diary.push(e = {id:day});
+    e.text = text; e.updated = Date.now();
+  }
+  save();
+}
+function diaryClick(what){
+  const day = what === 'today' ? iso() : what === 'prev' ? shiftDay(shownDiary(), -1) : what === 'next' ? shiftDay(shownDiary(), 1) : what;
+  diaryDay = day >= iso() ? null : day;
+  render();
+}
+
 function views(){
   if (page === 'notas') return notesView();
   if (page === 'quadros') return boardsView();
   if (page === 'calendario') return calendarView();
   if (page === 'perfil') return profileView();
+  if (page === 'metas') return goalsPage();
+  if (page === 'diario') return diaryView();
   const recent = data.notes.filter(n => !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
@@ -1284,7 +1481,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1300,6 +1497,7 @@ function render(){
   $('view').innerHTML = views();
   queueMicrotask(syncBack);
   drawGoals();
+  drawBig();
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
   if (onBoard) mountBoard();
@@ -1311,13 +1509,14 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.goal){
-    const focused = document.activeElement === b;
+    const focused = document.activeElement === b, mark = b.classList.contains('g-check') ? '.g-check' : '.g-day';
     toggleGoalDay(d.goal, +d.day);
-    const card = b.closest('.goal');
-    drawGoals();
-    if (focused) card.querySelector(`${b.classList.contains('g-check') ? '.g-check' : '.g-day'}[data-day="${d.day}"]`)?.focus();
+    page === 'metas' ? render() : drawGoals();
+    if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
     return;
   }
+  if (d.meta || d.goalcolor) return metaClick(d);
+  if (d.diary) return diaryClick(d.diary);
   if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:(+d.dot + 1) * goalStep(track), behavior:'smooth'}); }
   if (d.found){
     const ev = data.agenda.find(x => x.id === d.found);
@@ -1358,6 +1557,20 @@ $('openSearch').onclick = openSearch;
 $('showSide').innerHTML = icon('panel');
 $('showSide').onclick = () => { data.sideHidden = false; save(); render(); };
 $('avatar').onclick = () => go('perfil');
+
+// deslizar o dedo para a direita mostra a barra lateral; para a esquerda, recolhe
+let sideSwipe = null;
+document.addEventListener('touchstart', e => {
+  // onde o deslize já tem outro uso (metas, calendário, quadro, texto), a barra não se mexe
+  sideSwipe = e.touches.length === 1 && !e.target.closest('.goals, .cal, .count-strip, .canvas, .chips, dialog, input, textarea, [contenteditable]')
+    ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : null;
+}, {passive:true});
+document.addEventListener('touchend', e => {
+  if (!sideSwipe || $('app').classList.contains('reading')) return;
+  const dx = e.changedTouches[0].clientX - sideSwipe.x, dy = e.changedTouches[0].clientY - sideSwipe.y; sideSwipe = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || (dx > 0) !== !!data.sideHidden) return;
+  data.sideHidden = dx < 0; save(); render();
+});
 $('avatar').setAttribute('aria-label', 'Abrir perfil');
 $('q').oninput = search;
 $('q').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('results').querySelector('button')?.click(); } };
@@ -1446,7 +1659,7 @@ let shownDay = dayNum();
 function newDay(){
   if (dayNum() === shownDay) return;
   shownDay = dayNum();
-  document.activeElement?.matches('input, [contenteditable="plaintext-only"]') ? drawGoals() : render();
+  document.activeElement?.matches('input, textarea, [contenteditable="plaintext-only"]') ? (drawGoals(), drawBig()) : render();
 }
 function atMidnight(){
   const n = new Date();
@@ -1454,7 +1667,8 @@ function atMidnight(){
 }
 atMidnight();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
-addEventListener('resize', drawGoals);
+addEventListener('resize', () => { drawGoals(); drawBig(); });
+$('goalForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveGoal(); };
 
 $('eventForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveEvent(); };
 // deslizar o calendário troca o mês
@@ -1466,6 +1680,8 @@ $('view').addEventListener('pointerup', e => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5){ swiped = true; setTimeout(() => swiped = false, 300); moveMonth(dx < 0 ? 1 : -1); }
 });
 $('view').addEventListener('click', e => { if (swiped){ swiped = false; e.stopPropagation(); } }, true);
+
+$('view').addEventListener('input', e => { if (e.target.id === 'dtext') writeDiary(e.target.value); });
 
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
