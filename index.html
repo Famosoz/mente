@@ -342,6 +342,7 @@
   .d-page.searching>:not(.d-search):not(#dresults){display:none}
   .d-page.searching #dresults{display:flex}
   .d-list mark{background:color-mix(in srgb,#f5b800 40%,transparent);color:inherit;border-radius:3px}
+  .d-more{align-self:center;padding:8px;color:var(--muted);font-size:12px}
   .d-month{font-size:13px;font-weight:600;color:var(--muted);padding:4px 4px 0}
   .d-month::first-letter{text-transform:uppercase}
   .d-del{align-self:flex-end;padding:6px 4px;color:#e5484d}
@@ -865,6 +866,15 @@ async function accountClick(what){
 data.diary ||= []; // uma entrada por dia: {id:'AAAA-MM-DD', text, updated}
 let diaryDay = null; // null = hoje
 let diaryQuery = '';
+const DIARY_PAGE = 60; // dias desenhados por vez, para a página não pesar com os anos
+let diaryShown = DIARY_PAGE;
+// ao digitar, grava no máximo uma vez a cada 0,8 s (e na hora ao sair do campo ou do app)
+let saveTimer = null;
+const flushSave = () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; save(); };
+const saveSoon = () => { saveTimer ||= setTimeout(flushSave, 800); };
+addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+document.addEventListener('focusout', flushSave);
 // busca sem ligar para acento nem maiúscula; devolve o trecho com o termo marcado, ou null
 const plain = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 function diaryHit(text, q){
@@ -876,7 +886,9 @@ function diaryHit(text, q){
 function diaryResults(){
   const q = plain(diaryQuery.trim());
   const found = data.diary.filter(e => diaryHit(e.text, q) !== null).sort((a,b) => b.id.localeCompare(a.id));
-  return found.length ? diaryMonths(found, e => diaryHit(e.text, q)) : empty('Nada encontrado no diário.');
+  if (!found.length) return empty('Nada encontrado no diário.');
+  return diaryMonths(found.slice(0, DIARY_PAGE), e => diaryHit(e.text, q))
+    + (found.length > DIARY_PAGE ? `<p class="d-more">Mostrando os ${DIARY_PAGE} dias mais recentes de ${found.length}.</p>` : '');
 }
 function searchDiary(value){
   diaryQuery = value;
@@ -907,7 +919,8 @@ function diaryView(){
       <button class="cal-arrow" data-diary="next" aria-label="Próximo dia" ${day >= today ? 'disabled style="opacity:.3"' : ''}>›</button></div>
     <div class="card d-card"><textarea class="d-text" id="dtext" aria-label="Texto do dia" placeholder="${day === today ? 'Como foi o seu dia?' : 'O que aconteceu nesse dia?'}">${esc(diaryEntry(day)?.text || '')}</textarea></div>
     <button class="link d-del" data-diary="remove" ${diaryEntry(day) ? '' : 'hidden'}>Excluir página</button>
-    ${diaryMonths(past)}</div>`;
+    ${diaryMonths(past.slice(0, diaryShown))}
+    ${past.length > diaryShown ? '<button class="link d-more" data-diary="more">Ver dias anteriores</button>' : ''}</div>`;
 }
 // salva enquanto escreve; apagar tudo remove o dia
 function writeDiary(text, day = shownDiary()){
@@ -918,9 +931,10 @@ function writeDiary(text, day = shownDiary()){
     e.text = text; e.updated = Date.now();
   }
   const del = $('view').querySelector('.d-del'); if (del) del.hidden = !text.trim();
-  save();
+  saveSoon();
 }
 async function diaryClick(what){
+  if (what === 'more'){ diaryShown += DIARY_PAGE; return render(); }
   diaryQuery = ''; // abrir um dia encerra a busca
   if (what === 'remove'){
     const day = shownDiary();
@@ -945,8 +959,8 @@ function views(){
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
       <button class="pill">Adicionar</button></form>
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
-      <button class="link" data-go="notas">Ver todas</button>${viewBtn()}</div>
-    ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}
+      <button class="link" data-go="notas">Ver todas</button></div>
+    ${recent.length ? `<div class="grid">${recent.slice(0,4).map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
     <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>
     <div class="card d-home"><div class="d-home-head"><b>Diário</b><button class="link" data-go="diario">Ver todos</button></div>
       <textarea class="d-text" id="dhome" rows="3" aria-label="Diário de hoje" placeholder="Como foi o seu dia?">${esc(diaryEntry(iso())?.text || '')}</textarea></div>`;
@@ -1645,7 +1659,7 @@ document.addEventListener('click', e => {
   }
   if (d.cday || d.ev || d.cal || d.evcolor) return calendarClick(d);
   if (d.acc) return accountClick(d.acc);
-  if (d.go) diaryQuery = '';
+  if (d.go){ diaryQuery = ''; diaryShown = DIARY_PAGE; }
   if (d.go === 'diario') diaryDay = null; // "Ver todos" abre no dia de hoje
   if (d.go){ $('palette').close(); if (b.classList.contains('mini')) calMonth = monthStart(); go(d.go); }
   else if ('collapse' in d){ data.sideHidden = true; save(); render(); }
