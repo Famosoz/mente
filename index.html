@@ -442,7 +442,8 @@
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
     .app{grid-template-columns:58px minmax(0,1fr)}
-    aside{padding:14px 7px calc(14px + env(safe-area-inset-bottom));height:100dvh}
+    /* altura fixa (lvh): o teclado do celular não encolhe a barra e não empurra Tema/Perfil para cima */
+    aside{padding:14px 7px calc(14px + env(safe-area-inset-bottom));height:100dvh;height:100lvh}
     .brand{justify-content:center;padding:0 0 18px}
     .brand b,aside .label{display:none}
     .nav{justify-content:center;padding:11px 0}
@@ -2106,7 +2107,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) newD
 // ao reabrir o app (depois de ficar fora um tempinho), volta para o Início
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (document.hidden){
+    hiddenAt = Date.now();
+    if (finOpen){ flushSave(); leaveNote(); finOpen = false; finMode = ''; finMsg = ''; finKey = null; page = 'financas'; render(); } // em segundo plano, Finanças tranca
+    return;
+  }
   if (hiddenAt && Date.now() - hiddenAt >= 15000 && page !== 'inicio'){ flushSave(); go('inicio'); }
   hiddenAt = 0;
 });
