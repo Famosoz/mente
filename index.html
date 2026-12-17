@@ -2101,6 +2101,13 @@ function atMidnight(){
 }
 atMidnight();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+// ao reabrir o app (depois de ficar fora um tempinho), volta para o Início
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (hiddenAt && Date.now() - hiddenAt >= 15000 && page !== 'inicio'){ flushSave(); go('inicio'); }
+  hiddenAt = 0;
+});
 addEventListener('resize', () => { drawGoals(); drawBig(); fitHome(); });
 document.fonts?.ready.then(fitHome);
 new ResizeObserver(fitHome).observe($('view')); // a altura muda com o teclado e com a barra do navegador
