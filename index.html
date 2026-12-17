@@ -335,6 +335,11 @@
   .d-home .d-text{min-height:0;height:86px;font-size:14px;line-height:1.5}
   .d-text{width:100%;min-height:42dvh;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1.6;resize:none;outline:0}
   .d-text:focus-visible{outline:0}
+  .d-search{width:100%;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:inherit;font:inherit}
+  #dresults{display:none;flex-direction:column;gap:12px}
+  .d-page.searching>:not(.d-search):not(#dresults){display:none}
+  .d-page.searching #dresults{display:flex}
+  .d-list mark{background:color-mix(in srgb,#f5b800 40%,transparent);color:inherit;border-radius:3px}
   .d-month{font-size:13px;font-weight:600;color:var(--muted);padding:4px 4px 0}
   .d-month::first-letter{text-transform:uppercase}
   .d-del{align-self:flex-end;padding:6px 4px;color:#e5484d}
@@ -830,20 +835,43 @@ async function accountClick(what){
 // ---------- Diário ----------
 data.diary ||= []; // uma entrada por dia: {id:'AAAA-MM-DD', text, updated}
 let diaryDay = null; // null = hoje
+let diaryQuery = '';
+// busca sem ligar para acento nem maiúscula; devolve o trecho com o termo marcado, ou null
+const plain = s => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+function diaryHit(text, q){
+  const t = text.normalize('NFC').replace(/\s+/g, ' ').trim(), i = plain(t).indexOf(q);
+  if (i < 0) return null;
+  const from = Math.max(0, i - 18);
+  return (from ? '…' : '') + esc(t.slice(from, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length, i + q.length + 60));
+}
+function diaryResults(){
+  const q = plain(diaryQuery.trim());
+  const found = data.diary.filter(e => diaryHit(e.text, q) !== null).sort((a,b) => b.id.localeCompare(a.id));
+  return found.length ? diaryMonths(found, e => diaryHit(e.text, q)) : empty('Nada encontrado no diário.');
+}
+function searchDiary(value){
+  diaryQuery = value;
+  const on = !!value.trim();
+  $('view').querySelector('.d-page').classList.toggle('searching', on);
+  $('dresults').innerHTML = on ? diaryResults() : '';
+}
 const shownDiary = () => diaryDay || iso();
 const shiftDay = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 const diaryEntry = day => data.diary.find(e => e.id === day);
 // dias anteriores separados por mês e ano
-function diaryMonths(past){
+function diaryMonths(past, line = e => esc(e.text.trim().split('\n')[0])){
   const months = new Map();
   for (const e of past) months.set(e.id.slice(0,7), [...(months.get(e.id.slice(0,7)) || []), e]);
   return [...months].map(([m, list]) => `<h3 class="d-month">${new Date(m + '-01T12:00').toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', ' ')}</h3>
-    <div class="card d-list">${list.map(e => `<button data-diary="${e.id}"><small>${e.id.slice(8)} ${new Date(e.id + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')}</small><span>${esc(e.text.trim().split('\n')[0])}</span></button>`).join('')}</div>`).join('');
+    <div class="card d-list">${list.map(e => `<button data-diary="${e.id}"><small>${e.id.slice(8)} ${new Date(e.id + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')}</small><span>${line(e)}</span></button>`).join('')}</div>`).join('');
 }
 function diaryView(){
   const day = shownDiary(), today = iso();
   const past = data.diary.filter(e => e.id !== day && e.text.trim()).sort((a,b) => b.id.localeCompare(a.id));
-  return `<div class="d-page"><div class="d-head">
+  return `<div class="d-page ${diaryQuery.trim() ? 'searching' : ''}">
+    <input type="search" class="d-search" id="dsearch" placeholder="Buscar no diário" aria-label="Buscar no diário" autocomplete="off" value="${esc(diaryQuery)}">
+    <div id="dresults">${diaryQuery.trim() ? diaryResults() : ''}</div>
+    <div class="d-head">
       <h2>${new Date(day + 'T12:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})}</h2>
       ${day === today ? '' : '<button class="tab" data-diary="today">Hoje</button>'}
       <button class="cal-arrow" data-diary="prev" aria-label="Dia anterior">‹</button>
@@ -864,6 +892,7 @@ function writeDiary(text, day = shownDiary()){
   save();
 }
 async function diaryClick(what){
+  diaryQuery = ''; // abrir um dia encerra a busca
   if (what === 'remove'){
     const day = shownDiary();
     if (!await ask('Excluir esta página do diário? Não dá para desfazer.', 'Excluir')) return;
@@ -1586,6 +1615,7 @@ document.addEventListener('click', e => {
   }
   if (d.cday || d.ev || d.cal || d.evcolor) return calendarClick(d);
   if (d.acc) return accountClick(d.acc);
+  if (d.go) diaryQuery = '';
   if (d.go === 'diario') diaryDay = null; // "Ver todos" abre no dia de hoje
   if (d.go){ $('palette').close(); if (b.classList.contains('mini')) calMonth = monthStart(); go(d.go); }
   else if ('collapse' in d){ data.sideHidden = true; save(); render(); }
@@ -1744,7 +1774,8 @@ $('view').addEventListener('pointerup', e => {
 });
 $('view').addEventListener('click', e => { if (swiped){ swiped = false; e.stopPropagation(); } }, true);
 
-$('view').addEventListener('input', e => { if (e.target.id === 'dtext') writeDiary(e.target.value);
+$('view').addEventListener('input', e => { if (e.target.id === 'dsearch') searchDiary(e.target.value);
+  if (e.target.id === 'dtext') writeDiary(e.target.value);
   if (e.target.id === 'dhome') writeDiary(e.target.value, iso()); });
 
 // quando a barra termina de abrir ou fechar, redesenha o que depende da largura
