@@ -389,6 +389,23 @@
 
   header #openSearch,header #avatar{display:none!important} /* sem buscar nem "G" no topo; o Perfil fica na barra da esquerda */
 
+  /* computador: cabeçalho alinhado ao conteúdo e notas ocupando a largura toda */
+  @media (min-width:900px){
+    header{padding-left:max(26px,calc((100% - 1100px)/2 + 26px));padding-right:max(26px,calc((100% - 1100px)/2 + 26px))}
+    .app:has(#view.wide) header,.app.reading header{padding-left:26px;padding-right:26px}
+    .notes4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  /* telas largas: metas, calendário e diário lado a lado, em três colunas iguais */
+  @media (min-width:1280px){
+    .app[data-page=inicio] #view{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:14px;align-content:start}
+    .app[data-page=inicio] #view>:nth-child(-n+3){grid-column:1/-1}
+    .app[data-page=inicio] .duo{display:contents}
+    .app[data-page=inicio] .goals{grid-column:1;grid-row:4}
+    .app[data-page=inicio] .duo>.mini{grid-column:2;grid-row:4}
+    .app[data-page=inicio] .duo>.g-dots{grid-column:1;grid-row:5}
+    .app[data-page=inicio] .duo>.today-ev{grid-column:2;grid-row:5}
+    .app[data-page=inicio] .d-home{grid-column:3;grid-row:4/span 2;align-self:stretch}
+  }
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
@@ -969,7 +986,7 @@ function views(){
       <button class="pill">Adicionar</button></form>
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button></div>
-    ${recent.length ? `<div class="grid">${recent.slice(0,4).map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
+    ${recent.length ? `<div class="grid notes4">${recent.slice(0,4).map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
     <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>
     <div class="card d-home"><div class="d-home-head"><b>Diário</b><button class="link" data-go="diario">Ver todos</button></div>
       <textarea class="d-text" id="dhome" rows="3" aria-label="Diário de hoje" placeholder="Como foi o seu dia?">${esc(diaryEntry(iso())?.text || '')}</textarea></div>`;
