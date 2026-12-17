@@ -249,6 +249,8 @@
   .tbl-plus.on{transform:rotate(45deg)}
   .tbl-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:2px 2px 0}
   .tbl-bar .link{font-size:12px;margin:0}
+  .tbl-danger{margin-top:22px;padding-top:12px;border-top:1px solid var(--line);width:62%;display:flex;justify-content:center}
+  .tbl-danger .link{font-size:12px;margin:0;color:#c9282d}
   .b.img{display:block;padding:8px 0}
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
@@ -1750,7 +1752,7 @@ function tableHtml(b, i){
   const ro = note().trashed, btn = (a, t) => `<button class="link" data-tbl="${a}" data-bi="${i}">${t}</button>`;
   return `<div class="b tbl" data-i="${i}"><div class="tbl-wrap"><table>${b.rows.map((r, ri) => `<tr>${r.map((c, ci) =>
       `<td class="${(b.heads || [0]).includes(ri) ? 'th' : ''}"><div class="tc" contenteditable="${ro ? 'false' : 'plaintext-only'}" data-r="${ri}" data-c="${ci}" aria-label="Linha ${ri + 1}, coluna ${ci + 1}">${esc(cellShow(b.rows, c))}</div></td>`).join('')}</tr>`).join('')}</table></div>
-    ${ro ? '' : `<div class="tbl-tools"><button class="tbl-plus ${tblOpen === noteId + ':' + i ? 'on' : ''}" data-tbl="toggle" data-bi="${i}" aria-expanded="${tblOpen === noteId + ':' + i}" aria-label="Opções da tabela" title="Opções da tabela">+</button>${tblOpen === noteId + ':' + i ? `<div class="tbl-bar">${btn('row', '+ Linha')}${btn('col', '+ Coluna')}${btn('head', 'Linha título')}${btn('delrow', '− Linha')}${btn('delcol', '− Coluna')}${btn('del', 'Remover tabela')}</div>` : ''}</div>`}</div>`;
+    ${ro ? '' : `<div class="tbl-tools"><button class="tbl-plus ${tblOpen === noteId + ':' + i ? 'on' : ''}" data-tbl="toggle" data-bi="${i}" aria-expanded="${tblOpen === noteId + ':' + i}" aria-label="Opções da tabela" title="Opções da tabela">+</button>${tblOpen === noteId + ':' + i ? `<div class="tbl-bar">${btn('row', '+ Linha')}${btn('col', '+ Coluna')}${btn('head', 'Linha título')}${btn('delrow', '− Linha')}${btn('delcol', '− Coluna')}</div><div class="tbl-danger">${btn('del', 'Remover tabela')}</div>` : ''}</div>`}</div>`;
 }
 const cellAt = (i, r, c) => document.querySelector(`.b[data-i="${i}"] .tc[data-r="${r}"][data-c="${c}"]`);
 function focusCell(i, r, c){
