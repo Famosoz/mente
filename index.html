@@ -299,6 +299,8 @@
   .cal-day.sel{box-shadow:inset 0 0 0 1px var(--muted);border-radius:10px}
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
   .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
+  :root[data-theme=light] .sun,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
+  :root[data-theme=light] .sat{color:#2563eb!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
   .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0 0 2px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;border-bottom:2px solid var(--c);margin:0 0 2px}
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
@@ -755,10 +757,11 @@ function fitHome(){
 
 // ---------- aba Vida Pessoal: áreas da vida (nota de 0 a 10) + livros e séries ----------
 let topicOpen = null, mediaFilter = 'all';
-const MEDIA_STATUS = {book:['Quero ler','Lendo','Lido'], series:['Quero ver','Assistindo','Visto']};
+const MEDIA_STATUS = {book:['Quero ler','Lendo','Lido'], series:['Quero ver','Assistindo','Visto'], movie:['Quero ver','Assistindo','Visto']};
+const MEDIA_NAME = {book:'Livro', series:'Série', movie:'Filme'};
 function mediaItem(m){
   const st = MEDIA_STATUS[m.kind][m.status];
-  return `<div class="item m-item"><span class="info"><b>${esc(m.title)}</b><small>${m.kind === 'book' ? 'Livro' : 'Série'}</small></span>
+  return `<div class="item m-item"><span class="info"><b>${esc(m.title)}</b><small>${MEDIA_NAME[m.kind]}</small></span>
     <button class="m-status s${m.status}" data-mstatus="${m.id}" title="Mudar situação" aria-label="Situação: ${st}. Tocar para mudar">${st}</button>
     <button class="del" data-mdel="${m.id}" title="Excluir" aria-label="Excluir ${esc(m.title)}">${icon('trash')}</button></div>`;
 }
@@ -770,11 +773,11 @@ function vidaView(){
   const chip = (v, label) => `<button class="tab ${mediaFilter === v ? 'on' : ''}" data-mfilter="${v}">${label}</button>`;
   return `<div class="topics"><h2 class="v-h">Tópicos</h2>${topics.map(t => `<div class="topic"><button class="t-row" data-topic="${t.id}" aria-expanded="${topicOpen === t.id}">${esc(t.name)} (${t.score})</button>
     ${topicOpen === t.id ? `<div class="t-pick" role="group" aria-label="Nota de ${esc(t.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${t.id}:${n}" class="${n === t.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
-  <div class="media"><h2 class="v-h">Livros e Séries</h2>
+  <div class="media"><h2 class="v-h">Livros, Séries e Filmes</h2>
     <form class="card bar" data-form="media"><input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
-      <button class="pill" name="kind" value="book">Livro</button><button class="pill" name="kind" value="series">Série</button></form>
-    <div class="chips">${chip('all', 'Todos')}${chip('book', 'Livros')}${chip('series', 'Séries')}</div>
-    ${media.length ? `<div class="card m-list">${media.map(mediaItem).join('')}</div>` : `<p class="m-empty">${data.media.length ? 'Nada nesta lista.' : 'Adicione o primeiro livro ou série.'}</p>`}
+      <button class="pill" name="kind" value="book">Livro</button><button class="pill" name="kind" value="series">Série</button><button class="pill" name="kind" value="movie">Filme</button></form>
+    <div class="chips">${chip('all', 'Todos')}${chip('book', 'Livros')}${chip('series', 'Séries')}${chip('movie', 'Filmes')}</div>
+    ${media.length ? `<div class="card m-list">${media.map(mediaItem).join('')}</div>` : `<p class="m-empty">${data.media.length ? 'Nada nesta lista.' : 'Adicione o primeiro livro, série ou filme.'}</p>`}
   </div>`;
 }
 
@@ -2000,7 +2003,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${nav('vida')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -2063,7 +2066,7 @@ document.addEventListener('submit', e => {
   const title = (f.get('title') || '').trim();
   if (!title) return;
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
-  else if (kind === 'media') data.media.push({id:uid(), title, kind: e.submitter?.value === 'series' ? 'series' : 'book', status:0, updated:Date.now()});
+  else if (kind === 'media') data.media.push({id:uid(), title, kind: ['series', 'movie'].includes(e.submitter?.value) ? e.submitter.value : 'book', status:0, updated:Date.now()});
   else if (kind === 'quick') data.notes.push({id:uid(), title, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]});
   save();
   fitLock = true;
