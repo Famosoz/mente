@@ -2104,13 +2104,39 @@ $('avatar').onclick = () => go('perfil');
 
 // deslizar o dedo para a direita mostra a barra lateral; para a esquerda, recolhe
 let sideSwipe = null;
+const phoneSide = () => matchMedia('(max-width:640px)').matches;
+const SIDE_W = 58;
+const dragSide = x => { const a = $('side'); a.style.transition = 'none'; a.style.visibility = 'visible'; a.style.transform = `translateX(${x}px)`; };
 document.addEventListener('touchstart', e => {
   // onde o deslize já tem outro uso (metas, calendário, quadro, texto), a barra não se mexe
   sideSwipe = e.touches.length === 1 && !e.target.closest('.goals, .cal, .count-strip, .canvas, .chips, dialog, input, textarea, [contenteditable]')
-    ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : null;
+    ? {x:e.touches[0].clientX, y:e.touches[0].clientY, drag:false} : null;
 }, {passive:true});
+// no celular a barra acompanha o dedo; ao soltar, termina sozinha para o lado mais perto
+document.addEventListener('touchmove', e => {
+  if (!sideSwipe || !phoneSide() || $('app').classList.contains('reading')) return;
+  const dx = e.touches[0].clientX - sideSwipe.x, dy = e.touches[0].clientY - sideSwipe.y;
+  if (!sideSwipe.drag){
+    if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.5 || (dx > 0) !== !!data.sideHidden) return;
+    sideSwipe.drag = true;
+  }
+  const base = data.sideHidden ? -SIDE_W : 0;
+  sideSwipe.at = Math.max(-SIDE_W, Math.min(0, base + dx));
+  dragSide(sideSwipe.at);
+}, {passive:true});
+const endSideDrag = open => {
+  const a = $('side'); sideSwipe = null;
+  if (open !== undefined && open === !!data.sideHidden){ data.sideHidden = !open; save(); render(); }
+  a.style.transition = ''; a.style.transform = ''; a.style.visibility = ''; // a classe assume e anima daqui
+};
+document.addEventListener('touchcancel', () => { if (sideSwipe?.drag) endSideDrag(); else sideSwipe = null; });
 document.addEventListener('touchend', e => {
   if (!sideSwipe || $('app').classList.contains('reading')) return;
+  if (phoneSide()){
+    if (sideSwipe.drag) endSideDrag(sideSwipe.at > -SIDE_W / 2);
+    else sideSwipe = null;
+    return;
+  }
   const dx = e.changedTouches[0].clientX - sideSwipe.x, dy = e.changedTouches[0].clientY - sideSwipe.y; sideSwipe = null;
   if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2 || (dx > 0) !== !!data.sideHidden) return;
   data.sideHidden = dx < 0; save(); render();
