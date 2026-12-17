@@ -541,6 +541,7 @@ const ICONS = {
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const QUADROS_ON = false; // Quadros (fluxograma) desativado: os dados continuam guardados; troque por true para voltar
 const PAGES = {
   inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], perfil:['Perfil','user']
 };
@@ -1090,7 +1091,7 @@ function profileView(){
     <div class="card p-head"><div class="p-photo">${u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('${esc(initials)}')">` : esc(initials)}</div>
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
-    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
+    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button></div>
     ${action}</div>`;
 }
@@ -1918,7 +1919,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${nav('quadros')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1992,10 +1993,10 @@ document.addEventListener('submit', e => {
 function search(){
   const q = $('q').value.toLowerCase();
   const items = [
-    ...Object.entries(PAGES).map(([k,v]) => [v[0], k, v[1]]),
+    ...Object.entries(PAGES).filter(([k]) => k !== 'quadros' || QUADROS_ON).map(([k,v]) => [v[0], k, v[1]]),
     ...data.notes.filter(n => !n.fin && !n.year && !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
     , ...data.agenda.map(e => [e.title, 'calendario', 'calendar', null, null, e.id])
-    , ...data.boards.filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
+    , ...(QUADROS_ON ? data.boards : []).filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
   ].filter(i => i[0].toLowerCase().includes(q));
   $('results').innerHTML = items.map(i => `<button class="nav" ${i[3] ? `data-note="${i[3]}"` : i[4] ? `data-board="${i[4]}"` : i[5] ? `data-found="${i[5]}"` : `data-go="${i[1]}"`}>${icon(i[2])}<span>${esc(i[0])}</span></button>`).join('') || empty('Nada encontrado.');
 }
