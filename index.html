@@ -500,7 +500,7 @@
     .nav{justify-content:center;padding:11px 0}
     header{flex-wrap:wrap;padding:12px;gap:8px} header .hello{flex-basis:100%} .app.noside header .hello{flex-basis:calc(100% - 44px)} h1{font-size:19px}
     header .avatar:not(.on){display:none}
-    [data-page=calendario] #view{padding:8px} [data-page=calendario] header{padding:8px 12px} [data-page=calendario] header .hello{display:none}
+    [data-page=calendario] #view{padding:8px}
     [data-page=calendario] .cal{height:calc(100dvh - 138px);min-height:360px} [data-page=calendario] .cal.with-count{height:calc(100dvh - 210px)}
     header .pill{padding:6px 11px}
     #view{padding:12px} [data-page=inicio] #view{padding:12px 8px} .duo{column-gap:8px}
@@ -516,7 +516,7 @@
   #showSide,.app.noside #showSide{display:grid;order:99;width:38px;height:38px;margin-left:auto;transition:background .15s,color .15s}
   #showSide.on{background:var(--text);color:var(--bg);border-color:var(--text)}
   header .search{margin-left:auto} header .hello{flex:1 1 0;min-width:0}
-  #app #side{position:fixed;top:var(--menu-top,62px);right:12px;left:auto;bottom:auto;width:56px;height:auto;max-height:calc(var(--tall,100dvh) - var(--menu-top,62px) - 16px);padding:8px 5px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 10px 28px rgba(0,0,0,.22);z-index:30;overflow-y:auto;overflow-x:hidden;transform:translateY(-8px) scale(.96);transform-origin:top right;opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility 0s linear .16s;will-change:auto}
+  #app #side{position:fixed;top:var(--menu-top,62px);right:var(--menu-right,12px);left:auto;bottom:auto;width:56px;height:auto;max-height:calc(var(--tall,100dvh) - var(--menu-top,62px) - 16px);padding:8px 5px;border:1px solid var(--line);border-radius:22px;background:var(--card);box-shadow:0 10px 28px rgba(0,0,0,.22);z-index:30;overflow-y:auto;overflow-x:hidden;transform:translateY(-8px) scale(.96);transform-origin:top right;opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility 0s linear .16s;will-change:auto}
   #app.menu #side{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s}
   #app #side .brand,#app #side .label{display:none}
   #app #side .nav{justify-content:center;padding:11px 0;width:100%}
@@ -2183,7 +2183,12 @@ function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); render();
 let menuOpen = false;
 function setMenu(on){
   menuOpen = on; $('app').classList.toggle('menu', on); $('showSide').classList.toggle('on', on); $('showSide').setAttribute('aria-expanded', on);
-  if (on) document.documentElement.style.setProperty('--menu-top', Math.round($('showSide').getBoundingClientRect().bottom + 8) + 'px');
+  if (on){ // tela larga: a coluna abre na margem à direita do conteúdo, na altura do botão; tela estreita: logo abaixo dele
+    const r = $('showSide').getBoundingClientRect(), margin = innerWidth - r.right, st = document.documentElement.style;
+    const side = margin >= 56 + 16 + 12;
+    st.setProperty('--menu-top', Math.round(side ? r.top : r.bottom + 8) + 'px');
+    st.setProperty('--menu-right', Math.round(side ? margin - 16 - 56 : Math.max(12, margin)) + 'px');
+  }
 }
 
 document.addEventListener('click', e => {
@@ -2247,6 +2252,7 @@ $('showSide').innerHTML = icon('panel');
 $('showSide').onclick = () => setMenu(!menuOpen);
 document.addEventListener('click', e => { if (menuOpen && !e.target.closest('#side, #showSide')) setMenu(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
+addEventListener('resize', () => { if (menuOpen) setMenu(true); });
 $('avatar').onclick = () => go('perfil');
 
 $('avatar').setAttribute('aria-label', 'Abrir perfil');
