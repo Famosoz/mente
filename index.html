@@ -214,6 +214,8 @@
   .fmt button{flex:1;max-width:56px;height:42px;display:grid;place-items:center;border-radius:10px;font-weight:700;font-size:15px;color:var(--muted)}
   .fmt button:hover{background:var(--card2);color:var(--text)}
   .fmt svg{width:20px;height:20px}
+  .fmt [data-bold] b{font-size:17px;font-weight:800}
+  .tx b{font-weight:700}
 
   #noteMenu{width:min(320px,88vw);margin:auto;padding:10px}
   #askDlg{width:min(320px,88vw);margin:auto;padding:10px}
@@ -241,8 +243,12 @@
   .tbl-wrap td:first-child{border-left:0}.tbl-wrap td:last-child{border-right:0}
   .tc{padding:9px 11px;outline:0;min-height:20px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
   .th .tc{font-weight:700;background:var(--card2)}
-  .tbl-bar{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 2px 0}
-  .tbl-bar .link{font-size:12px}
+  .tbl-tools{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px}
+  .tbl-plus{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);color:var(--muted);font-size:20px;line-height:1;display:grid;place-items:center;transition:transform .18s}
+  .tbl-plus:hover{background:var(--card2);color:var(--text)}
+  .tbl-plus.on{transform:rotate(45deg)}
+  .tbl-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:2px 2px 0}
+  .tbl-bar .link{font-size:12px;margin:0}
   .b.img{display:block;padding:8px 0}
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
@@ -1710,7 +1716,7 @@ const blockHtml = (b, i) => b.type === 'table'
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
-  <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${esc(b.text)}</div></div>`;
+  <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
 
 // fórmulas nas tabelas: =SOMA(B2:B4) ou =SUM(B2;B4). Valores como "500 ~ 6.000" viram faixa e somam mínimo e máximo
 const colNum = s => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
@@ -1738,12 +1744,13 @@ function evalFormula(rows, raw){
 }
 const cellShow = (rows, t) => t.trim().startsWith('=') ? (evalFormula(rows, t) ?? '#ERRO') : t;
 let lastCell = null; // última célula tocada (para o botão "Linha título")
+let tblOpen = null; // qual tabela está com as opções abertas (nota:bloco)
 // tabela simples: células de texto; a primeira linha é título, e qualquer linha pode virar título
 function tableHtml(b, i){
   const ro = note().trashed, btn = (a, t) => `<button class="link" data-tbl="${a}" data-bi="${i}">${t}</button>`;
   return `<div class="b tbl" data-i="${i}"><div class="tbl-wrap"><table>${b.rows.map((r, ri) => `<tr>${r.map((c, ci) =>
       `<td class="${(b.heads || [0]).includes(ri) ? 'th' : ''}"><div class="tc" contenteditable="${ro ? 'false' : 'plaintext-only'}" data-r="${ri}" data-c="${ci}" aria-label="Linha ${ri + 1}, coluna ${ci + 1}">${esc(cellShow(b.rows, c))}</div></td>`).join('')}</tr>`).join('')}</table></div>
-    ${ro ? '' : `<div class="tbl-bar">${btn('row', '+ Linha')}${btn('col', '+ Coluna')}${btn('head', 'Linha título')}${btn('delrow', '− Linha')}${btn('delcol', '− Coluna')}${btn('del', 'Remover tabela')}</div>`}</div>`;
+    ${ro ? '' : `<div class="tbl-tools"><button class="tbl-plus ${tblOpen === noteId + ':' + i ? 'on' : ''}" data-tbl="toggle" data-bi="${i}" aria-expanded="${tblOpen === noteId + ':' + i}" aria-label="Opções da tabela" title="Opções da tabela">+</button>${tblOpen === noteId + ':' + i ? `<div class="tbl-bar">${btn('row', '+ Linha')}${btn('col', '+ Coluna')}${btn('head', 'Linha título')}${btn('delrow', '− Linha')}${btn('delcol', '− Coluna')}${btn('del', 'Remover tabela')}</div>` : ''}</div>`}</div>`;
 }
 const cellAt = (i, r, c) => document.querySelector(`.b[data-i="${i}"] .tc[data-r="${r}"][data-c="${c}"]`);
 function focusCell(i, r, c){
@@ -1756,6 +1763,7 @@ function redrawTable(i, r, c){ $('blocks').innerHTML = note().blocks.map(blockHt
 async function tableAction(d){
   const i = +d.bi, b = note().blocks[i]; if (!b || b.type !== 'table') return;
   const rows = b.rows, cols = rows[0].length;
+  if (d.tbl === 'toggle'){ const k = noteId + ':' + i; tblOpen = tblOpen === k ? null : k; return redrawTable(i); }
   if (d.tbl === 'row'){ rows.push(Array(cols).fill('')); return redrawTable(i, rows.length - 1, 0); }
   if (d.tbl === 'col'){ rows.forEach(r => r.push('')); return redrawTable(i, 0, cols); }
   if (d.tbl === 'delrow'){ if (rows.length > 1) rows.pop(); if (b.heads) b.heads = b.heads.filter(h => h < rows.length); return redrawTable(i); }
@@ -1767,6 +1775,7 @@ async function tableAction(d){
   if (d.tbl === 'delcol'){ if (cols > 1) rows.forEach(r => r.pop()); return redrawTable(i); }
   if (d.tbl === 'del'){
     if (!await ask('Remover esta tabela?', 'Remover')) return;
+    tblOpen = null;
     note().blocks.splice(i, 1); if (!note().blocks.length) note().blocks.push(block());
     redrawTable(i);
   }
@@ -1781,7 +1790,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-bold title="Negrito" aria-label="Negrito"><b>B</b></button><button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
   </section>`;
 }
 
@@ -1793,13 +1802,64 @@ function caretOf(el){
   const start = before.toString().length;
   return [start, start + r.toString().length];
 }
+// negrito: o texto continua simples; os trechos em negrito ficam guardados como [início, fim] em b.bold
+function boldHtml(text, ranges){
+  if (!ranges?.length) return esc(text);
+  let out = '', at = 0;
+  for (const [a, z0] of [...ranges].sort((x, y) => x[0] - y[0])){
+    const z = Math.min(z0, text.length); if (a >= z || a < at) continue;
+    out += esc(text.slice(at, a)) + '<b>' + esc(text.slice(a, z)) + '</b>'; at = z;
+  }
+  return out + esc(text.slice(at));
+}
+function boldFrom(el){ // lê da tela quais trechos estão em negrito
+  const out = []; let pos = 0;
+  const walk = (node, inB) => { for (const ch of node.childNodes){
+    if (ch.nodeType === 3){
+      const len = ch.length;
+      if (inB && len){ const l = out.at(-1); if (l && l[1] === pos) l[1] = pos + len; else out.push([pos, pos + len]); }
+      pos += len;
+    } else walk(ch, inB || ch.nodeName === 'B' || ch.nodeName === 'STRONG');
+  } };
+  walk(el, false); return out;
+}
+const cutBold = (r, from, to) => (r || []).map(([a, z]) => [Math.max(a, from) - from, Math.min(z, to) - from]).filter(([a, z]) => z > a);
+const shiftBold = (r, by) => (r || []).map(([a, z]) => [a + by, z + by]);
+function setCaret(el, a, z = a){
+  const find = off => {
+    let pos = 0, last = null; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode());){ last = n; if (off <= pos + n.length) return [n, off - pos]; pos += n.length; }
+    return last ? [last, last.length] : [el, 0];
+  };
+  const [sn, so] = find(a), [en, eo] = find(z), r = document.createRange();
+  r.setStart(sn, so); r.setEnd(en, eo);
+  getSelection().removeAllRanges(); getSelection().addRange(r);
+}
+function toggleBold(){
+  const n = note(); if (!n) return;
+  const t = document.activeElement?.closest?.('.tx') || txAt(current); if (!t) return;
+  const i = +t.parentElement.dataset.i, b = n.blocks[i]; if (!b?.text) return;
+  const [sa, sz] = caretOf(t); let a = sa, z = sz;
+  if (a === z){ // sem seleção: vale a palavra onde está o cursor
+    const word = ch => /[\p{L}\p{N}_]/u.test(ch);
+    while (a > 0 && word(b.text[a - 1])) a--;
+    while (z < b.text.length && word(b.text[z])) z++;
+    if (a === z) return;
+  }
+  const cur = b.bold || [], next = [];
+  const covered = cur.some(([x, y]) => x <= a && y >= z); // tudo já está em negrito: tira
+  for (const [x, y] of cur){ if (y <= a || x >= z) next.push([x, y]); else { if (x < a) next.push([x, a]); if (y > z) next.push([z, y]); } }
+  if (!covered) next.push([a, z]);
+  next.sort((p, q) => p[0] - q[0]);
+  const merged = [];
+  for (const r of next){ const l = merged.at(-1); if (l && l[1] >= r[0]) l[1] = Math.max(l[1], r[1]); else merged.push([...r]); }
+  if (merged.length) b.bold = merged; else delete b.bold;
+  t.innerHTML = boldHtml(b.text, b.bold); setCaret(t, sa, sz); touch();
+}
 function focusBlock(i, pos){
   const el = txAt(i); if (!el) return;
   current = i; el.focus();
-  const r = document.createRange(), node = el.firstChild;
-  if (node) r.setStart(node, Math.min(pos ?? node.length, node.length)); else r.setStart(el, 0);
-  r.collapse(true);
-  getSelection().removeAllRanges(); getSelection().addRange(r);
+  setCaret(el, pos ?? el.textContent.length);
 }
 function redraw(i, pos){ $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); focusBlock(i, pos); }
 
@@ -1817,7 +1877,7 @@ function setType(i, type, text){
     note().blocks.splice(i, 1, ...(keep ? [{...b, text:keep}] : []), block('hr'), block());
     return redraw(i + (keep ? 2 : 1), 0);
   }
-  b.type = type; b.done = false; if (text !== undefined) b.text = text;
+  b.type = type; b.done = false; if (text !== undefined){ b.text = text; delete b.bold; }
   redraw(i, text === '' ? 0 : undefined);
 }
 
@@ -1886,7 +1946,7 @@ document.addEventListener('input', e => {
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
   if (text === '' || text === '\n'){ t.innerHTML = ''; text = ''; }
-  b.text = text; touch();
+  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } touch();
   if (b.type === 'p'){
     const m = text.match(/^(##?|[-*]|\[\s?\]|1\.|>)\s/);
     if (m){
@@ -1909,8 +1969,9 @@ document.addEventListener('beforeinput', e => {
   if ($('slash')) return $('slash').children[slashSel].click();
   if (!b.text && !['p','h1','h2'].includes(b.type)) return setType(i, 'p');
   const [a, z] = caretOf(t);
-  const rest = b.text.slice(z); b.text = b.text.slice(0, a);
+  const rest = b.text.slice(z), ob = b.bold; b.text = b.text.slice(0, a);
   const added = block(['todo','ul','ol'].includes(b.type) ? b.type : 'p', rest);
+  { const x = cutBold(ob, z, Infinity), y = cutBold(ob, 0, a); if (x.length) added.bold = x; if (y.length) b.bold = y; else delete b.bold; }
   if (!b.text && rest){ added.pri = b.pri; added.done = b.done; b.pri = 0; b.done = false; }
   note().blocks.splice(i + 1, 0, added);
   redraw(i + 1, 0);
@@ -1966,6 +2027,7 @@ document.addEventListener('keydown', e => {
     if (prev.type === 'hr'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); }
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
+    { const m = [...(prev.bold || []), ...shiftBold(b.bold, prev.text.length)]; if (m.length) prev.bold = m; }
     prev.text += b.text; blocks.splice(i, 1); redraw(i - 1, pos);
   } else if (e.key === 'ArrowUp' && a === 0){
     e.preventDefault(); step(-1) === null ? $('ntitle').focus() : focusBlock(step(-1));
@@ -1982,10 +2044,12 @@ document.addEventListener('paste', e => {
   if (lines.length < 2) return;
   e.preventDefault();
   const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
-  const [a, z] = caretOf(t), tail = b.text.slice(z);
+  const [a, z] = caretOf(t), tail = b.text.slice(z), ob = b.bold;
   b.text = b.text.slice(0, a) + lines[0];
+  { const y = cutBold(ob, 0, a); if (y.length) b.bold = y; else delete b.bold; }
   const added = lines.slice(1).map(l => block('p', l));
   const last = added[added.length - 1], pos = last.text.length;
+  { const x = shiftBold(cutBold(ob, z, Infinity), pos); if (x.length) last.bold = x; }
   last.text += tail; blocks.splice(i + 1, 0, ...added);
   redraw(i + added.length, pos);
 });
@@ -2009,6 +2073,7 @@ document.addEventListener('click', async e => {
     return closeFolderMenu();
   }
   if (d.folder){ folder = d.folder; render(); }
+  else if ('bold' in d) toggleBold();
   else if ('newnote' in d) newNote();
   else if ('view' in d){ data.view = data.view === 'list' ? 'grid' : 'list'; save(); render(); }
   else if (d.mfilter){ mediaFilter = d.mfilter; render(); }
