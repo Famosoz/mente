@@ -55,6 +55,7 @@
   kbd{font:10px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
   .avatar{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700;font-size:12px}
   .pill[hidden]{display:none}
+  #install{display:none} /* quem aparece é o botão Instalar da barra da esquerda */
 
   #view{padding:16px 26px 40px;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
@@ -303,6 +304,7 @@
   .p-action{min-height:46px;width:100%;justify-content:center;font-size:13px}
   .p-out{background:var(--card);color:#e5484d;border:1px solid var(--line)}
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
+  [data-page=inicio] #openSearch,[data-page=inicio] #avatar{display:none} /* o Perfil fica na barra da esquerda */
 
   .m-page{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
   .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -332,7 +334,7 @@
   .d-home{display:flex;flex-direction:column;gap:4px;padding:10px 14px}
   .d-home-head{display:flex;justify-content:space-between;align-items:center}
   .d-home-head b{font-size:14px;font-weight:600}
-  .d-home .d-text{min-height:0;height:86px;font-size:14px;line-height:1.5}
+  .d-home .d-text{min-height:44px;height:44px;font-size:14px;line-height:1.5}
   .d-text{width:100%;min-height:42dvh;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1.6;resize:none;outline:0}
   .d-text:focus-visible{outline:0}
   .d-search{width:100%;padding:10px 16px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:inherit;font:inherit}
@@ -357,6 +359,25 @@
   .count-strip button{display:flex;align-items:center;gap:8px;flex:none;height:36px;padding:0 14px;border:1px solid var(--line);border-left:3px solid var(--c);border-radius:12px;background:var(--card);font-size:12px}
   .count-strip span{color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #eventDlg input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+
+  /* o Início fica preso na altura da tela: o que não couber de notas fica de fora */
+  .app[data-page=inicio]{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .app[data-page=inicio] aside{height:100vh;height:100dvh}
+  .app[data-page=inicio] main{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%}
+  .app[data-page=inicio] #view{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:none;padding-bottom:12px}
+  .app[data-page=inicio] #view>*{flex:none}
+  .app[data-page=inicio] #view>.d-home{flex:1 0 auto}
+  .d-home .d-text{flex:1}
+  /* telas baixas: aperta o Início para caber mais */
+  @media (max-height:740px){
+    .app[data-page=inicio] header{padding-top:8px;padding-bottom:8px;row-gap:6px}
+    .app[data-page=inicio] .date{display:none}
+    .app[data-page=inicio] #view{gap:8px;padding-top:8px;padding-bottom:8px}
+    .app[data-page=inicio] .bar{padding-top:6px;padding-bottom:6px}
+    .app[data-page=inicio] .head{margin:0!important}
+    .app[data-page=inicio] .d-home{padding-top:6px;padding-bottom:6px}
+    .app[data-page=inicio] .d-home .d-text{min-height:30px;height:30px}
+  }
 
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
@@ -388,7 +409,6 @@
       <div class="hello"><h1 id="hello"></h1><div class="date" id="date"></div></div>
       <button class="search" id="openSearch" aria-label="Buscar"></button>
       <button class="pill" id="install" hidden>Instalar</button>
-      <button class="pill" id="login" hidden>Entrar</button>
       <button type="button" class="avatar" id="avatar"></button>
     </header>
     <div id="view"></div>
@@ -446,6 +466,7 @@ const ICONS = {
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   check:'<path d="m5 12 5 5 9-10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  install:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
   board:'<rect x="3" y="3" width="7" height="6" rx="1.500"/><rect x="14" y="15" width="7" height="6" rx="1.500"/><path d="M10 6h7.500v9"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
@@ -619,6 +640,15 @@ function goalsView(){
 }
 const dotsView = () => `<div class="g-dots">${goalList().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
 
+// esconde notas recentes, da última para a primeira, até o Início caber na tela
+function fitHome(){
+  if (page !== 'inicio' || document.activeElement?.matches('input, textarea')) return; // com o teclado aberto, não mexe
+  const view = $('view'), cards = [...view.querySelectorAll('.grid > *, .rows > *')];
+  cards.forEach(c => c.style.display = '');
+  for (let i = cards.length - 1; i >= 0 && view.scrollHeight > view.clientHeight + 1; i--) cards[i].style.display = 'none';
+  view.querySelectorAll('.grid, .rows').forEach(box => box.style.display = [...box.children].some(c => c.style.display !== 'none') ? '' : 'none');
+}
+
 // ---------- aba Metas ----------
 let editGoal = null, goalColor = '#3b82f6';
 // colunas = semanas (domingo em cima); a última é a semana atual
@@ -697,7 +727,7 @@ async function metaClick(d){
 // eventos de hoje, logo abaixo do mini calendário
 function todayEvents(){
   const list = eventsOn(iso());
-  return list.length ? `<div class="today-ev" aria-label="Eventos de hoje">${list.map(e => `<button data-ev="${e.id}" style="--c:${e.color}"><i></i><span>${esc(e.title)}</span></button>`).join('')}</div>` : '';
+  return list.length ? `<div class="today-ev" aria-label="Eventos de hoje">${list.slice(0,3).map(e => `<button data-ev="${e.id}" style="--c:${e.color}"><i></i><span>${esc(e.title)}</span></button>`).join('')}${list.length > 3 ? `<button data-go="calendario"><span>+${list.length - 3} mais</span></button>` : ''}</div>` : '';
 }
 // mini calendário do Início: um toque abre o Calendário
 function miniCalendar(){
@@ -821,8 +851,7 @@ function profileView(){
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
     <div class="card p-stats">${stat(data.notes.filter(n => !n.trashed && !isBlank(n)).length, 'Notas')}${stat(data.boards.filter(b => !b.trashed).length, 'Quadros')}${stat(data.agenda.length, 'Eventos')}</div>
-    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button>
-      ${$('install').hidden ? '' : '<button data-acc="install">Instalar app <span>›</span></button>'}</div>
+    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button></div>
     ${action}</div>`;
 }
 async function accountClick(what){
@@ -1572,7 +1601,7 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${nav('perfil')}
+    ${nav('inicio')}${nav('notas')}${nav('quadros')}${nav('calendario')}${nav('metas')}${nav('diario')}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -1589,6 +1618,7 @@ function render(){
   queueMicrotask(syncBack);
   drawGoals();
   drawBig();
+  fitHome();
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
   if (onBoard) mountBoard();
@@ -1676,7 +1706,7 @@ let installEvent = null;
 const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('install').hidden = installed() || !location.protocol.startsWith('http');
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
-addEventListener('appinstalled', () => { installEvent = null; $('install').hidden = true; });
+addEventListener('appinstalled', () => { installEvent = null; $('install').hidden = true; $('side').querySelector('[data-acc=install]')?.remove(); });
 $('install').onclick = async () => {
   if (installEvent){
     const e = installEvent; installEvent = null; // cada pedido só pode ser usado uma vez
@@ -1760,7 +1790,10 @@ function atMidnight(){
 }
 atMidnight();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
-addEventListener('resize', () => { drawGoals(); drawBig(); });
+addEventListener('resize', () => { drawGoals(); drawBig(); fitHome(); });
+document.fonts?.ready.then(fitHome);
+new ResizeObserver(fitHome).observe($('view')); // a altura muda com o teclado e com a barra do navegador
+document.addEventListener('focusout', () => setTimeout(fitHome, 250));
 $('goalForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveGoal(); };
 
 $('eventForm').onsubmit = e => { e.preventDefault(); e.stopPropagation(); saveEvent(); };
@@ -1779,7 +1812,7 @@ $('view').addEventListener('input', e => { if (e.target.id === 'dsearch') search
   if (e.target.id === 'dhome') writeDiary(e.target.value, iso()); });
 
 // quando a barra termina de abrir ou fechar, redesenha o que depende da largura
-$('app').addEventListener('transitionend', e => { if (e.target === $('app')){ drawGoals(); drawBig(); } });
+$('app').addEventListener('transitionend', e => { if (e.target === $('app')){ drawGoals(); drawBig(); fitHome(); } });
 
 dataReady.then(() => { render(); setTimeout(() => $('app').classList.add('anim'), 100); }, e => {
   console.warn('Dados:', e?.name || e);

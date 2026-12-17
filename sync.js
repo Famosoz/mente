@@ -56,23 +56,22 @@ async function startSync(){
   const base = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-';
   const [{initializeApp}, A, F] = await Promise.all(['app','auth','firestore'].map(m => import(base + m + '.js')));
   const app = initializeApp(FIREBASE), auth = A.getAuth(app), db = F.getFirestore(app);
-  const login = document.getElementById('login'), avatar = document.getElementById('avatar');
+  const avatar = document.getElementById('avatar');
   let stop = () => {}, timer = null, stale = false;
 
   const typing = () => document.activeElement?.matches('input, textarea, [contenteditable="plaintext-only"]') || drag;
   const refresh = () => { if (typing()){ stale = true; return; } stale = false; render(); };
   document.addEventListener('focusout', () => setTimeout(() => { if (stale) refresh(); }, 100));
 
-  login.onclick = async () => {
+  const signIn = async () => {
     try { await A.signInWithPopup(auth, new A.GoogleAuthProvider()); }
     catch (e) { if (!['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(e.code)) alert('Não consegui entrar: ' + e.code); }
   };
 
   A.onAuthStateChanged(auth, user => {
     stop(); onSave = () => {}; remotePhotos = null;
-    login.hidden = !!user;
     avatar.title = user ? 'Sincronizando como ' + user.email : 'Perfil';
-    account = {ready:true, user, signIn:login.onclick, signOut:() => A.signOut(auth)};
+    account = {ready:true, user, signIn, signOut:() => A.signOut(auth)};
     if (page === 'perfil') render();
     avatar.classList.toggle('on', !!user);
     if (!user) return;
