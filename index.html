@@ -306,6 +306,10 @@
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
 
   .m-page{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+  .y-goals{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;width:100%}
+  .y-goals b{font-size:16px}
+  .y-goals span{color:var(--muted);font-size:13px;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+  .y-goals span.faint{color:var(--faint)}
   .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .m-head p{color:var(--muted);font-size:13px}
   .m-head b{display:block;color:var(--text);font-size:19px;font-weight:700}
@@ -697,11 +701,26 @@ function gWeeks(goal, st, width, cell, gap){
   return `<div><div class="g-labels" aria-hidden="true">${labels.map(([w,m]) => `<span style="left:${Math.min(w * step, width - 24)}px">${m}</span>`).join('')}</div>
     <div class="g-weeks" style="grid-template-rows:repeat(7,${cell}px);grid-auto-columns:${cell}px;row-gap:${gap}px">${cells}</div></div>`;
 }
+const yearNote = y => data.notes.find(n => n.year === y && !n.trashed);
+function yearCard(y){
+  const n = yearNote(y), text = n ? noteText(n).replace(/\s+/g, ' ').trim() : '';
+  return `<button class="card y-goals" data-yearnote="${y}"><b>Metas de ${y}</b>
+    <span class="${text ? '' : 'faint'}">${text ? esc(text.slice(0, 160)) : 'Toque para escrever o que você quer conquistar neste ano.'}</span></button>`;
+}
+function openYearNote(y){
+  let n = yearNote(y);
+  if (!n) data.notes.push(n = {id:uid(), title:`Metas de ${y}`, year:y, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]});
+  backTo = 'metas'; noteId = n.id; current = 0; page = 'notas'; render();
+}
 function goalsPage(){
   const list = goalList(), today = dayNum(), done = list.filter(g => goalDays(g.id).includes(today)).length;
+  const thisYear = new Date().getFullYear();
+  const past = [...new Set(data.notes.filter(n => n.year && n.year !== thisYear && !n.trashed).map(n => n.year))].sort((a,b) => b - a);
   return `<div class="m-page"><div class="m-head"><p><b>${done} de ${list.length} hoje</b>${list.length && done === list.length ? 'Tudo feito por hoje.' : 'Toque no ✓ para marcar o dia.'}</p>
       <button class="pill" data-meta="new">+ Nova meta</button></div>
-    ${list.map(g => `<section class="card gbig" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${esc(g.name)}"></section>`).join('') || empty('Nenhuma meta ainda.')}</div>`;
+    ${yearCard(thisYear)}
+    ${list.map(g => `<section class="card gbig" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${esc(g.name)}"></section>`).join('') || empty('Nenhuma meta ainda.')}
+    ${past.map(yearCard).join('')}</div>`;
 }
 function drawBig(){
   const list = goalList();
@@ -1281,7 +1300,12 @@ const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.
 const block = (type = 'p', text = '') => ({type, text, done:false});
 
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
-function leaveNote(){ data.notes = data.notes.filter(n => !isBlank(n)); noteId = null; save(); }
+let backTo = null; // página de onde a nota foi aberta (ex.: Metas do ano)
+function leaveNote(){
+  data.notes = data.notes.filter(n => !isBlank(n));
+  if (noteId && backTo) page = backTo;
+  backTo = null; noteId = null; save();
+}
 function newNote(){
   const n = {id:uid(), title:'', folder: data.folders.some(f => f.id === folder) ? folder : '', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]};
   data.notes.push(n); noteId = n.id; current = 0; render(); $('ntitle').focus();
@@ -1678,6 +1702,7 @@ document.addEventListener('click', e => {
     if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
     return;
   }
+  if (d.yearnote) return openYearNote(+d.yearnote);
   if (d.meta || d.goalcolor) return metaClick(d);
   if (d.diary) return diaryClick(d.diary);
   if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:(+d.dot + 1) * goalStep(track), behavior:'smooth'}); }
