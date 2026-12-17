@@ -1935,13 +1935,26 @@ const PHOTO = svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="
 const FLAG = svg('<path d="M5 21V4h11l-2 4 2 4H5"/>');
 const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
 
-// sem prioridade → alta → média → baixa → sem prioridade
+// sem prioridade → alta → média → baixa → alta... (em loop); segurar a bolinha tira a prioridade
 function cyclePriority(i){
   const b = note()?.blocks[i]; if (!b || b.type === 'hr' || b.type === 'img' || b.type === 'table') return;
   const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
-  b.pri = ((b.pri || 0) + 1) % 4;
+  b.pri = (b.pri || 0) % 3 + 1;
   redraw(i, pos);
 }
+function clearPriority(i){
+  const b = note()?.blocks[i]; if (!b || !b.pri) return;
+  b.pri = 0; redraw(i);
+}
+let priHold = null, priHeld = false;
+document.addEventListener('pointerdown', e => {
+  priHeld = false; clearTimeout(priHold);
+  const el = e.target.closest?.('.pri'); if (!el) return;
+  priHold = setTimeout(() => { priHeld = true; navigator.vibrate?.(20); clearPriority(+el.dataset.flag); }, 550);
+});
+['pointerup', 'pointercancel', 'pointerleave', 'pointermove'].forEach(t => document.addEventListener(t, e => { if (t === 'pointermove' && !e.target.closest?.('.pri')) clearTimeout(priHold); if (t !== 'pointermove') clearTimeout(priHold); }));
+document.addEventListener('contextmenu', e => { const el = e.target.closest?.('.pri'); if (!el) return; e.preventDefault(); clearTimeout(priHold); clearPriority(+el.dataset.flag); });
+
 // ordena cada grupo de linhas; títulos, citações, divisórias e linhas vazias separam os grupos
 function sortByPriority(){
   const out = []; let group = [];
@@ -2140,7 +2153,7 @@ document.addEventListener('click', async e => {
     data.notes.forEach(x => { if (x.folder === folder) x.folder = ''; });
     data.folders = data.folders.filter(f => f.id !== folder); folder = 'all'; save(); render();
   }
-  else if ('flag' in d) cyclePriority(d.flag === '' ? current : +d.flag);
+  else if ('flag' in d){ if (priHeld){ priHeld = false; return; } cyclePriority(d.flag === '' ? current : +d.flag); }
   else if ('sort' in d) sortByPriority();
   else if ('photo' in d) $('photoInput').click();
   else if (d.rmimg){
