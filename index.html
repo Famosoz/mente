@@ -238,9 +238,12 @@
   .mini b{font-size:14px;font-weight:600;line-height:20px}
   .mini-grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);align-items:center;justify-items:center;font-size:10px}
   .mini-grid i{font-style:normal;color:var(--muted)}
-  .mini-grid span{position:relative;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
-  .mini-grid span.today{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
-  .mini-grid span.has::after{content:"";position:absolute;bottom:-5px;width:4px;height:4px;border-radius:50%;background:var(--c)}
+  .mini-head{text-align:left;align-self:flex-start}
+  .mini-grid span,.mini-grid button{position:relative;width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+  .mini-grid button{padding:0;font:inherit;color:inherit}
+  .mini-grid button::before{content:'';position:absolute;inset:-6px} /* área de toque maior que o número */
+  .mini-grid :is(span,button).today{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
+  .mini-grid :is(span,button).has::after{content:"";position:absolute;bottom:-5px;width:4px;height:4px;border-radius:50%;background:var(--c)}
   .today-ev{grid-column:2;grid-row:2;align-self:start;min-width:0;padding:4px 6px 0}
   .today-ev button{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;text-align:left;font-size:12px}
   .today-ev i{width:3px;height:14px;border-radius:3px;background:var(--c);flex:none}
@@ -795,10 +798,10 @@ function miniCalendar(){
   let cells = ['D','S','T','Q','Q','S','S'].map((d,i) => `<i class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</i>`).join('') + '<span></span>'.repeat(lead);
   for (let n = 1; n <= len; n++){
     const day = iso(new Date(y, m, n, 12)), ev = eventsOn(day)[0], col = (lead + n - 1) % 7;
-    cells += `<span class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 || holiday(day) ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''}>${n}</span>`;
+    cells += `<button type="button" data-newday="${day}" class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 || holiday(day) ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''} aria-label="Novo evento em ${n} de ${name.toLowerCase()}">${n}</button>`;
   }
   const count = Array.from({length:len}, (_,i) => eventsOn(iso(new Date(y, m, i + 1, 12))).length).filter(Boolean).length;
-  return `<button class="card mini" data-go="calendario" aria-label="Abrir o calendário: ${name}, ${count} ${count === 1 ? 'dia' : 'dias'} com evento"><b>${name}</b><span class="mini-grid" aria-hidden="true">${cells}</span></button>`;
+  return `<div class="card mini"><button class="mini-head" data-go="calendario" aria-label="Abrir o calendário: ${name}, ${count} ${count === 1 ? 'dia' : 'dias'} com evento"><b>${name}</b></button><div class="mini-grid">${cells}</div></div>`;
 }
 
 // ---------- Calendário ----------
@@ -1794,6 +1797,7 @@ document.addEventListener('click', e => {
     if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
     return;
   }
+  if (d.newday) return openEvent(null, d.newday); // tocar num dia do mini calendário já cria um evento
   if (d.fin || d.finnote) return finClick(d);
   if (d.yearnote) return openYearNote(+d.yearnote);
   if (d.meta || d.goalcolor) return metaClick(d);
