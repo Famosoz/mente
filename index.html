@@ -391,20 +391,22 @@
 
   /* computador: cabeçalho alinhado ao conteúdo e notas ocupando a largura toda */
   @media (min-width:900px){
-    header{padding-left:max(26px,calc((100% - 1100px)/2 + 26px));padding-right:max(26px,calc((100% - 1100px)/2 + 26px))}
+    header{padding-left:max(26px,calc((100% - var(--w,1100px))/2 + 26px));padding-right:max(26px,calc((100% - var(--w,1100px))/2 + 26px))}
     .app:has(#view.wide) header,.app.reading header{padding-left:26px;padding-right:26px}
     .notes4{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
   /* telas largas: metas, calendário e diário lado a lado, em três colunas iguais */
   @media (min-width:1280px){
-    .app[data-page=inicio] #view{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:14px;align-content:start}
+    .app[data-page=inicio]{--w:1400px}
+    .app[data-page=inicio] #view{max-width:var(--w);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:14px;align-content:start}
     .app[data-page=inicio] #view>:nth-child(-n+3){grid-column:1/-1}
     .app[data-page=inicio] .duo{display:contents}
     .app[data-page=inicio] .goals{grid-column:1;grid-row:4}
     .app[data-page=inicio] .duo>.mini{grid-column:2;grid-row:4}
     .app[data-page=inicio] .duo>.g-dots{grid-column:1;grid-row:5}
     .app[data-page=inicio] .duo>.today-ev{grid-column:2;grid-row:5}
-    .app[data-page=inicio] .d-home{grid-column:3;grid-row:4/span 2;align-self:stretch}
+    .app[data-page=inicio] .d-home{grid-column:3;grid-row:4;align-self:stretch} /* acaba na mesma linha das metas e do calendário */
+    .app[data-page=inicio] .d-home .d-text{font-size:16px;line-height:1.7;padding-top:6px}
   }
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
