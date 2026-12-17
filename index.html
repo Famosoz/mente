@@ -304,7 +304,6 @@
   .p-action{min-height:46px;width:100%;justify-content:center;font-size:13px}
   .p-out{background:var(--card);color:#e5484d;border:1px solid var(--line)}
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
-  [data-page=inicio] #openSearch,[data-page=inicio] #avatar{display:none} /* o Perfil fica na barra da esquerda */
 
   .m-page{width:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
   .m-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -387,6 +386,8 @@
   .item>button:not(.open),.note .foot button{position:relative;z-index:1}
   .d-list button{position:relative}
   .d-list button::after{content:'';position:absolute;inset:0 -16px}
+
+  header #openSearch,header #avatar{display:none!important} /* sem buscar nem "G" no topo; o Perfil fica na barra da esquerda */
 
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
