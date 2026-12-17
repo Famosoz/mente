@@ -380,6 +380,14 @@
     .app[data-page=inicio] .d-home .d-text{min-height:30px;height:30px}
   }
 
+  /* tocar em qualquer ponto da linha ou do cartão abre; a estrela e a lixeira continuam separadas */
+  .item,.note{position:relative}
+  .item .open::after,.note .open::after{content:'';position:absolute;inset:0;cursor:pointer}
+  .rows .item .open::after{inset:0 -14px}
+  .item>button:not(.open),.note .foot button{position:relative;z-index:1}
+  .d-list button{position:relative}
+  .d-list button::after{content:'';position:absolute;inset:0 -16px}
+
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
     /* no celular a aba é estreita, só com os ícones */
