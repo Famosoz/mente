@@ -1575,6 +1575,8 @@ document.addEventListener('keydown', e => {
 data.notes ||= []; data.folders ||= [];
 let noteId = null, folder = 'all', noteQuery = '', current = 0;
 const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória'],['table','Tabela']];
+// botões da barra de baixo do editor que não aparecem (o bloco continua existindo: "- " ou "* " e o menu "/" criam)
+const TOOLBAR_HIDE = ['ul', 'ol'];
 const note = () => data.notes.find(n => n.id === noteId);
 const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.text).filter(t => t && t.trim()).join('\n');
 const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table');
@@ -1792,7 +1794,7 @@ function editorView(n){
     <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
-    ${n.trashed ? '' : `<div class="fmt">${TYPES.map(t => `<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-bold title="Negrito" aria-label="Negrito"><b>B</b></button><button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
+    ${n.trashed ? '' : `<div class="fmt">${TYPES.filter(t => !TOOLBAR_HIDE.includes(t[0])).map((t, k) => `${k === 3 ? '<button data-bold title="Negrito" aria-label="Negrito"><b>B</b></button>' : ''}<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
   </section>`;
 }
 
