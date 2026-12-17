@@ -51,9 +51,8 @@ function createSync(uid, write, onError = () => {}){
   }
   return {push, incoming};
 }
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
-
 async function startSync(){
+  await dataReady; // só sincroniza depois de ler o que já está no aparelho
   const base = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-';
   const [{initializeApp}, A, F] = await Promise.all(['app','auth','firestore'].map(m => import(base + m + '.js')));
   const app = initializeApp(FIREBASE), auth = A.getAuth(app), db = F.getFirestore(app);

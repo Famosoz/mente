@@ -172,8 +172,13 @@
   .hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--faint);pointer-events:none}
 
   #showSide{display:none}
-  .app.noside{grid-template-columns:minmax(0,1fr)}
-  .app.noside aside{display:none}
+  /* a barra encolhe até sumir, com movimento (a classe anim só entra depois de a tela carregar) */
+  .app.noside{grid-template-columns:0px minmax(0,1fr)}
+  .app.noside aside{visibility:hidden;padding-left:0;padding-right:0;border-right-width:0}
+  aside{overflow-x:hidden;min-width:0}
+  .app.anim{transition:grid-template-columns .26s cubic-bezier(.2,.8,.2,1)}
+  .app.anim aside{transition:visibility .26s,padding .26s cubic-bezier(.2,.8,.2,1)}
+  @media (prefers-reduced-motion:reduce){.app.anim,.app.anim aside{transition:none}}
   .app.noside #showSide{display:grid}
   /* nota aberta ocupa a tela toda */
   .app.reading{display:block}
@@ -324,8 +329,16 @@
   .d-head h2{flex:1;font-size:17px;font-weight:700}
   .d-head h2::first-letter{text-transform:uppercase}
   .d-card{display:flex;padding:14px 16px}
+  .d-home{display:flex;flex-direction:column;gap:4px;padding:10px 14px}
+  .d-home-head{display:flex;justify-content:space-between;align-items:center}
+  .d-home-head b{font-size:14px;font-weight:600}
+  .d-home .d-text{min-height:0;height:86px;font-size:14px;line-height:1.5}
   .d-text{width:100%;min-height:42dvh;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1.6;resize:none;outline:0}
   .d-text:focus-visible{outline:0}
+  .d-month{font-size:13px;font-weight:600;color:var(--muted);padding:4px 4px 0}
+  .d-month::first-letter{text-transform:uppercase}
+  .d-del{align-self:flex-end;padding:6px 4px;color:#e5484d}
+  .d-del[hidden]{display:none}
   .d-list{padding:4px 16px}
   .d-list button{display:flex;gap:12px;width:100%;min-height:46px;align-items:center;text-align:left}
   .d-list button+button{border-top:1px solid var(--line)}
@@ -442,14 +455,47 @@ const PAGES = {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-// Dados ficam salvos neste navegador
+// Dados ficam salvos neste aparelho (IndexedDB, que cabe muito mais que o localStorage)
 const KEY = 'minhavida.v1';
-let data = {name:'', tasks:[], events:[]};
-try { data = Object.assign(data, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-data.name ||= 'Gabriel';
+let data = {name:'Gabriel', tasks:[], events:[]};
+const hasDb = !!window.indexedDB;
+let loaded = false, dataDb = null, warned = false;
+function dataStore(mode, run){
+  dataDb ||= new Promise((ok, fail) => {
+    const r = indexedDB.open('mente-dados', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+  });
+  return dataDb.then(db => new Promise((ok, fail) => {
+    const tx = db.transaction('kv', mode), req = run(tx.objectStore('kv'));
+    tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => fail(tx.error);
+  }));
+}
+function notSaved(e){
+  console.warn('Não salvou:', e?.name || e);
+  if (!warned){ warned = true; alert('Não consegui salvar neste aparelho. Libere espaço no celular.'); }
+}
+// antes de terminar de ler, nada é gravado: assim uma tela ainda vazia não passa por cima dos dados
+function persist(){
+  if (!loaded) return;
+  if (hasDb) return dataStore('readwrite', t => t.put(data, KEY)).catch(notSaved);
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { notSaved(e); }
+}
+async function loadData(){
+  let stored = hasDb ? await dataStore('readonly', t => t.get(KEY)) : null;
+  // primeira vez no banco novo: traz o que já existia (a cópia antiga não é apagada)
+  const first = !stored;
+  if (first) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  Object.assign(data, stored || {});
+  data.name ||= 'Gabriel';
+  loaded = true;
+  if (first && stored) persist();
+  navigator.storage?.persist?.().catch(() => {}); // pede ao navegador para não apagar sozinho
+}
+const dataReady = loadData();
 let onSave = () => {}; // a sincronização (sync.js) se liga aqui
 let account = {ready:false, user:null}; // idem: entrar e sair da conta
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} onSave(); };
+const save = () => { if (!loaded) return; persist(); onSave(); };
 
 const pad = n => String(n).padStart(2,'0');
 const iso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -787,6 +833,13 @@ let diaryDay = null; // null = hoje
 const shownDiary = () => diaryDay || iso();
 const shiftDay = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 const diaryEntry = day => data.diary.find(e => e.id === day);
+// dias anteriores separados por mês e ano
+function diaryMonths(past){
+  const months = new Map();
+  for (const e of past) months.set(e.id.slice(0,7), [...(months.get(e.id.slice(0,7)) || []), e]);
+  return [...months].map(([m, list]) => `<h3 class="d-month">${new Date(m + '-01T12:00').toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', ' ')}</h3>
+    <div class="card d-list">${list.map(e => `<button data-diary="${e.id}"><small>${e.id.slice(8)} ${new Date(e.id + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')}</small><span>${esc(e.text.trim().split('\n')[0])}</span></button>`).join('')}</div>`).join('');
+}
 function diaryView(){
   const day = shownDiary(), today = iso();
   const past = data.diary.filter(e => e.id !== day && e.text.trim()).sort((a,b) => b.id.localeCompare(a.id));
@@ -796,19 +849,26 @@ function diaryView(){
       <button class="cal-arrow" data-diary="prev" aria-label="Dia anterior">‹</button>
       <button class="cal-arrow" data-diary="next" aria-label="Próximo dia" ${day >= today ? 'disabled style="opacity:.3"' : ''}>›</button></div>
     <div class="card d-card"><textarea class="d-text" id="dtext" aria-label="Texto do dia" placeholder="${day === today ? 'Como foi o seu dia?' : 'O que aconteceu nesse dia?'}">${esc(diaryEntry(day)?.text || '')}</textarea></div>
-    ${past.length ? `<div class="card d-list">${past.map(e => `<button data-diary="${e.id}"><small>${br(e.id)}</small><span>${esc(e.text.trim().split('\n')[0])}</span></button>`).join('')}</div>` : ''}</div>`;
+    <button class="link d-del" data-diary="remove" ${diaryEntry(day) ? '' : 'hidden'}>Excluir página</button>
+    ${diaryMonths(past)}</div>`;
 }
 // salva enquanto escreve; apagar tudo remove o dia
-function writeDiary(text){
-  const day = shownDiary(); let e = diaryEntry(day);
+function writeDiary(text, day = shownDiary()){
+  let e = diaryEntry(day);
   if (!text.trim()) data.diary = data.diary.filter(x => x.id !== day);
   else {
     if (!e) data.diary.push(e = {id:day});
     e.text = text; e.updated = Date.now();
   }
+  const del = $('view').querySelector('.d-del'); if (del) del.hidden = !text.trim();
   save();
 }
-function diaryClick(what){
+async function diaryClick(what){
+  if (what === 'remove'){
+    const day = shownDiary();
+    if (!await ask('Excluir esta página do diário? Não dá para desfazer.', 'Excluir')) return;
+    data.diary = data.diary.filter(x => x.id !== day); save(); return render();
+  }
   const day = what === 'today' ? iso() : what === 'prev' ? shiftDay(shownDiary(), -1) : what === 'next' ? shiftDay(shownDiary(), 1) : what;
   diaryDay = day >= iso() ? null : day;
   render();
@@ -829,7 +889,9 @@ function views(){
     <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button>${viewBtn()}</div>
     ${recent.length ? showNotes(recent.slice(0,8)) : empty('Nenhuma nota ainda.')}
-    <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>`;
+    <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>
+    <div class="card d-home"><div class="d-home-head"><b>Diário</b><button class="link" data-go="diario">Ver todos</button></div>
+      <textarea class="d-text" id="dhome" rows="3" aria-label="Diário de hoje" placeholder="Como foi o seu dia?">${esc(diaryEntry(iso())?.text || '')}</textarea></div>`;
 }
 
 // ---------- Quadros ----------
@@ -1524,6 +1586,7 @@ document.addEventListener('click', e => {
   }
   if (d.cday || d.ev || d.cal || d.evcolor) return calendarClick(d);
   if (d.acc) return accountClick(d.acc);
+  if (d.go === 'diario') diaryDay = null; // "Ver todos" abre no dia de hoje
   if (d.go){ $('palette').close(); if (b.classList.contains('mini')) calMonth = monthStart(); go(d.go); }
   else if ('collapse' in d){ data.sideHidden = true; save(); render(); }
 });
@@ -1681,9 +1744,16 @@ $('view').addEventListener('pointerup', e => {
 });
 $('view').addEventListener('click', e => { if (swiped){ swiped = false; e.stopPropagation(); } }, true);
 
-$('view').addEventListener('input', e => { if (e.target.id === 'dtext') writeDiary(e.target.value); });
+$('view').addEventListener('input', e => { if (e.target.id === 'dtext') writeDiary(e.target.value);
+  if (e.target.id === 'dhome') writeDiary(e.target.value, iso()); });
 
-render();
+// quando a barra termina de abrir ou fechar, redesenha o que depende da largura
+$('app').addEventListener('transitionend', e => { if (e.target === $('app')){ drawGoals(); drawBig(); } });
+
+dataReady.then(() => { render(); setTimeout(() => $('app').classList.add('anim'), 100); }, e => {
+  console.warn('Dados:', e?.name || e);
+  $('view').innerHTML = empty('Não consegui abrir seus dados. Feche o app e abra de novo. Nada foi apagado.');
+});
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script src="sync.js" defer></script>
