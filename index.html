@@ -228,7 +228,7 @@
   .app.reading .bhead{padding:10px 14px}
   .app.reading .canvas{flex:1;height:auto;min-height:0;border-width:1px 0 0;border-radius:0}
 
-  .pri{position:absolute;left:-19px;width:18px;height:1.5em;display:grid;place-items:center} /* na lateral: o texto fica alinhado com ou sem prioridade */
+  .pri{width:18px;height:1.5em;flex:none;display:grid;place-items:center}
   .pri::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
   .p1{--c:#e5484d}.p2{--c:#f5b800}.p3{--c:#30a46c}
   .h1 .pri{margin-top:14px}.h2 .pri{margin-top:8px}
@@ -483,6 +483,8 @@
     .app.noside main,.app.reading main{margin-left:0}
     @media (prefers-reduced-motion:reduce){.app.anim aside,.app.anim.noside aside{transition:none}}
     .app:not([data-page=inicio]){min-height:var(--tall,100vh)}
+    .app.reading[data-page]{min-height:0} /* editando uma nota: sem faixa de fundo sobrando acima da barra de formatação */
+    :root:has(.app.reading) body{background:var(--card)}
     .app[data-page=inicio]{grid-template-rows:minmax(0,1fr)}
     .app[data-page=inicio] aside{height:var(--tall,100lvh)}
     .brand{justify-content:center;padding:0 0 18px}
