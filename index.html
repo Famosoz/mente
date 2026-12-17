@@ -534,6 +534,14 @@
     .cal-hol{font-size:12px;line-height:16px;letter-spacing:0;text-align:left;padding-left:4px}
     .cal-day.sel{border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--text) 6%,transparent)}
   }
+
+  /* PC: ao passar o mouse num dia do mini calendário, um balão mostra os eventos dele */
+  .day-tip{position:fixed;z-index:40;max-width:240px;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 11px;font-size:12px;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}
+  .day-tip.on{opacity:1;transform:none}
+  .day-tip small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+  .day-tip p{display:flex;align-items:center;gap:7px;line-height:1.5}
+  .day-tip p i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--muted));flex:none}
+  .day-tip p.none{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2267,6 +2275,28 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) 
 addEventListener('resize', () => { if (menuOpen) setMenu(true); });
 $('avatar').onclick = () => go('perfil');
 
+
+// balão com os eventos do dia (só onde há mouse)
+(() => {
+  if (!matchMedia('(hover:hover)').matches) return;
+  const tip = document.createElement('div'); tip.className = 'day-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip);
+  const hide = () => tip.classList.remove('on');
+  document.addEventListener('mouseover', e => {
+    const b = e.target.closest?.('.mini-grid button[data-newday]'); if (!b){ if (!e.target.closest?.('.day-tip')) hide(); return; }
+    const day = b.dataset.newday, list = eventsOn(day), hol = holiday(day);
+    const d = new Date(day + 'T12:00:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+    tip.innerHTML = `<small>${esc(d[0].toUpperCase() + d.slice(1))}</small>` +
+      (hol ? `<p><i style="--c:#c9282d"></i>${esc(hol)}</p>` : '') +
+      list.map(ev => `<p><i style="--c:${ev.color}"></i>${esc(ev.title)}</p>`).join('') +
+      (!hol && !list.length ? '<p class="none">Sem eventos</p>' : '');
+    const r = b.getBoundingClientRect(); tip.classList.add('on');
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.bottom + 10 + h > innerHeight ? r.top - h - 10 : r.bottom + 10) + 'px';
+  });
+  document.addEventListener('mouseleave', hide, true);
+  document.addEventListener('click', hide); addEventListener('scroll', hide, true);
+})();
 $('avatar').setAttribute('aria-label', 'Abrir perfil');
 $('q').oninput = search;
 $('q').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('results').querySelector('button')?.click(); } };
