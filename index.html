@@ -443,7 +443,10 @@
     /* no celular a aba é estreita, só com os ícones */
     .app{grid-template-columns:58px minmax(0,1fr)}
     /* altura fixa (lvh): o teclado do celular não encolhe a barra e não empurra Tema/Perfil para cima */
-    aside{padding:14px 7px calc(14px + env(safe-area-inset-bottom));height:100dvh;height:100lvh}
+    aside{padding:14px 7px calc(14px + env(safe-area-inset-bottom));height:100dvh;height:var(--tall,100lvh)}
+    .app:not([data-page=inicio]){min-height:var(--tall,100vh)}
+    .app[data-page=inicio]{grid-template-rows:minmax(0,1fr)}
+    .app[data-page=inicio] aside{height:var(--tall,100lvh)}
     .brand{justify-content:center;padding:0 0 18px}
     .brand b,aside .label{display:none}
     .nav{justify-content:center;padding:11px 0}
@@ -2104,6 +2107,17 @@ function atMidnight(){
 }
 atMidnight();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+// guarda a maior altura da tela (sem teclado); a barra lateral usa ela e não sobe quando o teclado abre
+{
+  let w = innerWidth, tall = innerHeight;
+  const setTall = () => { document.documentElement.style.setProperty('--tall', tall + 'px'); };
+  setTall();
+  addEventListener('resize', () => {
+    if (innerWidth !== w){ w = innerWidth; tall = innerHeight; }   // girou a tela: recomeça
+    else if (innerHeight > tall) tall = innerHeight;               // só cresce (teclado fechando)
+    setTall();
+  });
+}
 // ao reabrir o app (depois de ficar fora um tempinho), volta para o Início
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
