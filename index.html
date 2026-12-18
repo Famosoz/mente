@@ -789,7 +789,11 @@ function drawGoals(){
   const count = goalList().length; // calculado uma vez: a lista é refeita a cada desenho, não a cada pedacinho da rolagem
   const settle = () => {
     const step = goalStep(track), slot = track.scrollLeft / step, at = Math.round(slot);
-    if (Math.abs(slot - at) < .02 && (at === 0 || at === count + 1)) track.scrollLeft = (at ? 1 : count) * step;
+    if (Math.abs(slot - at) < .02 && (at === 0 || at === count + 1)){
+      // o pulo da cópia para a meta de verdade é feito com o encaixe desligado, senão o navegador reanima e dá um tranco
+      track.style.scrollSnapType = 'none'; track.scrollLeft = (at ? 1 : count) * step;
+      requestAnimationFrame(() => requestAnimationFrame(() => { track.style.scrollSnapType = ''; }));
+    }
   };
   let step = goalStep(track), raf = 0;
   const onScroll = () => {
@@ -800,6 +804,7 @@ function drawGoals(){
     clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
   };
   track.onscroll = () => { if (!raf) raf = requestAnimationFrame(onScroll); }; // no máximo uma vez por quadro
+  track.onscrollend = () => { clearTimeout(goalTimer); settle(); }; // onde existe, acerta assim que o deslize para
 }
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
