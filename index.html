@@ -2276,6 +2276,19 @@ document.addEventListener('click', async e => {
   }
 });
 
+// saudação pelo horário; atualiza sozinha com o app aberto (a cada minuto e ao voltar para ele)
+function greeting(now = new Date()){
+  const h = now.getHours();
+  const greet = h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  return greet + (data.name ? `, <b>${esc(data.name.split(' ')[0])}</b>` : '');
+}
+function refreshGreeting(){
+  if (page !== 'inicio') return;
+  const html = greeting();
+  if ($('hello').innerHTML !== html) $('hello').innerHTML = html;
+}
+setInterval(refreshGreeting, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshGreeting(); });
 function render(){
   const light = data.theme !== 'dark';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
@@ -2290,11 +2303,8 @@ function render(){
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
     <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
-  const now = new Date(), h = now.getHours();
-  const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
-  $('hello').innerHTML = page === 'inicio'
-    ? greet + (data.name ? `, <b>${esc(data.name.split(' ')[0])}</b>` : '')
-    : `<b>${PAGES[page][0]}</b>`;
+  const now = new Date();
+  $('hello').innerHTML = page === 'inicio' ? greeting(now) : `<b>${PAGES[page][0]}</b>`;
   const d = now.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
   $('date').textContent = d[0].toUpperCase() + d.slice(1);
   $('avatar').textContent = data.name ? data.name.trim().split(/\s+/).slice(0,2).map(w => w[0]).join('').toUpperCase() : '?';
