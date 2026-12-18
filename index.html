@@ -543,6 +543,8 @@
 
   /* calendários (mini e grande): fonte tradicional do sistema, mais nítida em tamanho pequeno que a fonte geométrica do resto do app */
   .mini,.mini button,.cal,.cal button,.cal-head h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:auto}
+  /* essa fonte deixa os números um pouco baixos e à direita dentro do círculo: sobe e recua um tantinho para ficarem no centro */
+  .mini-grid :is(span,button),.cal-num{padding:0 .06em .12em 0}
 
   /* barra de rolagem fina e discreta */
   ::-webkit-scrollbar{width:6px;height:6px}
@@ -777,34 +779,23 @@ function drawGoal(card){
       <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
-// carrossel em volta: há uma cópia da última antes da primeira e uma da primeira depois da última
+// carrossel simples: uma meta por vez, parando na primeira e na última (sem cópias, sem pulo)
 let goalTimer = null, goalHold = 0, goalsW = 0;
 const goalStep = track => track.clientWidth + 12;
 function drawGoals(){
   const track = $('view').querySelector('.goals'); if (!track) return;
   track.querySelectorAll('.goal').forEach(drawGoal);
-  track.scrollLeft = (goalAt + 1) * goalStep(track);
+  track.scrollLeft = goalAt * goalStep(track);
   markGoalDot();
-  // parou numa cópia: pula, sem animação, para a meta de verdade (são iguais na tela)
   const count = goalList().length; // calculado uma vez: a lista é refeita a cada desenho, não a cada pedacinho da rolagem
-  const settle = () => {
-    const step = goalStep(track), slot = track.scrollLeft / step, at = Math.round(slot);
-    if (Math.abs(slot - at) < .02 && (at === 0 || at === count + 1)){
-      // o pulo da cópia para a meta de verdade é feito com o encaixe desligado, senão o navegador reanima e dá um tranco
-      track.style.scrollSnapType = 'none'; track.scrollLeft = (at ? 1 : count) * step;
-      requestAnimationFrame(() => requestAnimationFrame(() => { track.style.scrollSnapType = ''; }));
-    }
-  };
   let step = goalStep(track), raf = 0;
   const onScroll = () => {
     raf = 0;
     if (Date.now() < goalHold){ step = goalStep(track); return; } // a largura está mudando (barra abrindo/fechando): não é o dedo
-    const i = (Math.round(track.scrollLeft / step) - 1 + count) % count;
+    const i = Math.max(0, Math.min(count - 1, Math.round(track.scrollLeft / step)));
     if (i !== goalAt){ goalAt = i; markGoalDot(); }
-    clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
   };
   track.onscroll = () => { if (!raf) raf = requestAnimationFrame(onScroll); }; // no máximo uma vez por quadro
-  track.onscrollend = () => { clearTimeout(goalTimer); settle(); }; // onde existe, acerta assim que o deslize para
 }
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
@@ -814,7 +805,7 @@ function goalsView(){
   const list = goalList();
   if (!list.length) return '<button class="card goal-none" data-go="metas">Nenhuma meta.<br>Criar uma</button>';
   goalAt %= list.length;
-  return `<div class="goals" aria-label="Metas">${goalCard(list.at(-1), true)}${list.map(g => goalCard(g)).join('')}${goalCard(list[0], true)}</div>`;
+  return `<div class="goals" aria-label="Metas">${list.map(g => goalCard(g)).join('')}</div>`;
 }
 const dotsView = () => `<div class="g-dots">${goalList().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
 
@@ -999,13 +990,11 @@ function calendarView(){
   let cells = '';
   for (let i = 0; i < weeks * 7; i++){
     const date = new Date(y, m, i - lead + 1, 12), day = iso(date), evs = eventsOn(day);
-    const room = weeks > 5 ? 2 : 3;
     const hol = holiday(day);
     cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${hol ? 'feriado, ' : ''}${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
       <span class="cal-num ${hol ? 'sun' : tone(date.getDay())}">${date.getDate()}</span>
       ${hol ? `<span class="cal-hol">${hol}</span>` : ''}
-      ${evs.slice(0, room).map(e => `<span class="cal-ev" style="--c:${e.color}">${esc(e.title)}</span>`).join('')}
-      ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
+      </button>`; // os eventos não aparecem marcados nos dias; tocar no dia mostra a lista dele
   }
   return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
       <button class="cal-arrow" data-cal="prev" aria-label="Mês anterior">‹</button><button class="cal-arrow" data-cal="next" aria-label="Próximo mês">›</button></div>
@@ -2234,7 +2223,7 @@ function render(){
   if (onBoard) mountBoard();
 }
 
-function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); render(); }
+function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); setKeyboard('resizes-content'); render(); }
 // menu flutuante dos ícones (abre pelo botão redondo do canto direito)
 let menuOpen = false;
 function setMenu(on){
@@ -2263,7 +2252,7 @@ document.addEventListener('click', e => {
   if (d.yearnote) return openYearNote(+d.yearnote);
   if (d.meta || d.goalcolor) return metaClick(d);
   if (d.diary) return diaryClick(d.diary);
-  if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:(+d.dot + 1) * goalStep(track), behavior:'smooth'}); }
+  if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:+d.dot * goalStep(track), behavior:'smooth'}); }
   if (d.found){
     const ev = data.agenda.find(x => x.id === d.found);
     $('palette').close(); calMonth = monthStart(atNoon(ev.date)); go('calendario'); return openEvent(ev.id);
@@ -2429,6 +2418,14 @@ function atMidnight(){
 }
 atMidnight();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
+// "Nova nota" do Início: o teclado só cobre a tela, não a redimensiona (assim nada se mexe nem se refaz); nas outras telas o teclado continua empurrando o conteúdo
+function setKeyboard(mode){
+  const m = document.querySelector('meta[name=viewport]');
+  if (!m.content.includes('interactive-widget=' + mode)) m.content = m.content.replace(/interactive-widget=[\w-]+/, 'interactive-widget=' + mode);
+}
+const inQuick = el => !!el?.closest?.('[data-form=quick]');
+document.addEventListener('focusin', e => { if (inQuick(e.target)) setKeyboard('overlays-content'); });
+document.addEventListener('focusout', e => { if (inQuick(e.target)) setKeyboard('resizes-content'); });
 // guarda a maior altura da tela (sem teclado); a barra lateral usa ela e não sobe quando o teclado abre
 {
   let w = innerWidth, tall = innerHeight;
