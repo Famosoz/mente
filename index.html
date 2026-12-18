@@ -494,14 +494,6 @@
     .app[data-page=inicio] .duo>.today-ev{grid-column:2;grid-row:5}
     .app[data-page=inicio] .d-home{grid-column:3;grid-row:4;align-self:stretch} /* acaba na mesma linha das metas e do calendário */
     .app[data-page=inicio] .d-home .d-text{font-size:16px;line-height:1.7;padding-top:6px}
-    /* as três janelas ocupam a altura da tela (sem sobrar vazio embaixo) e o conteúdo cresce junto */
-    .app[data-page=inicio] .goals,.app[data-page=inicio] .duo>.mini,.app[data-page=inicio] .d-home{height:clamp(380px,calc(100dvh - 400px),680px)}
-    .app[data-page=inicio] .g-month{flex:1;grid-auto-rows:minmax(0,1fr);gap:6px;margin-top:10px}
-    .app[data-page=inicio] .g-day{aspect-ratio:auto}
-    .app[data-page=inicio] .goal,.app[data-page=inicio] .mini,.app[data-page=inicio] .d-home{padding:16px}
-    .app[data-page=inicio] .goal .g-name,.app[data-page=inicio] .mini b,.app[data-page=inicio] .d-home-head b{font-size:16px}
-    .app[data-page=inicio] .mini-grid{font-size:14px}
-    .app[data-page=inicio] .mini-grid :is(span,button){width:32px;height:32px}
   }
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
   @media (max-width:640px){
