@@ -328,7 +328,6 @@
   .cal-grid{flex:1;grid-auto-rows:minmax(0,1fr);min-height:0}
   .cal-day{border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:3px 1px;min-width:0;overflow:hidden;text-align:left}
   .cal-day.out>*{opacity:.35}
-  .cal-day.sel{box-shadow:inset 0 0 0 1px var(--muted);border-radius:10px}
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
   .sun,.sat{color:#e5484d!important}
   :root[data-theme=light] .sun,:root[data-theme=light] .sat,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
@@ -366,7 +365,7 @@
   .tl{contain:layout paint}
   .tl-slots{position:absolute;left:0;right:0;top:-1px;height:calc(var(--n) * var(--rh));background:linear-gradient(to bottom,transparent calc(100% - 1px),var(--line) 0) 0 0/100% var(--rh) repeat-y}
   .tl-b.drag{will-change:transform}
-  .tl-b{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:calc(var(--l) * var(--rh));z-index:1;box-shadow:inset 0 -1px 0 var(--card);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:0;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+  .tl-b{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:calc(var(--l) * var(--rh));z-index:1;box-shadow:inset 0 -1px 0 var(--card);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:0;background:color-mix(in srgb,var(--c) 10%,transparent)}
   .tl-b{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .tl-b.drag{z-index:3;cursor:grabbing;box-shadow:none;background:color-mix(in srgb,var(--c) 22%,var(--card))}
   .tl-b.bad{outline:2px solid #e5484d}
@@ -376,7 +375,7 @@
   .tl-b.one{align-items:center;padding:0 10px}
   .tl-b.one::before{margin-top:0}
   .tl-b.one small{margin-top:0}
-  .tl-b.cur{background:color-mix(in srgb,var(--c) 18%,var(--card))}
+  .tl-b.cur{background:color-mix(in srgb,var(--c) 18%,transparent)}
   /* visão Semana: as mesmas marcações do Dia, uma coluna por dia */
   .tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 222px)/16),52px);align-items:end;grid-template-columns:28px minmax(0,1fr);gap:4px}
   .wk-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -391,7 +390,7 @@
   .wk-col .tl-b.one{padding:0 1px}
   .wk-col .tl-b small{display:none}
   .wk-col .tl-b.one b{-webkit-line-clamp:1}
-  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:2;border-top:1px solid color-mix(in srgb,#e5484d 70%,transparent);pointer-events:none}
+  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:0;border-top:1px solid color-mix(in srgb,#e5484d 70%,transparent);pointer-events:none}
   .tl-now::before{content:"";position:absolute;left:0;top:-3px;width:5px;height:5px;border-radius:50%;background:#e5484d}
     .rt-top,.rt-nowcard,.tl-wrap{width:100%;box-sizing:border-box}
     .tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 284px)/16),52px)} /* com o cartão Agora/Depois em cima sobra menos altura */
@@ -635,7 +634,6 @@
     .cal-ev{font-size:12px;line-height:16px;letter-spacing:0;max-height:16px;-webkit-line-clamp:1}
     .cal-more{font-size:11px;text-align:left;padding-left:4px}
     .cal-hol{font-size:12px;line-height:16px;letter-spacing:0;text-align:left;padding-left:4px}
-    .cal-day.sel{border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--text) 6%,transparent)}
   }
 
   /* PC: ao passar o mouse num dia do mini calendário, um balão mostra os eventos dele */
