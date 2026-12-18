@@ -103,8 +103,14 @@
   .note .foot button{padding:4px 6px;border-radius:8px;color:var(--faint);display:flex;align-items:center;font-size:12px}
   .note .foot button:hover{color:var(--text);background:var(--card2)}
   .topics{display:flex;flex-direction:column;padding-top:6px}
+  .grid>.note{content-visibility:auto;contain-intrinsic-size:auto 150px}
   .wheel{padding:8px;margin:6px 0 4px}
-  .wheel svg{width:100%;height:auto;aspect-ratio:360/260;max-width:420px;margin:0 auto;display:block;stroke:none}
+  .wheel [data-twheel]{cursor:pointer;outline:0}
+  .wheel-hint{text-align:center;color:var(--muted);font-size:12px;padding:2px 0 6px}
+  .wheel-pick{padding:6px 6px 2px;display:flex;flex-direction:column;gap:8px}
+  .wheel-pick b{font-size:15px}.wheel-pick b span{color:var(--muted);font-weight:500}
+  .wheel-pick .t-pick{padding:0 0 6px;justify-content:center}
+  .wheel svg{width:100%;height:auto;aspect-ratio:380/260;max-width:420px;margin:0 auto;display:block;stroke:none}
   .t-row{font-size:17px;font-weight:500;padding:13px 2px;text-align:left;color:var(--text);width:100%}
   .t-pick{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
   .t-pick button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
@@ -779,9 +785,11 @@ const gStat = (svg, n, label) => `<span class="g-stat ${n ? 'hot' : ''}" role="i
 const gFlame = st => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`);
 const gTrophy = st => gStat(G_TROPHY, st.record, `Recorde: ${st.record} ${plural(st.record, 'dia', 'dias')}`);
 
+const dayLabels = new Map(), dayFmt = new Intl.DateTimeFormat('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
+const dayLabel = d => { let t = dayLabels.get(d); if (t === undefined) dayLabels.set(d, t = dayFmt.format(dayDate(d))); return t; };
 function gDay(goal, st, d, tick){
   const done = st.set.has(d);
-  const label = dayDate(d).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
+  const label = dayLabel(d);
   return `<button class="g-day ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${d}" ${d > st.today ? 'disabled' : ''} aria-pressed="${done}" aria-label="${label}, ${done ? 'feito' : 'não feito'}">${done && tick ? G_CHECK : ''}</button>`;
 }
 function drawGoal(card){
@@ -853,24 +861,28 @@ function mediaItem(m){
 }
 function lifeWheel(topics){
   const n = topics.length; if (n < 3) return '';
-  const cx = 150, cy = 130, R = 82, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 10, cy + Math.sin(a) * R * v / 10]; };
+  const cx = 150, cy = 130, R = 88, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 10, cy + Math.sin(a) * R * v / 10]; };
   const poly = v => topics.map((_, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
   const rings = [2, 4, 6, 8, 10].map(v => `<polygon points="${poly(v)}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('');
   const axes = topics.map((_, i) => { const [x, y] = pt(i, 10); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`; }).join('');
   const shape = topics.map((t, i) => pt(i, Math.max(0, Math.min(10, t.score || 0))).map(x => x.toFixed(1)).join(',')).join(' ');
-  const dots = topics.map((t, i) => { const [x, y] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="var(--accent)"/>`; }).join('');
+  const dots = topics.map((t, i) => { const [x, y] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${t.id === topicOpen ? 5.5 : 3}" fill="var(--accent)"/>`; }).join('');
+  const hits = topics.map((t, i) => { const [x, y] = pt(i, 11.9), [dx, dy] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<g data-twheel="${t.id}" role="button" tabindex="0" aria-label="${esc(t.name)}: nota ${t.score}. Tocar para mudar"><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="17" fill="transparent"/><rect x="${(x - (x > cx + 6 ? 0 : x < cx - 6 ? 78 : 39)).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="78" height="22" fill="transparent"/></g>`; }).join('');
   const labels = topics.map((t, i) => { const [x, y] = pt(i, 11.9), side = Math.abs(x - cx) < 6 ? 'middle' : x > cx ? 'start' : 'end';
-    return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${side}" font-size="10" fill="var(--muted)">${esc(t.name.length > 13 ? t.name.slice(0, 12) + '…' : t.name)}</text>`; }).join('');
-  return `<div class="card wheel"><svg viewBox="-30 0 360 260" role="img" aria-label="Roda da vida: ${topics.map(t => `${esc(t.name)} ${t.score}`).join(', ')}">${rings}${axes}<polygon points="${shape}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg></div>`;
+    return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${side}" font-size="10" fill="${t.id === topicOpen ? 'var(--text)' : 'var(--muted)'}" font-weight="${t.id === topicOpen ? 700 : 400}">${esc(t.name.length > 14 ? t.name.slice(0, 13) + '…' : t.name)}</text>`; }).join('');
+  const sel = topics.find(t => t.id === topicOpen);
+  const pick = sel ? `<div class="wheel-pick"><b>${esc(sel.name)} <span>${sel.score}</span></b><div class="t-pick" role="group" aria-label="Nota de ${esc(sel.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${sel.id}:${n}" class="${n === sel.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div></div>` : '<p class="wheel-hint">Toque numa área da roda para dar a nota.</p>';
+  return `<div class="card wheel"><svg viewBox="-40 0 380 260" role="img" aria-label="Roda da vida: ${topics.map(t => `${esc(t.name)} ${t.score}`).join(', ')}">${rings}${axes}<polygon points="${shape}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}${hits}</svg>${pick}</div>`;
 }
+const pickArea = id => { topicOpen = topicOpen === id ? null : id; render(); };
+document.addEventListener('click', e => { const g = e.target.closest?.('[data-twheel]'); if (g) pickArea(g.dataset.twheel); });
+document.addEventListener('keydown', e => { const g = e.target.closest?.('[data-twheel]'); if (g && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pickArea(g.dataset.twheel); } });
 function vidaView(){
-  const topics = [...data.topics].sort((a, b) => b.score - a.score || a.o - b.o);
   const order = [1, 0, 2]; // em andamento, depois quero, depois concluídos
   const media = data.media.filter(m => mediaFilter === 'all' || m.kind === mediaFilter)
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updated - a.updated);
   const chip = (v, label) => `<button class="tab ${mediaFilter === v ? 'on' : ''}" data-mfilter="${v}">${label}</button>`;
-  return `<div class="topics"><h2 class="v-h">Roda da vida</h2>${lifeWheel([...data.topics].sort((a, b) => a.o - b.o))}<h2 class="v-h" style="margin-top:14px">Tópicos</h2>${topics.map(t => `<div class="topic"><button class="t-row" data-topic="${t.id}" aria-expanded="${topicOpen === t.id}">${esc(t.name)} (${t.score})</button>
-    ${topicOpen === t.id ? `<div class="t-pick" role="group" aria-label="Nota de ${esc(t.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${t.id}:${n}" class="${n === t.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
+  return `<div class="topics"><h2 class="v-h">Roda da vida</h2>${lifeWheel([...data.topics].sort((a, b) => a.o - b.o))}</div>
   <div class="media"><h2 class="v-h">Livros, Séries e Filmes</h2>
     <form class="card bar" data-form="media"><input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
       <button class="pill" name="kind" value="book">Livro</button><button class="pill" name="kind" value="series">Série</button><button class="pill" name="kind" value="movie">Filme</button></form>
@@ -1009,7 +1021,8 @@ const countList = () => data.agenda.filter(e => e.count && e.date >= iso()).sort
 const countText = n => n === 0 ? 'É hoje' : n === 1 ? 'Falta 1 dia' : `Faltam ${n} dias`;
 const countCard = e => { const n = daysUntil(e.date), d = new Date(e.date + 'T12:00:00');
   return `<div class="cd-card" style="--c:${e.color}" role="note" aria-label="${esc(e.title)}: ${countText(n)}"><span class="cd-n"><b>${n === 0 ? 'Hoje' : n}</b>${n === 0 ? '' : `<small>${n === 1 ? 'dia' : 'dias'}</small>`}</span><span class="cd-t"><b>${esc(e.title)}</b><small>${d.toLocaleDateString('pt-BR', {weekday:'short', day:'numeric', month:'short'}).replace('.', '')}</small></span></div>`; };
-const longDay = s => atNoon(s).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+const longDays = new Map(), longFmt = new Intl.DateTimeFormat('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+const longDay = s => { let t = longDays.get(s); if (t === undefined) longDays.set(s, t = longFmt.format(atNoon(s))); return t; };
 
 function calendarView(){
   calMonth ||= monthStart();
@@ -2215,7 +2228,7 @@ document.addEventListener('click', async e => {
   else if (d.tscore){
     const [id, v] = d.tscore.split(':'), t = data.topics.find(t => t.id === id);
     if (t){ t.score = +v; t.updated = Date.now(); save(); }
-    topicOpen = null; render();
+    render();
   }
   else if (d.destroy){
     const x = data.notes.find(x => x.id === d.destroy); if (!x) return;
@@ -2354,6 +2367,9 @@ document.addEventListener('submit', e => {
   fitLock = false;
 });
 
+const shortDay = s => atNoon(s).toLocaleDateString('pt-BR', {day:'numeric', month:'short'}).replace('.', '');
+const hayCache = new Map();
+function hay(key, version, get){ const c = hayCache.get(key); if (c && c.v === version) return c.t; const t = plain(get()); hayCache.set(key, {v:version, t}); return t; }
 function search(){
   const q = plain($('q').value.trim());
   const has = t => plain(t || '').includes(q);
@@ -2361,13 +2377,20 @@ function search(){
   const text = n => n.blocks.map(b => b.text || '').filter(Boolean).join('\n');
   let items = Object.entries(PAGES).filter(([k]) => k !== 'quadros' || QUADROS_ON).filter(([, v]) => has(v[0]))
     .map(([k, v]) => row(v[0], 'Ir para', v[1], `data-go="${k}"`));
-  for (const n of data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n))){
-    const body = q ? diaryHit(text(n), q) : null;
-    if (!q || has(n.title) || body) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`, body || ''));
+  const MAX = 60;
+  for (const n of data.notes){
+    if (items.length >= MAX) break;
+    if (n.fin || n.year || n.trashed) continue;
+    if (!q){ if (!isBlank(n)) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`)); continue; }
+    if (!hay(n.id, n.updated, () => `${n.title}\n${text(n)}`).includes(q)) continue; // texto já simplificado, guardado entre uma busca e outra
+    items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`, has(n.title) ? '' : diaryHit(text(n), q) || ''));
   }
   for (const e of data.agenda) if (!q || has(e.title)) items.push(row(e.title, `Evento · ${shortDay(e.date)}`, 'calendar', `data-found="${e.id}"`));
   if (q){
-    for (const e of [...data.diary].sort((a, b) => b.id.localeCompare(a.id))){ const hit = diaryHit(e.text, q); if (hit) items.push(row(longDay(e.id), 'Diário', 'book', `data-dfound="${e.id}"`, hit)); }
+    for (const e of [...data.diary].sort((a, b) => b.id.localeCompare(a.id))){
+      if (items.length >= MAX) break;
+      if (!hay('d' + e.id, e.updated, () => e.text).includes(q)) continue;
+      const hit = diaryHit(e.text, q); if (hit) items.push(row(longDay(e.id), 'Diário', 'book', `data-dfound="${e.id}"`, hit)); }
     for (const g of goalList()) if (has(g.name)) items.push(row(g.name, 'Meta', 'target', 'data-go="metas"'));
     for (const m of data.media) if (has(m.title)) items.push(row(m.title, MEDIA_NAME[m.kind] || 'Biblioteca', 'heart', 'data-go="vida"'));
   }
@@ -2408,7 +2431,8 @@ $('avatar').onclick = () => go('perfil');
   document.addEventListener('click', hide); addEventListener('scroll', hide, {capture:true, passive:true});
 })();
 $('avatar').setAttribute('aria-label', 'Abrir perfil');
-$('q').oninput = search;
+let searchTimer = 0;
+$('q').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 80); };
 $('q').onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); $('results').querySelector('button')?.click(); } };
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openSearch(); }
