@@ -306,9 +306,8 @@
   .cal-day.out>*{opacity:.35}
   .cal-day.sel{box-shadow:inset 0 0 0 1px var(--muted);border-radius:10px}
   .cal-num{align-self:center;width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px}
-  .sun{color:#e5484d!important}.sat{color:#3b82f6!important}
-  :root[data-theme=light] .sun,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
-  :root[data-theme=light] .sat{color:#2563eb!important}
+  .sun,.sat{color:#e5484d!important}
+  :root[data-theme=light] .sun,:root[data-theme=light] .sat,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
   .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0;max-height:24px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;border-bottom:2px solid var(--c);margin:0 0 2px}
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
@@ -438,7 +437,6 @@
   /* telas baixas: aperta o Início para caber mais */
   @media (max-height:740px){
     .app[data-page=inicio] header{padding-top:8px;padding-bottom:8px;row-gap:6px}
-    .app[data-page=inicio] .date{display:none}
     .app[data-page=inicio] #view{gap:8px;padding-top:8px;padding-bottom:8px}
     .app[data-page=inicio] .bar{padding-top:6px;padding-bottom:6px}
     .app[data-page=inicio] .head{margin:0!important}
@@ -545,6 +543,16 @@
 
   /* calendários (mini e grande): fonte tradicional do sistema, mais nítida em tamanho pequeno que a fonte geométrica do resto do app */
   .mini,.mini button,.cal,.cal button,.cal-head h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:auto}
+
+  /* barra de rolagem fina e discreta */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 50%,transparent);border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+  @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
+
+  /* fonte do app inteiro (Perfil → Fonte): padrão ou a do aparelho (no Samsung é a fonte do próprio celular) */
+  :root[data-font=aparelho] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 </style>
 </head>
 <body>
@@ -1214,11 +1222,13 @@ function profileView(){
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
     <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
-    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button></div>
+    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button></div>
     ${action}</div>`;
 }
+const FONTS = {padrao:['Padrão'], aparelho:['Do aparelho']};
 async function accountClick(what){
   if (what === 'in') return account.signIn();
+  if (what === 'font'){ const k = Object.keys(FONTS), i = k.indexOf(data.font in FONTS ? data.font : 'padrao'); data.font = k[(i + 1) % k.length]; save(); return render(); }
   if (what === 'theme'){ data.theme = data.theme === 'dark' ? 'light' : 'dark'; save(); return render(); }
   if (what === 'install') return $('install').click();
   if (what === 'out' && await ask('Sair da conta? As notas continuam neste aparelho.', 'Sair')) account.signOut();
@@ -1317,14 +1327,14 @@ function views(){
   if (page === 'diario') return diaryView();
   if (page === 'financas') return finView();
   if (page === 'vida') return vidaView();
-  const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed).sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
+  const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed && n.pinned).sort((a,b) => b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
       <button class="pill">Adicionar</button></form>
-    <div class="head" style="margin:6px 0 0"><h2>Notas recentes</h2><span class="count">${recent.length}</span>
+    <div class="head" style="margin:6px 0 0"><h2>Notas fixadas</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button></div>
-    ${recent.length ? `<div class="grid notes4">${[...recent.filter(n => n.pinned), ...recent.filter(n => !n.pinned).slice(0, Math.max(0, 4 - recent.filter(n => n.pinned).length))].map(noteCard).join('')}</div>` : empty('Nenhuma nota ainda.')}
+    ${recent.length ? `<div class="grid notes4">${recent.map(noteCard).join('')}</div>` : empty('Nenhuma nota fixada. Toque na estrela de uma nota para fixar.')}
     <div class="duo">${goalsView()}${miniCalendar()}${dotsView()}${todayEvents()}</div>
     <div class="card d-home"><div class="d-home-head"><b>Diário</b><button class="link" data-go="diario">Ver todos</button></div>
       <textarea class="d-text" id="dhome" rows="3" aria-label="Diário de hoje" placeholder="Como foi o seu dia?">${esc(diaryEntry(iso())?.text || '')}</textarea></div>`;
@@ -2184,6 +2194,7 @@ document.addEventListener('click', async e => {
 function render(){
   const light = data.theme !== 'dark';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  document.documentElement.dataset.font = data.font in FONTS ? data.font : 'padrao';
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
