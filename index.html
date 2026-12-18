@@ -164,10 +164,13 @@
   #blocks{counter-reset:n}
   .b{display:flex;align-items:flex-start;gap:10px;position:relative;padding:3px 0}
   .b:not(.ol){counter-reset:n}
-  .tx{flex:1;min-width:0;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em}
+  :root{--tx:17px;--h1:26px;--h2:21px}
+  :root[data-tsize=p]{--tx:14px;--h1:23px;--h2:18px}
+  :root[data-tsize=m]{--tx:16px;--h1:24px;--h2:20px}
+  .tx{font-size:var(--tx);line-height:1.5;flex:1;min-width:0;outline:0;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em}
   .tx:empty:focus::before,.b:only-child .tx:empty::before{content:"Escreva, ou digite / para blocos";color:var(--faint)}
-  .h1 .tx{font-size:23px;font-weight:700;margin-top:10px}
-  .h2 .tx{font-size:18px;font-weight:700;margin-top:6px}
+  .h1 .tx{font-size:var(--h1);font-weight:700;margin-top:10px}
+  .h2 .tx{font-size:var(--h2);font-weight:700;margin-top:6px}
   .ul::before{content:"•";width:18px;text-align:center}
   .ol::before{counter-increment:n;content:counter(n) ".";width:18px;text-align:right}
   .quote{border-left:3px solid var(--accent);padding-left:12px}
@@ -1265,12 +1268,13 @@ function profileView(){
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
     <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
-    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button></div>
+    <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button><button data-acc="tsize">Tamanho do texto <span>${TSIZES[data.tsize] || TSIZES.g}</span></button></div>
     <div class="card p-list"><button data-acc="backup">Fazer backup <span>Baixar arquivo</span></button><button data-acc="restore">Restaurar backup <span>Abrir arquivo</span></button></div>
     <input type="file" id="restoreFile" accept="application/json,.json" hidden>
     ${action}</div>`;
 }
 const FONTS = {padrao:['Padrão'], aparelho:['Do aparelho']};
+const TSIZES = {p:'Pequeno (14)', m:'Médio (16)', g:'Grande (17)'}; // texto das notas
 // backup: um arquivo com tudo (notas, diário, metas, agenda, finanças...); restaurar troca o que há neste aparelho pelo conteúdo do arquivo
 const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media'];
 function downloadBackup(){
@@ -1299,6 +1303,7 @@ document.addEventListener('change', e => { if (e.target.id === 'restoreFile' && 
 async function accountClick(what){
   if (what === 'in') return account.signIn();
   if (what === 'font'){ const k = Object.keys(FONTS), i = k.indexOf(data.font in FONTS ? data.font : 'padrao'); data.font = k[(i + 1) % k.length]; save(); return render(); }
+  if (what === 'tsize'){ const k = Object.keys(TSIZES), i = k.indexOf(data.tsize in TSIZES ? data.tsize : 'g'); data.tsize = k[(i + 1) % k.length]; save(); return render(); }
   if (what === 'theme'){ data.theme = data.theme === 'dark' ? 'light' : 'dark'; save(); return render(); }
   if (what === 'backup') return downloadBackup();
   if (what === 'restore') return $('restoreFile').click();
@@ -2277,6 +2282,7 @@ function render(){
   const light = data.theme !== 'dark';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.font = data.font in FONTS ? data.font : 'padrao';
+  document.documentElement.dataset.tsize = data.tsize in TSIZES ? data.tsize : 'g';
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const rem = reminders(), remBy = Object.fromEntries(rem.map(r => [r.page, r.text]));
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}${remBy[k] ? ' — ' + remBy[k] : ''}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span>${remBy[k] ? '<i class="rem-dot"></i>' : ''}</button>`;
