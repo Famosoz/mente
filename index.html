@@ -276,6 +276,8 @@
   .tbl-danger .link{font-size:12px;margin:0;color:#c9282d}
   .b.img{display:block;padding:8px 0}
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
+  .rmline{flex:none;width:28px;height:28px;border-radius:50%;color:var(--faint);font-size:18px;line-height:1;opacity:.45;align-self:center}
+  .b:focus-within .rmline,.rmline:hover{opacity:1;color:var(--text)}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
 
   .duo{display:grid;grid-template-columns:repeat(2,minmax(0,340px));column-gap:10px;align-items:stretch}
@@ -1851,7 +1853,8 @@ const blockHtml = (b, i) => b.type === 'table'
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
-  <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
+  <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div>
+  ${b.type === 'p' && !b.text && !note().trashed && note().blocks.length > 1 ? `<button class="rmline" data-rmline="${i}" tabindex="-1" title="Remover esta linha vazia" aria-label="Remover esta linha vazia">×</button>` : ''}</div>`;
 
 // fórmulas nas tabelas: =SOMA(B2:B4) ou =SUM(B2;B4). Valores como "500 ~ 6.000" viram faixa e somam mínimo e máximo
 const colNum = s => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
@@ -2169,7 +2172,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Backspace' && a === 0 && z === 0){
     e.preventDefault();
     if (b.type !== 'p'){ setType(i, 'p'); return focusBlock(i, 0); }
-    if (i === 0) return;
+    if (i === 0 || !b.text) return; // linha vazia não some com o Backspace: sai pelo × dela
+
     const prev = blocks[i - 1];
     if (prev.type === 'img' || prev.type === 'table') return; // foto e tabela só saem pelos botões deles
     if (prev.type === 'hr'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); }
@@ -2255,6 +2259,7 @@ document.addEventListener('click', async e => {
   else if ('flag' in d){ if (priHeld){ priHeld = false; return; } cyclePriority(d.flag === '' ? current : +d.flag); }
   else if ('sort' in d) sortByPriority();
   else if ('photo' in d) $('photoInput').click();
+  else if ('rmline' in d){ const k = +d.rmline; n.blocks.splice(k, 1); if (!n.blocks.length) n.blocks.push(block()); redraw(Math.max(0, k - 1)); }
   else if (d.rmimg){
     if (!await ask('Remover esta foto? Não dá para desfazer.', 'Remover')) return;
     const [gone] = n.blocks.splice(+d.rmimg, 1); photoDel(gone.img).catch(() => {}); remotePhotos?.del(gone.img).catch(() => {}); if (!n.blocks.length) n.blocks.push(block()); $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); }
