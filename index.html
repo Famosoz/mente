@@ -309,7 +309,7 @@
   .sun,.sat{color:#e5484d!important}
   :root[data-theme=light] .sun,:root[data-theme=light] .sat,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
-  .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0;max-height:24px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;border-bottom:2px solid var(--c);margin:0 0 2px}
+  .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0;max-height:24px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0 0 2px}
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
   .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
   .cal-fab svg{width:26px;height:26px}
@@ -990,11 +990,13 @@ function calendarView(){
   let cells = '';
   for (let i = 0; i < weeks * 7; i++){
     const date = new Date(y, m, i - lead + 1, 12), day = iso(date), evs = eventsOn(day);
+    const room = weeks > 5 ? 2 : 3;
     const hol = holiday(day);
     cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${hol ? 'feriado, ' : ''}${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
       <span class="cal-num ${hol ? 'sun' : tone(date.getDay())}">${date.getDate()}</span>
       ${hol ? `<span class="cal-hol">${hol}</span>` : ''}
-      </button>`; // os eventos não aparecem marcados nos dias; tocar no dia mostra a lista dele
+      ${evs.slice(0, room).map(e => `<span class="cal-ev">${esc(e.title)}</span>`).join('')}
+      ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
   }
   return `<div class="cal-head"><h2>${title}</h2><button class="tab" data-cal="today">Hoje</button>
       <button class="cal-arrow" data-cal="prev" aria-label="Mês anterior">‹</button><button class="cal-arrow" data-cal="next" aria-label="Próximo mês">›</button></div>
@@ -2223,7 +2225,7 @@ function render(){
   if (onBoard) mountBoard();
 }
 
-function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); setKeyboard('resizes-content'); render(); }
+function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); scheduleKeyboardRestore(); render(); }
 // menu flutuante dos ícones (abre pelo botão redondo do canto direito)
 let menuOpen = false;
 function setMenu(on){
@@ -2423,9 +2425,15 @@ function setKeyboard(mode){
   const m = document.querySelector('meta[name=viewport]');
   if (!m.content.includes('interactive-widget=' + mode)) m.content = m.content.replace(/interactive-widget=[\w-]+/, 'interactive-widget=' + mode);
 }
-const inQuick = el => !!el?.closest?.('[data-form=quick]');
-document.addEventListener('focusin', e => { if (inQuick(e.target)) setKeyboard('overlays-content'); });
-document.addEventListener('focusout', e => { if (inQuick(e.target)) setKeyboard('resizes-content'); });
+function inQuick(el){ return !!el?.closest?.('[data-form=quick]'); }
+// a volta ao modo normal espera o teclado terminar de fechar; se voltasse na hora, a tela mudaria de tamanho no meio da animação e daria um pulo
+var kbTimer = 0;
+function scheduleKeyboardRestore(){
+  clearTimeout(kbTimer);
+  kbTimer = setTimeout(() => { if (!inQuick(document.activeElement)) setKeyboard('resizes-content'); }, 700);
+}
+document.addEventListener('focusin', e => { if (inQuick(e.target)){ clearTimeout(kbTimer); setKeyboard('overlays-content'); } });
+document.addEventListener('focusout', e => { if (inQuick(e.target)) scheduleKeyboardRestore(); });
 // guarda a maior altura da tela (sem teclado); a barra lateral usa ela e não sobe quando o teclado abre
 {
   let w = innerWidth, tall = innerHeight;
