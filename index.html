@@ -566,8 +566,9 @@
 
   /* calendários (mini e grande): fonte tradicional do sistema, mais nítida em tamanho pequeno que a fonte geométrica do resto do app */
   .mini,.mini button,.cal,.cal button,.cal-head h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:auto}
-  /* essa fonte deixa os números um pouco baixos e à direita dentro do círculo: sobe e recua um tantinho para ficarem no centro */
-  .mini-grid :is(span,button),.cal-num{padding:0 .06em .12em 0}
+  /* no Windows a fonte Segoe UI deixa os números um tantinho fora do centro do círculo: ajuste medido; nos outros aparelhos não há ajuste */
+  :root.win .mini-grid :is(span,button){padding:0 .02em .05em 0}
+  :root.win .cal-num{padding:.065em .115em 0 0}
 
   /* barra de rolagem fina e discreta */
   ::-webkit-scrollbar{width:6px;height:6px}
@@ -2277,6 +2278,7 @@ document.addEventListener('click', async e => {
 });
 
 // saudação pelo horário; atualiza sozinha com o app aberto (a cada minuto e ao voltar para ele)
+if (/Windows/.test(navigator.userAgent)) document.documentElement.classList.add('win'); // só no Windows a fonte Segoe UI deixa os números um tantinho fora do centro
 function greeting(now = new Date()){
   const h = now.getHours();
   const greet = h < 5 ? 'Boa madrugada' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
