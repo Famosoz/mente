@@ -337,6 +337,71 @@
   .cal-more{font-size:10px;color:var(--muted);text-align:center}
   .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
   .cal-fab svg{width:26px;height:26px}
+  /* Rotina: grade da semana (dias nas colunas, horas nas linhas) */
+  .rt-top{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .rt-title{flex:1;font-size:15px;font-weight:600}
+  .rt-chips{display:flex;gap:3px;flex:1;min-width:0}
+  .rt-chips button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 6px;border-radius:12px;font-size:12px;font-weight:600;color:var(--muted);border:1px solid transparent}
+  .rt-chips button.today:not(.on){color:var(--text);border-color:var(--line)}
+  .rt-chips button.on{background:var(--accent);color:var(--on-accent)}
+  .rt-dots{display:flex;gap:2px;height:5px}
+  .rt-dots i{width:5px;height:5px;border-radius:50%;background:var(--c)}
+  .rt-mode{display:flex;flex:none;border:1px solid var(--line);border-radius:99px;padding:2px}
+  .rt-mode button{padding:5px 11px;border-radius:99px;font-size:12px;font-weight:600;color:var(--muted)}
+  .rt-mode button.on{background:var(--accent);color:var(--on-accent)}
+  .rt-nowcard{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 10px}
+  .rt-nowcard>div{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .rt-nowcard .nx{margin-left:auto;text-align:right}
+  .rt-nowcard small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .rt-nowcard b{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rt-nowcard span{font-size:12px;color:var(--muted)}
+  .tl-wrap{--rh:clamp(26px,calc((100dvh - 190px)/16),52px);display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
+  .tl-hours div{height:var(--rh);font-size:11px;color:var(--muted);text-align:right;padding-top:2px}
+  .tl{position:relative;height:calc(var(--n) * var(--rh));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .tl-h{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:var(--rh);border-top:1px solid var(--line)}
+  .tl-h:first-child{border-top:0}
+  .tl-h:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+  .tl-b{position:absolute;left:6px;right:6px;top:calc(var(--s) * var(--rh) + 2px);height:calc(var(--l) * var(--rh) - 4px);z-index:1;display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+  .tl-b{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+  .tl-b.drag{z-index:3;cursor:grabbing;box-shadow:0 6px 18px #0003;background:color-mix(in srgb,var(--c) 22%,var(--card))}
+  .tl-b.bad{outline:2px solid #e5484d}
+  .tl-b::before{content:"";flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--c)}
+  .tl-b b{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tl-b small{flex:none;font-size:11px;color:var(--muted);margin-top:2px}
+  .tl-b.one{align-items:center;padding:0 10px}
+  .tl-b.one::before{margin-top:0}
+  .tl-b.one small{margin-top:0}
+  .tl-b.cur{background:color-mix(in srgb,var(--c) 18%,var(--card))}
+  /* visão Semana: as mesmas marcações do Dia, uma coluna por dia */
+  .tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 222px)/16),52px);align-items:end;grid-template-columns:28px minmax(0,1fr);gap:4px}
+  .wk-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wk-head div{padding:4px 0 8px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
+  .wk-head .today{color:var(--text)}
+  .wk-head .d-long{display:none}
+  .tl.wk-cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wk-col{position:relative;border-left:1px solid var(--line);min-width:0}
+  .wk-col:first-child{border-left:0}
+  .wk-col.today{background:color-mix(in srgb,var(--text) 3%,transparent)}
+  .wk-col .tl-b{left:2px;right:2px;padding:4px 1px;gap:4px;border-radius:6px;justify-content:center;text-align:center}
+  .wk-col .tl-b::before{display:none;margin-top:4px}
+  .wk-col .tl-b b{font-size:8.3px;letter-spacing:-.35px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word}
+  .wk-col .tl-b.one{padding:0 1px}
+  .wk-col .tl-b small{display:none}
+  .wk-col .tl-b.one b{-webkit-line-clamp:1}
+  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:2;border-top:1px solid color-mix(in srgb,#e5484d 70%,transparent);pointer-events:none}
+  .tl-now::before{content:"";position:absolute;left:0;top:-3px;width:5px;height:5px;border-radius:50%;background:#e5484d}
+    .rt-top,.rt-nowcard,.tl-wrap{width:100%;box-sizing:border-box}
+    .tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 284px)/16),52px)} /* com o cartão Agora/Depois em cima sobra menos altura */
+  @media (min-width:701px){.tl-wrap{--rh:clamp(26px,calc((100dvh - 236px)/16),52px)}.tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 334px)/16),52px)}.rt-top,.rt-nowcard,.tl-wrap{max-width:780px;margin-left:auto;margin-right:auto}.rt-top,.tl-wrap.wk{max-width:1000px}.tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 268px)/16),52px)}.wk-head .d-long{display:inline}.wk-head .d-short{display:none}.wk-col .tl-b::before{display:block}.tl-wrap.wk{grid-template-columns:34px minmax(0,1fr);gap:6px}.wk-col .tl-b{left:4px;right:4px;padding:6px 8px;justify-content:flex-start;text-align:left}.wk-col .tl-b b{font-size:13px;letter-spacing:0;-webkit-line-clamp:2}.wk-col .tl-b.one{padding:0 8px}.wk-head div{font-size:12px}}
+  @media (min-width:420px) and (max-width:700px){.wk-col .tl-b b{font-size:9.5px}}
+  .rt-hint{font-size:12px;color:var(--faint);margin:10px 2px 0;text-align:center}
+  #routineDlg h3{padding:8px 12px;font-size:16px}
+  #routineDlg input[name=text]{width:100%;padding:8px 12px;border-bottom:1px solid var(--line)}
+  #routineDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+  #routineDlg select{border:0;background:var(--card);color:var(--text);font:inherit;text-align:right}
+  .rt-days{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:10px 4px 6px}
+  .rt-days button{min-width:46px;height:34px;padding:0 8px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
+  .rt-days button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
   #dayDlg h3,#eventDlg h3{padding:8px 12px;font-size:16px}
   #dayTitle::first-letter{text-transform:uppercase}
   .ev-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
@@ -630,6 +695,17 @@
     <div class="dlg-actions"><button type="button" class="link" data-cal="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-cal="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
 </dialog>
+<dialog id="routineDlg" tabindex="-1">
+  <form id="routineForm">
+    <h3 id="routineHead"></h3>
+    <input name="text" placeholder="Atividade (ex.: Faculdade)" aria-label="Atividade" autocomplete="off" maxlength="24">
+    <div class="rt-days" id="rtDays"></div>
+    <label>Das<select name="from"></select></label>
+    <label>Às<select name="to"></select></label>
+    <div class="swatches" id="rtSwatches"></div>
+    <div class="dlg-actions"><button type="button" class="link" data-rt="clear" style="margin-right:auto">Limpar</button><button type="button" class="link" data-rt="cancel">Cancelar</button><button class="pill">Salvar</button></div>
+  </form>
+</dialog>
 <dialog id="palette">
   <input id="q" placeholder="Buscar ou ir para..." autocomplete="off">
   <div id="results"></div>
@@ -657,13 +733,14 @@ const ICONS = {
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const TOPIC_DEFAULTS = [['Profissional',10],['Social',10],['Relacionamento',10],['Familiar',9],['Emocional',9],['Educacional',8],['Saúde',8],['Espiritual',8]];
 const QUADROS_ON = false; // Quadros (fluxograma) desativado: os dados continuam guardados; troque por true para voltar
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], rotina:['Rotina','clock'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -702,7 +779,7 @@ async function loadData(){
   Object.assign(data, stored || {});
   data.name ||= 'Gabriel';
   const seedTopics = !Array.isArray(data.topics);
-  for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media']) data[k] ||= [];
+  for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine']) data[k] ||= [];
   // áreas da vida (ids fixos: os aparelhos não duplicam); updated 0 deixa qualquer nota dada por você valer mais
   if (seedTopics) TOPIC_DEFAULTS.forEach(([name, score], o) => data.topics.push({id:'tp' + o, name, score, o, updated:0}));
   // versão antiga guardava o código só neste aparelho: passa para a lista que sincroniza
@@ -1276,7 +1353,7 @@ function profileView(){
 const FONTS = {padrao:['Padrão'], aparelho:['Do aparelho']};
 const TSIZES = {p:'Pequeno (14)', m:'Médio (16)', g:'Grande (17)'}; // texto das notas
 // backup: um arquivo com tudo (notas, diário, metas, agenda, finanças...); restaurar troca o que há neste aparelho pelo conteúdo do arquivo
-const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media'];
+const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine'];
 function downloadBackup(){
   const out = {app:'MENTE', version:1, saved:new Date().toISOString(), name:data.name, theme:data.theme, font:data.font};
   for (const k of BACKUP_LISTS) out[k] = data[k];
@@ -1404,6 +1481,145 @@ async function diaryClick(what){
   render();
 }
 
+// ---------- aba Rotina: grade da semana ----------
+const RT_DAYS = [['Segunda','Seg'],['Terça','Ter'],['Quarta','Qua'],['Quinta','Qui'],['Sexta','Sex'],['Sábado','Sáb'],['Domingo','Dom']];
+const RT_FIRST = 7, RT_LAST = 22;
+const RT_COLORS = [['Marrom','#b07a4f'],['Vinho','#c0506a'],['Verde','#4f9a6e'],['Dourado','#c9a227'],['Roxo','#8a6bbf'],['Azul','#4a86d8'],['Cinza','#8a8f98']];
+const rtHours = Array.from({length:RT_LAST - RT_FIRST + 1}, (_, i) => RT_FIRST + i);
+const rtNow = () => { const n = new Date(); return {day:(n.getDay() + 6) % 7, hour:n.getHours()}; };
+let rt = {days:new Set(), color:RT_COLORS[0][1]}, rtStamp = '';
+let rtMode = 'dia', rtSel = null, rtSelOn = 0; // dia escolhido à mão só vale no próprio dia; no seguinte a aba volta para "hoje"
+const hourLabel = h => h + 'h';
+// junta horas seguidas com a mesma atividade e cor num bloco só
+function rtBlocks(day){
+  const cells = data.routine.filter(c => c.day === day).sort((a, b) => a.hour - b.hour), out = [];
+  for (const c of cells){
+    const last = out[out.length - 1];
+    if (last && last.text === c.text && last.color === c.color && last.end + 1 === c.hour) last.end = c.hour;
+    else out.push({text:c.text, color:c.color, start:c.hour, end:c.hour});
+  }
+  return out;
+}
+// conteúdo de uma coluna do tempo: espaços livres (tocáveis), blocos e a linha de agora
+function rtColInner(day, now){
+  const blocks = rtBlocks(day), isToday = day === now.day;
+  const slots = rtHours.map((h, i) => `<button class="tl-h" style="--s:${i}" data-rcell="${day}_${h}" aria-label="${RT_DAYS[day][0]}, ${h}h: livre"></button>`).join('');
+  const blks = blocks.map(b => {
+    const len = b.end - b.start + 1;
+    return `<button class="tl-b${len === 1 ? ' one' : ''}${isToday && now.hour >= b.start && now.hour <= b.end ? ' cur' : ''}" style="--c:${b.color};--s:${b.start - RT_FIRST};--l:${len}" data-rcell="${day}_${b.start}_${b.end}" aria-label="${esc(b.text)}, ${RT_DAYS[day][0]}, das ${b.start}h às ${b.end + 1}h">
+      <b>${esc(b.text)}</b><small>${b.start}h – ${b.end + 1}h</small></button>`;
+  }).join('');
+  const nowLine = isToday && now.hour >= RT_FIRST && now.hour <= RT_LAST ? `<i class="tl-now" style="--p:${now.hour - RT_FIRST + new Date().getMinutes() / 60}"></i>` : '';
+  return slots + blks + nowLine;
+}
+const rtHoursCol = () => `<div class="tl-hours">${rtHours.map(h => `<div>${h}h</div>`).join('')}</div>`;
+function rtWeekHtml(now){
+  const head = RT_DAYS.map(([l, s], i) => `<div class="${i === now.day ? 'today' : ''}"><span class="d-long">${l}</span><span class="d-short">${s}</span></div>`).join('');
+  const cols = RT_DAYS.map((_, d) => `<div class="wk-col${d === now.day ? ' today' : ''}">${rtColInner(d, now)}</div>`).join('');
+  return `<div class="tl-wrap wk" style="--n:${rtHours.length}"><div></div><div class="wk-head">${head}</div>${rtHoursCol()}<div class="tl wk-cols">${cols}</div></div>`;
+}
+function rtDayHtml(day, now, hasCard){
+  return `<div class="tl-wrap${hasCard ? ' wc' : ''}" style="--n:${rtHours.length}">${rtHoursCol()}<div class="tl">${rtColInner(day, now)}</div></div>`;
+}
+function rotinaView(){
+  const now = rtNow(); rtStamp = now.day + '_' + now.hour;
+  const day = rtSel !== null && rtSelOn === dayNum() ? rtSel : now.day;
+  // cartão "Agora / Depois" (só olhando o dia de hoje)
+  let card = '';
+  if (day === now.day && data.routine.length){
+    const bl = rtBlocks(now.day), cur = bl.find(b => now.hour >= b.start && now.hour <= b.end), next = bl.find(b => b.start > now.hour);
+    const left = cur ? cur.end + 1 - now.hour : 0;
+    card = `<div class="rt-nowcard"><div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h · falta${left > 1 ? 'm' : ''} ${left}h</span>` : ''}</div>
+      ${next ? `<div class="nx"><small>Depois</small><b>${esc(next.text)}</b><span>às ${next.start}h</span></div>` : ''}</div>`;
+  }
+  const chips = RT_DAYS.map(([l, s], i) => {
+    const cols = [...new Set(rtBlocks(i).map(b => b.color))].slice(0, 4);
+    return `<button class="${i === day ? 'on' : ''}${i === now.day ? ' today' : ''}" data-rsel="${i}" aria-pressed="${i === day}" aria-label="${l}">${s}<span class="rt-dots">${cols.map(c => `<i style="--c:${c}"></i>`).join('')}</span></button>`;
+  }).join('');
+  const mode = `<div class="rt-mode" role="group" aria-label="Visão"><button class="${rtMode === 'dia' ? 'on' : ''}" data-rmode="dia">Dia</button><button class="${rtMode === 'semana' ? 'on' : ''}" data-rmode="semana">Semana</button></div>`;
+  return `<div class="rt-top">${rtMode === 'dia' ? `<div class="rt-chips">${chips}</div>` : '<span class="rt-title">Semana</span>'}${mode}</div>
+    ${rtMode === 'dia' ? card + rtDayHtml(day, now, !!card) : rtWeekHtml(now)}
+    ${data.routine.length ? '' : '<p class="rt-hint">Toque num horário para preencher. Dá para escolher vários dias e horas de uma vez.</p>'}`;
+}
+function rtDrawForm(){
+  $('rtDays').innerHTML = RT_DAYS.map(([l, s], i) => `<button type="button" class="${rt.days.has(i) ? 'on' : ''}" data-rt-day="${i}" aria-pressed="${rt.days.has(i)}" title="${l}">${s}</button>`).join('');
+  $('rtSwatches').innerHTML = RT_COLORS.map(([n, c]) => `<button type="button" class="${rt.color === c ? 'on' : ''}" style="--c:${c}" data-rt-color="${c}" aria-label="${n}" title="${n}"></button>`).join('');
+}
+function openRoutine(day, hour, end = hour){
+  const f = $('routineForm'), c = data.routine.find(x => x.day === day && x.hour === hour);
+  if (end === hour && c){ end = hour; while (data.routine.some(x => x.day === day && x.hour === end + 1 && x.text === c.text && x.color === c.color)) end++; }
+  const opts = rtHours.map(h => `<option value="${h}">${h}h</option>`).join('');
+  f.from.innerHTML = opts; f.to.innerHTML = opts; f.from.value = hour; f.to.value = end;
+  f.text.value = c ? c.text : '';
+  rt = {days:new Set([day]), color: c ? c.color : RT_COLORS[0][1]};
+  $('routineHead').textContent = RT_DAYS[day][0] + ', ' + hour + 'h';
+  rtDrawForm(); $('routineDlg').showModal();
+}
+function applyRoutine(clear){
+  const f = $('routineForm'), text = clear ? '' : f.text.value.trim();
+  let a = +f.from.value, b = +f.to.value; if (a > b) [a, b] = [b, a];
+  if (!rt.days.size) return;
+  const now = Date.now();
+  for (const day of rt.days) for (let h = a; h <= b; h++){
+    const id = 'r' + day + '_' + h, i = data.routine.findIndex(c => c.id === id);
+    if (!text){ if (i >= 0) data.routine.splice(i, 1); }
+    else { const c = {id, day, hour:h, text, color:rt.color, updated:now}; i >= 0 ? data.routine[i] = c : data.routine.push(c); }
+  }
+  save(); $('routineDlg').close(); render();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest?.('[data-rcell], [data-rsel], [data-rmode], [data-rt-day], [data-rt-color], [data-rt]'); if (!t) return;
+  if (t.dataset.rcell && Date.now() - rtDragEnd < 400) return;
+  if (t.dataset.rcell){ const [d, h, e] = t.dataset.rcell.split('_').map(Number); return openRoutine(d, h, e ?? h); }
+  if (t.dataset.rsel){ rtSel = +t.dataset.rsel; rtSelOn = dayNum(); return render(); }
+  if (t.dataset.rmode){ rtMode = t.dataset.rmode; return render(); }
+  if ('rtDay' in t.dataset){ const d = +t.dataset.rtDay; rt.days.has(d) ? rt.days.delete(d) : rt.days.add(d); return rtDrawForm(); }
+  if (t.dataset.rtColor){ rt.color = t.dataset.rtColor; return rtDrawForm(); }
+  if (t.dataset.rt === 'cancel') $('routineDlg').close();
+  if (t.dataset.rt === 'clear') applyRoutine(true);
+});
+$('routineForm').addEventListener('submit', e => { e.preventDefault(); applyRoutine(false); });
+// arrastar um bloco da linha do tempo para outro horário (só para cima/baixo, de hora em hora)
+let rtDrag = null, rtDragEnd = 0;
+const rtFree = (day, a, b, s0, e0) => !data.routine.some(c => c.day === day && c.hour >= a && c.hour <= b && !(c.hour >= s0 && c.hour <= e0));
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.tl-b'); if (!el || e.button) return;
+  const [day, start, end] = el.dataset.rcell.split('_').map(Number);
+  rtDrag = {el, day, start, end, y:e.clientY, id:e.pointerId, moved:false, shift:0, ok:true, rh:el.parentElement.querySelector('.tl-h').offsetHeight, time:el.querySelector('small')};
+});
+document.addEventListener('pointermove', e => {
+  const d = rtDrag; if (!d || e.pointerId !== d.id) return;
+  const dy = e.clientY - d.y;
+  if (!d.moved){ if (Math.abs(dy) < 8) return; d.moved = true; d.el.setPointerCapture(e.pointerId); d.el.classList.add('drag'); }
+  const shift = Math.max(RT_FIRST - d.start, Math.min(RT_LAST - d.end, Math.round(dy / d.rh)));
+  if (shift !== d.shift) navigator.vibrate?.(8);
+  d.shift = shift; d.ok = rtFree(d.day, d.start + shift, d.end + shift, d.start, d.end);
+  d.el.style.transform = `translateY(${shift * d.rh}px)`; d.el.classList.toggle('bad', !d.ok);
+  if (d.time) d.time.textContent = `${d.start + shift}h – ${d.end + shift + 1}h`;
+});
+const rtDrop = () => {
+  const d = rtDrag; rtDrag = null; if (!d || !d.moved) return;
+  rtDragEnd = Date.now(); // o toque que termina o arrasto não abre a janela de edição
+  if (d.shift && d.ok){
+    const now = Date.now();
+    data.routine.filter(c => c.day === d.day && c.hour >= d.start && c.hour <= d.end).forEach(c => { c.hour += d.shift; c.id = 'r' + c.day + '_' + c.hour; c.updated = now; });
+    save();
+  }
+  render();
+};
+document.addEventListener('pointerup', rtDrop);
+document.addEventListener('pointercancel', rtDrop);
+// a linha "Agora" e o quadradinho de agora andam sozinhos quando a hora vira
+function rtTick(){
+  if (document.hidden || page !== 'rotina' || rtDrag || document.querySelector('dialog[open]')) return;
+  const n = rtNow();
+  if (rtStamp && rtStamp !== n.day + '_' + n.hour) return render(); // virou a hora (ou o dia): redesenha
+  const line = document.querySelector('.tl-now'); // dentro da hora: só desliza a linha vermelha, sem redesenhar nada
+  if (line) line.style.setProperty('--p', n.hour - RT_FIRST + new Date().getMinutes() / 60);
+}
+setInterval(rtTick, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rtTick(); }); // ao voltar para o app, já aparece certo
+
 function views(){
   if (page === 'notas') return notesView();
   if (page === 'quadros') return boardsView();
@@ -1413,6 +1629,7 @@ function views(){
   if (page === 'diario') return diaryView();
   if (page === 'financas') return finView();
   if (page === 'vida') return vidaView();
+  if (page === 'rotina') return rotinaView();
   const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed && n.pinned).sort((a,b) => b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
@@ -2307,7 +2524,7 @@ function render(){
   remN ? $('showSide').dataset.rem = remN : $('showSide').removeAttribute('data-rem');
   $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date();
   $('hello').innerHTML = page === 'inicio' ? greeting(now) : `<b>${PAGES[page][0]}</b>`;
@@ -2331,7 +2548,7 @@ function render(){
   if (onBoard) mountBoard();
 }
 
-function go(p){ leaveNote(); boardId = null; page = p;  setMenu(false); scheduleKeyboardRestore(); render(); }
+function go(p){ if (p !== 'rotina') rtSel = null; leaveNote(); boardId = null; page = p;  setMenu(false); scheduleKeyboardRestore(); render(); }
 // menu flutuante dos ícones (abre pelo botão redondo do canto direito)
 let menuOpen = false;
 function setMenu(on){
