@@ -39,6 +39,10 @@
   aside{background:var(--side);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:3px;position:sticky;top:0;height:100vh}
   .brand{display:flex;align-items:center;justify-content:space-between;padding:0 6px 22px}
   .brand b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+  /* avisos do menu */
+  #showSide{position:relative}
+  #showSide[data-rem]::after{content:attr(data-rem);position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#e5484d;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+  .rem-dot{position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--card)}
   .icon-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none}
   .nav{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--muted);text-align:left;width:100%;position:relative}
   .nav:hover{color:var(--text);background:var(--card)}
@@ -81,6 +85,10 @@
   dialog::backdrop{background:#000a}
   dialog input{width:100%;padding:10px 12px;border-bottom:1px solid var(--line)}
   #results{max-height:46vh;overflow:auto;padding-top:6px}
+  #results .nav span{display:flex;flex-direction:column;gap:1px;min-width:0}
+  #results .nav b{font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #results .nav small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #results mark{background:color-mix(in srgb,#f5b800 40%,transparent);color:inherit;border-radius:3px}
 
   .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .chips .tab{border:1px solid var(--line)}
@@ -95,6 +103,8 @@
   .note .foot button{padding:4px 6px;border-radius:8px;color:var(--faint);display:flex;align-items:center;font-size:12px}
   .note .foot button:hover{color:var(--text);background:var(--card2)}
   .topics{display:flex;flex-direction:column;padding-top:6px}
+  .wheel{padding:8px;margin:6px 0 4px}
+  .wheel svg{width:100%;height:auto;aspect-ratio:360/260;max-width:420px;margin:0 auto;display:block;stroke:none}
   .t-row{font-size:17px;font-weight:500;padding:13px 2px;text-align:left;color:var(--text);width:100%}
   .t-pick{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
   .t-pick button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
@@ -109,6 +119,12 @@
   .m-item .m-status.s1{background:var(--text);color:var(--bg);border-color:var(--text)}
   .m-item .m-status.s2{color:var(--faint);text-decoration:line-through}
   .m-item .del:hover{color:#e5484d}
+  .m-item{flex-wrap:wrap}
+  .m-rev{flex:1 0 100%;display:flex;align-items:center;gap:10px;padding:2px 0 2px}
+  .m-stars{display:flex;gap:2px;flex:none}
+  .m-stars button{font-size:20px;line-height:1;color:var(--faint);padding:2px}
+  .m-stars button.on{color:#f5b800}
+  .m-rev input{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;padding:6px 2px;outline:0}
   .note .foot button.del:hover,.item>button.del:hover{color:#e5484d}
   .note .foot button.on{color:#f5b800} .note .foot button.on svg{fill:currentColor}
   .sec{font-weight:600;margin:4px 4px 8px}
@@ -831,7 +847,21 @@ function mediaItem(m){
   const st = MEDIA_STATUS[m.kind][m.status];
   return `<div class="item m-item"><span class="info"><b>${esc(m.title)}</b><small>${MEDIA_NAME[m.kind]}</small></span>
     <button class="m-status s${m.status}" data-mstatus="${m.id}" title="Mudar situação" aria-label="Situação: ${st}. Tocar para mudar">${st}</button>
-    <button class="del" data-mdel="${m.id}" title="Excluir" aria-label="Excluir ${esc(m.title)}">${icon('trash')}</button></div>`;
+    <button class="del" data-mdel="${m.id}" title="Excluir" aria-label="Excluir ${esc(m.title)}">${icon('trash')}</button>
+    ${m.status === 2 ? `<div class="m-rev"><div class="m-stars" role="group" aria-label="Nota de ${esc(m.title)}">${[1,2,3,4,5].map(n => `<button data-mrate="${m.id}:${n}" class="${n <= (m.rating || 0) ? 'on' : ''}" aria-label="${n} ${n === 1 ? 'estrela' : 'estrelas'}">★</button>`).join('')}</div>
+      <input data-mcomment="${m.id}" value="${esc(m.comment || '')}" placeholder="O que você achou?" aria-label="Comentário sobre ${esc(m.title)}" autocomplete="off"></div>` : ''}</div>`;
+}
+function lifeWheel(topics){
+  const n = topics.length; if (n < 3) return '';
+  const cx = 150, cy = 130, R = 82, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 10, cy + Math.sin(a) * R * v / 10]; };
+  const poly = v => topics.map((_, i) => pt(i, v).map(x => x.toFixed(1)).join(',')).join(' ');
+  const rings = [2, 4, 6, 8, 10].map(v => `<polygon points="${poly(v)}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('');
+  const axes = topics.map((_, i) => { const [x, y] = pt(i, 10); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`; }).join('');
+  const shape = topics.map((t, i) => pt(i, Math.max(0, Math.min(10, t.score || 0))).map(x => x.toFixed(1)).join(',')).join(' ');
+  const dots = topics.map((t, i) => { const [x, y] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="var(--accent)"/>`; }).join('');
+  const labels = topics.map((t, i) => { const [x, y] = pt(i, 11.9), side = Math.abs(x - cx) < 6 ? 'middle' : x > cx ? 'start' : 'end';
+    return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${side}" font-size="10" fill="var(--muted)">${esc(t.name.length > 13 ? t.name.slice(0, 12) + '…' : t.name)}</text>`; }).join('');
+  return `<div class="card wheel"><svg viewBox="-30 0 360 260" role="img" aria-label="Roda da vida: ${topics.map(t => `${esc(t.name)} ${t.score}`).join(', ')}">${rings}${axes}<polygon points="${shape}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}</svg></div>`;
 }
 function vidaView(){
   const topics = [...data.topics].sort((a, b) => b.score - a.score || a.o - b.o);
@@ -839,7 +869,7 @@ function vidaView(){
   const media = data.media.filter(m => mediaFilter === 'all' || m.kind === mediaFilter)
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || b.updated - a.updated);
   const chip = (v, label) => `<button class="tab ${mediaFilter === v ? 'on' : ''}" data-mfilter="${v}">${label}</button>`;
-  return `<div class="topics"><h2 class="v-h">Tópicos</h2>${topics.map(t => `<div class="topic"><button class="t-row" data-topic="${t.id}" aria-expanded="${topicOpen === t.id}">${esc(t.name)} (${t.score})</button>
+  return `<div class="topics"><h2 class="v-h">Roda da vida</h2>${lifeWheel([...data.topics].sort((a, b) => a.o - b.o))}<h2 class="v-h" style="margin-top:14px">Tópicos</h2>${topics.map(t => `<div class="topic"><button class="t-row" data-topic="${t.id}" aria-expanded="${topicOpen === t.id}">${esc(t.name)} (${t.score})</button>
     ${topicOpen === t.id ? `<div class="t-pick" role="group" aria-label="Nota de ${esc(t.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${t.id}:${n}" class="${n === t.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>
   <div class="media"><h2 class="v-h">Livros, Séries e Filmes</h2>
     <form class="card bar" data-form="media"><input name="title" placeholder="Título" aria-label="Título" autocomplete="off" required>
@@ -1223,14 +1253,44 @@ function profileView(){
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
     <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button></div>
+    <div class="card p-list"><button data-acc="backup">Fazer backup <span>Baixar arquivo</span></button><button data-acc="restore">Restaurar backup <span>Abrir arquivo</span></button></div>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden>
     ${action}</div>`;
 }
 const FONTS = {padrao:['Padrão'], aparelho:['Do aparelho']};
+// backup: um arquivo com tudo (notas, diário, metas, agenda, finanças...); restaurar troca o que há neste aparelho pelo conteúdo do arquivo
+const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media'];
+function downloadBackup(){
+  const out = {app:'MENTE', version:1, saved:new Date().toISOString(), name:data.name, theme:data.theme, font:data.font};
+  for (const k of BACKUP_LISTS) out[k] = data[k];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], {type:'application/json'}));
+  a.download = `mente-backup-${iso()}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function restoreBackup(file){
+  let b;
+  try { b = JSON.parse(await file.text()); } catch (e) {}
+  if (!b || b.app !== 'MENTE' || !Array.isArray(b.notes)) return alert('Esse arquivo não é um backup do MENTE.');
+  const when = b.saved ? new Date(b.saved).toLocaleDateString('pt-BR') : 'data desconhecida';
+  if (!await ask(`Trocar tudo o que está neste aparelho pelo backup de ${when}? Isso não dá para desfazer.`, 'Restaurar')) return;
+  const now = Date.now();
+  for (const k of BACKUP_LISTS) data[k] = (Array.isArray(b[k]) ? b[k] : []).map(x => ({...x, updated:now})); // "agora" para valer também na nuvem
+  if (b.name) data.name = b.name;
+  if (b.theme) data.theme = b.theme;
+  if (b.font) data.font = b.font;
+  noteId = null; save(); render();
+}
+document.addEventListener('change', e => { if (e.target.id === 'restoreFile' && e.target.files[0]){ const f = e.target.files[0]; e.target.value = ''; restoreBackup(f); } });
 async function accountClick(what){
   if (what === 'in') return account.signIn();
   if (what === 'font'){ const k = Object.keys(FONTS), i = k.indexOf(data.font in FONTS ? data.font : 'padrao'); data.font = k[(i + 1) % k.length]; save(); return render(); }
   if (what === 'theme'){ data.theme = data.theme === 'dark' ? 'light' : 'dark'; save(); return render(); }
+  if (what === 'backup') return downloadBackup();
+  if (what === 'restore') return $('restoreFile').click();
   if (what === 'install') return $('install').click();
+  if (what === 'search'){ setMenu(false); return openSearch(); }
   if (what === 'out' && await ask('Sair da conta? As notas continuam neste aparelho.', 'Sair')) account.signOut();
 }
 
@@ -1278,6 +1338,13 @@ function diaryMonths(past, line = e => new Date(e.id + 'T12:00').toLocaleDateStr
   for (const e of past) months.set(e.id.slice(0,7), [...(months.get(e.id.slice(0,7)) || []), e]);
   return [...months].map(([m, list]) => `<h3 class="d-month">${new Date(m + '-01T12:00').toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', ' ')}</h3>
     <div class="card d-list">${list.map(e => `<button data-diary="${e.id}"><small>${e.id.slice(8)} ${new Date(e.id + 'T12:00').toLocaleDateString('pt-BR', {weekday:'short'}).replace('.', '')}</small><span>${line(e)}</span></button>`).join('')}</div>`).join('');
+}
+// avisos importantes: um número no botão do menu e uma bolinha no ícone da função
+const addDays = (s, n) => { const d = atNoon(s); d.setDate(d.getDate() + n); return iso(d); };
+function reminders(){
+  const out = [], t = iso(), hoje = eventsOn(t).length, amanha = eventsOn(addDays(t, 1)).length;
+  if (hoje || amanha) out.push({page:'calendario', text:[hoje && `${hoje} ${plural(hoje, 'evento', 'eventos')} hoje`, amanha && `${amanha} ${plural(amanha, 'evento', 'eventos')} amanhã`].filter(Boolean).join(' e ')});
+  return out;
 }
 function diaryView(){
   const day = shownDiary(), today = iso();
@@ -2141,6 +2208,7 @@ document.addEventListener('click', async e => {
   else if ('newnote' in d) newNote();
   else if ('view' in d){ data.view = data.view === 'list' ? 'grid' : 'list'; save(); render(); }
   else if (d.mfilter){ mediaFilter = d.mfilter; render(); }
+  else if (d.mrate){ const [id, n] = d.mrate.split(':'), m = data.media.find(m => m.id === id); if (m){ m.rating = m.rating === +n ? 0 : +n; m.updated = Date.now(); save(); render(); } }
   else if (d.mstatus){ const m = data.media.find(m => m.id === d.mstatus); if (m){ m.status = (m.status + 1) % 3; m.updated = Date.now(); save(); render(); } }
   else if (d.mdel){ data.media = data.media.filter(m => m.id !== d.mdel); save(); render(); }
   else if (d.topic){ topicOpen = topicOpen === d.topic ? null : d.topic; render(); }
@@ -2197,9 +2265,12 @@ function render(){
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.font = data.font in FONTS ? data.font : 'padrao';
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
-  const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span></button>`;
+  const rem = reminders(), remBy = Object.fromEntries(rem.map(r => [r.page, r.text]));
+  const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}${remBy[k] ? ' — ' + remBy[k] : ''}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span>${remBy[k] ? '<i class="rem-dot"></i>' : ''}</button>`;
+  rem.length ? $('showSide').dataset.rem = rem.length : $('showSide').removeAttribute('data-rem');
+  $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    ${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date(), h = now.getHours();
   const greet = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
@@ -2226,7 +2297,7 @@ function render(){
   if (onBoard) mountBoard();
 }
 
-function go(p){ leaveNote(); boardId = null; page = p; setMenu(false); scheduleKeyboardRestore(); render(); }
+function go(p){ leaveNote(); boardId = null; page = p;  setMenu(false); scheduleKeyboardRestore(); render(); }
 // menu flutuante dos ícones (abre pelo botão redondo do canto direito)
 let menuOpen = false;
 function setMenu(on){
@@ -2255,6 +2326,7 @@ document.addEventListener('click', e => {
   if (d.yearnote) return openYearNote(+d.yearnote);
   if (d.meta || d.goalcolor) return metaClick(d);
   if (d.diary) return diaryClick(d.diary);
+  if (d.dfound){ $('palette').close(); diaryDay = d.dfound >= iso() ? null : d.dfound; return go('diario'); }
   if (d.dot){ const track = $('view').querySelector('.goals'); return track.scrollTo({left:+d.dot * goalStep(track), behavior:'smooth'}); }
   if (d.found){
     const ev = data.agenda.find(x => x.id === d.found);
@@ -2283,14 +2355,24 @@ document.addEventListener('submit', e => {
 });
 
 function search(){
-  const q = $('q').value.toLowerCase();
-  const items = [
-    ...Object.entries(PAGES).filter(([k]) => k !== 'quadros' || QUADROS_ON).map(([k,v]) => [v[0], k, v[1]]),
-    ...data.notes.filter(n => !n.fin && !n.year && !n.trashed).map(n => [n.title || 'Sem título', 'notas', 'note', n.id])
-    , ...data.agenda.map(e => [e.title, 'calendario', 'calendar', null, null, e.id])
-    , ...(QUADROS_ON ? data.boards : []).filter(b => !b.trashed).map(b => [b.title || 'Quadro sem nome', 'quadros', 'board', null, b.id])
-  ].filter(i => i[0].toLowerCase().includes(q));
-  $('results').innerHTML = items.map(i => `<button class="nav" ${i[3] ? `data-note="${i[3]}"` : i[4] ? `data-board="${i[4]}"` : i[5] ? `data-found="${i[5]}"` : `data-go="${i[1]}"`}>${icon(i[2])}<span>${esc(i[0])}</span></button>`).join('') || empty('Nada encontrado.');
+  const q = plain($('q').value.trim());
+  const has = t => plain(t || '').includes(q);
+  const row = (title, kind, ic, attr, snip = '') => ({title, kind, ic, attr, snip});
+  const text = n => n.blocks.map(b => b.text || '').filter(Boolean).join('\n');
+  let items = Object.entries(PAGES).filter(([k]) => k !== 'quadros' || QUADROS_ON).filter(([, v]) => has(v[0]))
+    .map(([k, v]) => row(v[0], 'Ir para', v[1], `data-go="${k}"`));
+  for (const n of data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n))){
+    const body = q ? diaryHit(text(n), q) : null;
+    if (!q || has(n.title) || body) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`, body || ''));
+  }
+  for (const e of data.agenda) if (!q || has(e.title)) items.push(row(e.title, `Evento · ${shortDay(e.date)}`, 'calendar', `data-found="${e.id}"`));
+  if (q){
+    for (const e of [...data.diary].sort((a, b) => b.id.localeCompare(a.id))){ const hit = diaryHit(e.text, q); if (hit) items.push(row(longDay(e.id), 'Diário', 'book', `data-dfound="${e.id}"`, hit)); }
+    for (const g of goalList()) if (has(g.name)) items.push(row(g.name, 'Meta', 'target', 'data-go="metas"'));
+    for (const m of data.media) if (has(m.title)) items.push(row(m.title, MEDIA_NAME[m.kind] || 'Biblioteca', 'heart', 'data-go="vida"'));
+  }
+  if (!q) items = items.slice(0, 40);
+  $('results').innerHTML = items.slice(0, 60).map(i => `<button class="nav" ${i.attr}>${icon(i.ic)}<span><b>${esc(i.title)}</b><small>${i.kind}${i.snip ? ' · ' + i.snip : ''}</small></span></button>`).join('') || empty('Nada encontrado.');
 }
 function openSearch(){ if ($('palette').open) return; $('q').value = ''; search(); $('palette').showModal(); }
 
@@ -2481,7 +2563,8 @@ $('view').addEventListener('click', e => { if (swiped){ swiped = false; e.stopPr
 
 $('view').addEventListener('input', e => { if (e.target.id === 'dsearch') searchDiary(e.target.value);
   if (e.target.id === 'dtext') writeDiary(e.target.value);
-  if (e.target.id === 'dhome') writeDiary(e.target.value, iso()); });
+  if (e.target.id === 'dhome') writeDiary(e.target.value, iso());
+  if (e.target.dataset.mcomment){ const m = data.media.find(m => m.id === e.target.dataset.mcomment); if (m){ m.comment = e.target.value; m.updated = Date.now(); saveSoon(); } } });
 
 // quando a barra termina de abrir ou fechar, redesenha o que depende da largura
 $('app').addEventListener('transitionend', e => { if (e.target === $('app')){ drawGoals(); drawBig(); fitHome(); } });
