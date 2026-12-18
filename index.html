@@ -359,9 +359,9 @@
   .tl-wrap{--rh:clamp(26px,calc((100dvh - 190px)/16),52px);display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
   .tl-hours div{height:var(--rh);font-size:11px;color:var(--muted);text-align:right;padding-top:2px}
   .tl{position:relative;height:calc(var(--n) * var(--rh));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-  .tl-h{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:var(--rh);border-top:1px solid var(--line)}
-  .tl-h:first-child{border-top:0}
-  .tl-h:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
+  .tl{contain:layout paint}
+  .tl-slots{position:absolute;left:0;right:0;top:-1px;height:calc(var(--n) * var(--rh));background:linear-gradient(to bottom,transparent calc(100% - 1px),var(--line) 0) 0 0/100% var(--rh) repeat-y}
+  .tl-b.drag{will-change:transform}
   .tl-b{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:calc(var(--l) * var(--rh));z-index:1;box-shadow:inset 0 -1px 0 var(--card);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:0;background:color-mix(in srgb,var(--c) 10%,var(--card))}
   .tl-b{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .tl-b.drag{z-index:3;cursor:grabbing;box-shadow:0 6px 18px #0003;background:color-mix(in srgb,var(--c) 22%,var(--card))}
@@ -1504,19 +1504,27 @@ let rt = {days:new Set(), color:RT_COLORS[0][1]}, rtStamp = '';
 let rtMode = 'dia', rtSel = null, rtSelOn = 0; // dia escolhido à mão só vale no próprio dia; no seguinte a aba volta para "hoje"
 const hourLabel = h => h + 'h';
 // junta horas seguidas com a mesma atividade e cor num bloco só
+let rtMemo = null; // blocos de todos os dias, calculados uma vez por desenho (uma passada só pelas células)
 function rtBlocks(day){
-  const cells = data.routine.filter(c => c.day === day).sort((a, b) => a.hour - b.hour), out = [];
-  for (const c of cells){
-    const last = out[out.length - 1];
-    if (last && last.text === c.text && last.color === c.color && last.end + 1 === c.hour) last.end = c.hour;
-    else out.push({text:c.text, color:c.color, start:c.hour, end:c.hour});
+  if (!rtMemo){
+    const by = Array.from({length:7}, () => []);
+    for (const c of data.routine) by[c.day]?.push(c);
+    rtMemo = by.map(cells => {
+      const out = [];
+      for (const c of cells.sort((a, b) => a.hour - b.hour)){
+        const last = out[out.length - 1];
+        if (last && last.text === c.text && last.color === c.color && last.end + 1 === c.hour) last.end = c.hour;
+        else out.push({text:c.text, color:c.color, start:c.hour, end:c.hour});
+      }
+      return out;
+    });
   }
-  return out;
+  return rtMemo[day];
 }
 // conteúdo de uma coluna do tempo: espaços livres (tocáveis), blocos e a linha de agora
 function rtColInner(day, now){
   const blocks = rtBlocks(day), isToday = day === now.day;
-  const slots = rtHours.map((h, i) => `<button class="tl-h" style="--s:${i}" data-rcell="${day}_${h}" aria-label="${RT_DAYS[day][0]}, ${h}h: livre"></button>`).join('');
+  const slots = `<button class="tl-slots" data-rslot="${day}" aria-label="${RT_DAYS[day][0]}: tocar num horário livre"></button>`;
   const blks = blocks.map(b => {
     const len = b.end - b.start + 1;
     return `<button class="tl-b${len === 1 ? ' one' : ''}${isToday && now.hour >= b.start && now.hour <= b.end ? ' cur' : ''}" style="--c:${b.color};--s:${b.start - RT_FIRST};--l:${len}" data-rcell="${day}_${b.start}_${b.end}" aria-label="${esc(b.text)}, ${RT_DAYS[day][0]}, das ${b.start}h às ${b.end + 1}h">
@@ -1535,6 +1543,7 @@ function rtDayHtml(day, now, hasCard){
   return `<div class="tl-wrap${hasCard ? ' wc' : ''}" style="--n:${rtHours.length}">${rtHoursCol()}<div class="tl">${rtColInner(day, now)}</div></div>`;
 }
 function rotinaView(){
+  rtMemo = null;
   const now = rtNow(); rtStamp = now.day + '_' + now.hour;
   const day = rtSel !== null && rtSelOn === dayNum() ? rtSel : now.day;
   // cartão "Agora / Depois" (só olhando o dia de hoje)
@@ -1596,6 +1605,12 @@ function applyRoutine(clear){
 }
 document.addEventListener('click', e => {
   if (rtPopFor && !e.target.closest?.('#rtPop, [data-rt-pick]')) rtClosePop();
+  const sl = e.target.closest?.('[data-rslot]');
+  if (sl){
+    if (Date.now() - rtDragEnd < 400) return;
+    const r = sl.getBoundingClientRect(), i = Math.max(0, Math.min(rtHours.length - 1, Math.floor((e.clientY - r.top - 1) / (r.height / rtHours.length))));
+    return openRoutine(+sl.dataset.rslot, rtHours[i]);
+  }
   const t = e.target.closest?.('[data-rcell], [data-rt-pick], [data-rt-hour], [data-rsel], [data-rmode], [data-rt-day], [data-rt-color], [data-rt]'); if (!t) return;
   if (t.dataset.rtPick) return rtOpenPop(t.dataset.rtPick, t);
   if (t.dataset.rtHour){ $('routineForm')[rtPopFor].value = t.dataset.rtHour; rtPickLabels(); return rtClosePop(); }
@@ -1615,7 +1630,7 @@ const rtFree = (day, a, b, s0, e0) => !data.routine.some(c => c.day === day && c
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('.tl-b'); if (!el || e.button) return;
   const [day, start, end] = el.dataset.rcell.split('_').map(Number);
-  rtDrag = {el, day, start, end, y:e.clientY, id:e.pointerId, moved:false, shift:0, ok:true, rh:el.parentElement.querySelector('.tl-h').offsetHeight, time:el.querySelector('small')};
+  rtDrag = {el, day, start, end, y:e.clientY, id:e.pointerId, moved:false, shift:0, ok:true, rh:el.parentElement.querySelector('.tl-slots').offsetHeight / rtHours.length, time:el.querySelector('small')};
 });
 document.addEventListener('pointermove', e => {
   const d = rtDrag; if (!d || e.pointerId !== d.id) return;
@@ -1648,7 +1663,8 @@ function rtFit(){
   const room = view.getBoundingClientRect().bottom - pad - grid.getBoundingClientRect().top - (hint ? hint.offsetHeight + 14 : 0);
   grid.closest('.tl-wrap').style.setProperty('--rh', Math.max(18, Math.min(56, Math.floor(room / rtHours.length))) + 'px');
 }
-const rtRefit = () => { if (page === 'rotina' && !document.querySelector('dialog[open]')) rtFit(); };
+let rtRaf = 0; // vários avisos de redimensionamento seguidos viram um ajuste só por quadro
+const rtRefit = () => { if (rtRaf) return; rtRaf = requestAnimationFrame(() => { rtRaf = 0; if (page === 'rotina' && !document.querySelector('dialog[open]')) rtFit(); }); };
 addEventListener('resize', rtRefit); addEventListener('orientationchange', rtRefit); window.visualViewport?.addEventListener('resize', rtRefit);
 function rtTick(){
   if (document.hidden || page !== 'rotina' || rtDrag || document.querySelector('dialog[open]')) return;
