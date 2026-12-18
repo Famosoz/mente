@@ -390,8 +390,7 @@
   .wk-col .tl-b.one{padding:0 1px}
   .wk-col .tl-b small{display:none}
   .wk-col .tl-b.one b{-webkit-line-clamp:1}
-  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:0;border-top:1px solid color-mix(in srgb,#e5484d 40%,transparent);pointer-events:none}
-  .tl-now::before{content:"";position:absolute;left:0;top:-2px;width:3px;height:3px;border-radius:50%;background:color-mix(in srgb,#e5484d 70%,transparent)}
+  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:0;border-top:1px dashed color-mix(in srgb,#e5484d 60%,transparent);pointer-events:none}
     .rt-top,.rt-nowcard,.tl-wrap{width:100%;box-sizing:border-box}
     .tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 284px)/16),52px)} /* com o cartão Agora/Depois em cima sobra menos altura */
   @media (min-width:701px){.tl-wrap{--rh:clamp(26px,calc((100dvh - 236px)/16),52px)}.tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 334px)/16),52px)}.rt-top,.rt-nowcard,.tl-wrap{max-width:780px;margin-left:auto;margin-right:auto}.rt-top,.tl-wrap.wk{max-width:1000px}.tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 268px)/16),52px)}.wk-head .d-long{display:inline}.wk-head .d-short{display:none}.wk-col .tl-b::before{display:block}.tl-wrap.wk{grid-template-columns:34px minmax(0,1fr);gap:6px}.wk-col .tl-b{padding:6px 8px;justify-content:flex-start;text-align:left}.wk-col .tl-b b{font-size:13px;letter-spacing:0;-webkit-line-clamp:2}.wk-col .tl-b.one{padding:0 8px}.wk-head div{font-size:12px}}
