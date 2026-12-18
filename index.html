@@ -545,6 +545,8 @@
   .app[data-page=rotina] #view>*{flex:none}
   .app[data-page=inicio] #view>.d-home{flex:1 0 auto}
   .d-home .d-text{flex:1}
+  .d-home .d-text{scrollbar-width:none;-ms-overflow-style:none} /* sem barra de rolagem à mostra no diário do Início (o texto continua rolando) */
+  .d-home .d-text::-webkit-scrollbar{display:none}
   /* telas baixas: aperta o Início para caber mais */
   @media (max-height:740px){
     .app[data-page=inicio] header{padding-top:8px;padding-bottom:8px;row-gap:6px}
@@ -1559,8 +1561,7 @@ function rtDayHtml(day, now, hasCard){
 function rtNowCard(now, home){
   rtMemo = rtMemo || null;
   const bl = rtBlocks(now.day), cur = bl.find(b => now.hour >= b.start && now.hour <= b.end), next = bl.find(b => b.start > now.hour);
-  const left = cur ? cur.end + 1 - now.hour : 0;
-  const inner = `<div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h · falta${left > 1 ? 'm' : ''} ${left}h</span>` : ''}</div>
+  const inner = `<div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h</span>` : ''}</div>
       ${next ? `<div class="nx"><small>Depois</small><b>${esc(next.text)}</b><span>às ${next.start}h</span></div>` : ''}`;
   return home ? `<button type="button" class="rt-nowcard home-now" data-go="rotina" data-stamp="${now.day}_${now.hour}" aria-label="Rotina: agora ${cur ? esc(cur.text) : 'livre'}${next ? ', depois ' + esc(next.text) + ' às ' + next.start + 'h' : ''}">${inner}</button>` : `<div class="rt-nowcard">${inner}</div>`;
 }
