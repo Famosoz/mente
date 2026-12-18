@@ -321,7 +321,8 @@
   .cal-head h2{flex:1;font-size:19px;font-weight:700;min-width:0}
   .cal-head .tab{border:1px solid var(--line)}
   .cal-arrow{width:34px;height:34px;border-radius:50%;font-size:20px;color:var(--muted);display:grid;place-items:center}
-  .cal{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:calc(100dvh - 160px);min-height:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .cal{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;height:calc(100dvh - 186px);min-height:420px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .cal.with-count{height:calc(100dvh - 254px)} /* PC: com os cartões de contagem, o calendário cabe sem rolar a página */
   .cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .cal-week span{text-align:center;font-size:11px;color:var(--muted);padding:8px 0 4px}
   .cal-grid{flex:1;grid-auto-rows:minmax(0,1fr);min-height:0}
