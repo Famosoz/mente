@@ -338,6 +338,7 @@
   .cal-fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px #0004;z-index:4}
   .cal-fab svg{width:26px;height:26px}
   /* Rotina: grade da semana (dias nas colunas, horas nas linhas) */
+  .nav-sep{display:block;flex:none;width:50%;height:1px;margin:5px auto;background:var(--line)}
   .rt-top{display:flex;align-items:center;gap:8px;margin:0 0 10px}
   .rt-title{flex:1;font-size:15px;font-weight:600}
   .rt-chips{display:flex;gap:3px;flex:1;min-width:0}
@@ -361,7 +362,7 @@
   .tl-h{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:var(--rh);border-top:1px solid var(--line)}
   .tl-h:first-child{border-top:0}
   .tl-h:hover{background:color-mix(in srgb,var(--text) 4%,transparent)}
-  .tl-b{position:absolute;left:6px;right:6px;top:calc(var(--s) * var(--rh) + 2px);height:calc(var(--l) * var(--rh) - 4px);z-index:1;display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:8px;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+  .tl-b{position:absolute;left:0;right:0;top:calc(var(--s) * var(--rh));height:calc(var(--l) * var(--rh));z-index:1;box-shadow:inset 0 -1px 0 var(--card);display:flex;align-items:flex-start;gap:8px;padding:8px 10px;text-align:left;overflow:hidden;border-radius:0;background:color-mix(in srgb,var(--c) 10%,var(--card))}
   .tl-b{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .tl-b.drag{z-index:3;cursor:grabbing;box-shadow:0 6px 18px #0003;background:color-mix(in srgb,var(--c) 22%,var(--card))}
   .tl-b.bad{outline:2px solid #e5484d}
@@ -376,13 +377,11 @@
   .tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 222px)/16),52px);align-items:end;grid-template-columns:28px minmax(0,1fr);gap:4px}
   .wk-head{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .wk-head div{padding:4px 0 8px;font-size:11px;font-weight:600;color:var(--muted);text-align:center}
-  .wk-head .today{color:var(--text)}
   .wk-head .d-long{display:none}
   .tl.wk-cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .wk-col{position:relative;border-left:1px solid var(--line);min-width:0}
   .wk-col:first-child{border-left:0}
-  .wk-col.today{background:color-mix(in srgb,var(--text) 3%,transparent)}
-  .wk-col .tl-b{left:2px;right:2px;padding:4px 1px;gap:4px;border-radius:6px;justify-content:center;text-align:center}
+  .wk-col .tl-b{left:0;right:0;padding:4px 1px;gap:4px;justify-content:center;text-align:center}
   .wk-col .tl-b::before{display:none;margin-top:4px}
   .wk-col .tl-b b{font-size:8.3px;letter-spacing:-.35px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word}
   .wk-col .tl-b.one{padding:0 1px}
@@ -392,13 +391,20 @@
   .tl-now::before{content:"";position:absolute;left:0;top:-3px;width:5px;height:5px;border-radius:50%;background:#e5484d}
     .rt-top,.rt-nowcard,.tl-wrap{width:100%;box-sizing:border-box}
     .tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 284px)/16),52px)} /* com o cartão Agora/Depois em cima sobra menos altura */
-  @media (min-width:701px){.tl-wrap{--rh:clamp(26px,calc((100dvh - 236px)/16),52px)}.tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 334px)/16),52px)}.rt-top,.rt-nowcard,.tl-wrap{max-width:780px;margin-left:auto;margin-right:auto}.rt-top,.tl-wrap.wk{max-width:1000px}.tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 268px)/16),52px)}.wk-head .d-long{display:inline}.wk-head .d-short{display:none}.wk-col .tl-b::before{display:block}.tl-wrap.wk{grid-template-columns:34px minmax(0,1fr);gap:6px}.wk-col .tl-b{left:4px;right:4px;padding:6px 8px;justify-content:flex-start;text-align:left}.wk-col .tl-b b{font-size:13px;letter-spacing:0;-webkit-line-clamp:2}.wk-col .tl-b.one{padding:0 8px}.wk-head div{font-size:12px}}
+  @media (min-width:701px){.tl-wrap{--rh:clamp(26px,calc((100dvh - 236px)/16),52px)}.tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 334px)/16),52px)}.rt-top,.rt-nowcard,.tl-wrap{max-width:780px;margin-left:auto;margin-right:auto}.rt-top,.tl-wrap.wk{max-width:1000px}.tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 268px)/16),52px)}.wk-head .d-long{display:inline}.wk-head .d-short{display:none}.wk-col .tl-b::before{display:block}.tl-wrap.wk{grid-template-columns:34px minmax(0,1fr);gap:6px}.wk-col .tl-b{padding:6px 8px;justify-content:flex-start;text-align:left}.wk-col .tl-b b{font-size:13px;letter-spacing:0;-webkit-line-clamp:2}.wk-col .tl-b.one{padding:0 8px}.wk-head div{font-size:12px}}
   @media (min-width:420px) and (max-width:700px){.wk-col .tl-b b{font-size:9.5px}}
   .rt-hint{font-size:12px;color:var(--faint);margin:10px 2px 0;text-align:center}
   #routineDlg h3{padding:8px 12px;font-size:16px}
   #routineDlg input[name=text]{width:100%;padding:8px 12px;border-bottom:1px solid var(--line)}
   #routineDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
-  #routineDlg select{border:0;background:var(--card);color:var(--text);font:inherit;text-align:right}
+  #routineDlg{overflow:visible}
+  .rt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+  .rt-row button{min-width:5.5em;padding:5px 10px;border-radius:8px;color:var(--text);font:inherit;text-align:center}
+  .rt-row button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
+  #rtPop{position:absolute;z-index:5;width:92px;max-height:208px;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px #0003;padding:4px}
+  #rtPop[hidden]{display:none}
+  #rtPop button{display:block;width:100%;padding:7px 0;border-radius:8px;text-align:center;font-size:14px;color:var(--text)}
+  #rtPop button.on{background:var(--accent);color:var(--on-accent)}
   .rt-days{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:10px 4px 6px}
   .rt-days button{min-width:46px;height:34px;padding:0 8px;border-radius:99px;border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
   .rt-days button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -706,8 +712,9 @@
     <h3 id="routineHead"></h3>
     <input name="text" placeholder="Atividade (ex.: Faculdade)" aria-label="Atividade" autocomplete="off" maxlength="24">
     <div class="rt-days" id="rtDays"></div>
-    <label>Das<select name="from"></select></label>
-    <label>Às<select name="to"></select></label>
+    <div class="rt-row">Das<button type="button" id="rtFromBtn" data-rt-pick="from" aria-haspopup="listbox"></button><input type="hidden" name="from"></div>
+    <div class="rt-row">Às<button type="button" id="rtToBtn" data-rt-pick="to" aria-haspopup="listbox"></button><input type="hidden" name="to"></div>
+    <div id="rtPop" role="listbox" hidden></div>
     <div class="swatches" id="rtSwatches"></div>
     <div class="dlg-actions"><button type="button" class="link" data-rt="clear" style="margin-right:auto">Limpar</button><button type="button" class="link" data-rt="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
@@ -1554,12 +1561,26 @@ function rtDrawForm(){
 function openRoutine(day, hour, end = hour){
   const f = $('routineForm'), c = data.routine.find(x => x.day === day && x.hour === hour);
   if (end === hour && c){ end = hour; while (data.routine.some(x => x.day === day && x.hour === end + 1 && x.text === c.text && x.color === c.color)) end++; }
-  const opts = rtHours.map(h => `<option value="${h}">${h}h</option>`).join('');
-  f.from.innerHTML = opts; f.to.innerHTML = opts; f.from.value = hour; f.to.value = end;
+  f.from.value = hour; f.to.value = end; rtPickLabels(); rtClosePop();
   f.text.value = c ? c.text : '';
   rt = {days:new Set([day]), color: c ? c.color : RT_COLORS[0][1]};
   $('routineHead').textContent = RT_DAYS[day][0] + ', ' + hour + 'h';
   rtDrawForm(); $('routineDlg').showModal();
+}
+// escolha de hora: lista própria, com os horários centralizados
+const rtPickLabels = () => { const f = $('routineForm'); $('rtFromBtn').textContent = f.from.value + 'h'; $('rtToBtn').textContent = f.to.value + 'h'; };
+let rtPopFor = null;
+function rtClosePop(){ $('rtPop').hidden = true; rtPopFor = null; }
+function rtOpenPop(which, btn){
+  const pop = $('rtPop'), dlg = $('routineDlg'), cur = +$('routineForm')[which].value;
+  if (rtPopFor === which) return rtClosePop();
+  rtPopFor = which;
+  pop.innerHTML = rtHours.map(h => `<button type="button" role="option" class="${h === cur ? 'on' : ''}" data-rt-hour="${h}">${h}h</button>`).join('');
+  pop.hidden = false;
+  const b = btn.getBoundingClientRect(), d = dlg.getBoundingClientRect(), up = innerHeight - b.bottom < pop.offsetHeight + 16 && b.top > pop.offsetHeight + 16;
+  pop.style.right = Math.round(d.right - b.right) + 'px'; pop.style.left = 'auto';
+  pop.style.top = Math.round((up ? b.top - pop.offsetHeight - 4 : b.bottom + 4) - d.top) + 'px';
+  pop.scrollTop = Math.max(0, pop.querySelector('.on').offsetTop - pop.clientHeight / 2 + 16);
 }
 function applyRoutine(clear){
   const f = $('routineForm'), text = clear ? '' : f.text.value.trim();
@@ -1574,7 +1595,10 @@ function applyRoutine(clear){
   save(); $('routineDlg').close(); render();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest?.('[data-rcell], [data-rsel], [data-rmode], [data-rt-day], [data-rt-color], [data-rt]'); if (!t) return;
+  if (rtPopFor && !e.target.closest?.('#rtPop, [data-rt-pick]')) rtClosePop();
+  const t = e.target.closest?.('[data-rcell], [data-rt-pick], [data-rt-hour], [data-rsel], [data-rmode], [data-rt-day], [data-rt-color], [data-rt]'); if (!t) return;
+  if (t.dataset.rtPick) return rtOpenPop(t.dataset.rtPick, t);
+  if (t.dataset.rtHour){ $('routineForm')[rtPopFor].value = t.dataset.rtHour; rtPickLabels(); return rtClosePop(); }
   if (t.dataset.rcell && Date.now() - rtDragEnd < 400) return;
   if (t.dataset.rcell){ const [d, h, e] = t.dataset.rcell.split('_').map(Number); return openRoutine(d, h, e ?? h); }
   if (t.dataset.rsel){ rtSel = +t.dataset.rsel; rtSelOn = dayNum(); return render(); }
@@ -2536,11 +2560,12 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const rem = reminders(), remBy = Object.fromEntries(rem.map(r => [r.page, r.text]));
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}${remBy[k] ? ' — ' + remBy[k] : ''}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span>${remBy[k] ? '<i class="rem-dot"></i>' : ''}</button>`;
+  const sep = '<i class="nav-sep" aria-hidden="true"></i>'; // traço fino entre grupos de funções
   const remN = rem.reduce((a, r) => a + (r.n || 1), 0); // o número é a quantidade de eventos, não de tipos de aviso
   remN ? $('showSide').dataset.rem = remN : $('showSide').removeAttribute('data-rem');
   $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${sep}${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${sep}${nav('metas')}${nav('diario')}${nav('vida')}${sep}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}${sep}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date();
   $('hello').innerHTML = page === 'inicio' ? greeting(now) : `<b>${PAGES[page][0]}</b>`;
