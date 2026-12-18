@@ -371,7 +371,7 @@
   .tl-b.bad{outline:2px solid #e5484d}
   .tl-b.fix{touch-action:auto;cursor:pointer;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 18%,transparent) 0 6px,color-mix(in srgb,var(--c) 5%,transparent) 6px 12px)}
   .tl-b.fix.cur{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,transparent) 0 6px,color-mix(in srgb,var(--c) 8%,transparent) 6px 12px)}
-  .tl-b .lk{flex:none;width:14px;height:14px;margin-left:auto;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tl-b .lk{flex:none;width:34px;height:34px;padding:10px;margin:-10px -10px -10px auto;cursor:pointer;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .wk-col .tl-b .lk{display:none}
   .tl-b::before{content:"";flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--c)}
   .tl-b b{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1613,6 +1613,12 @@ function applyRoutine(clear){
 }
 document.addEventListener('click', e => {
   if (rtPopFor && !e.target.closest?.('#rtPop, [data-rt-pick]')) rtClosePop();
+  const lk = e.target.closest?.('.tl-b .lk'); // tocar no cadeado tira o "Fixo" do bloco na hora
+  if (lk){
+    const [d, a, z] = lk.closest('.tl-b').dataset.rcell.split('_').map(Number), now = Date.now();
+    data.routine.filter(c => c.day === d && c.hour >= a && c.hour <= z).forEach(c => { delete c.fixed; c.updated = now; });
+    save(); return render();
+  }
   const sl = e.target.closest?.('[data-rslot]');
   if (sl){
     if (Date.now() - rtDragEnd < 400) return;
