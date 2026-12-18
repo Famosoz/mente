@@ -869,13 +869,13 @@ function lifeWheel(topics){
   const rings = [2, 4, 6, 8, 10].map(v => `<polygon points="${poly(v)}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('');
   const axes = topics.map((_, i) => { const [x, y] = pt(i, 10); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)" stroke-width="1"/>`; }).join('');
   const shape = topics.map((t, i) => pt(i, Math.max(0, Math.min(10, t.score || 0))).map(x => x.toFixed(1)).join(',')).join(' ');
-  const dots = topics.map((t, i) => { const [x, y] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${t.id === topicOpen ? 5.5 : 3}" fill="var(--accent)"/>`; }).join('');
+  const dots = topics.map((t, i) => { const [x, y] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${t.id === topicOpen ? 4 : 2}" fill="var(--muted)"/>`; }).join('');
   const hits = topics.map((t, i) => { const [x, y] = pt(i, 11.9), [dx, dy] = pt(i, Math.max(0, Math.min(10, t.score || 0))); return `<g data-twheel="${t.id}" role="button" tabindex="0" aria-label="${esc(t.name)}: nota ${t.score}. Tocar para mudar"><circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="17" fill="transparent"/><rect x="${(x - (x > cx + 6 ? 0 : x < cx - 6 ? 78 : 39)).toFixed(1)}" y="${(y - 11).toFixed(1)}" width="78" height="22" fill="transparent"/></g>`; }).join('');
   const labels = topics.map((t, i) => { const [x, y] = pt(i, 11.9), side = Math.abs(x - cx) < 6 ? 'middle' : x > cx ? 'start' : 'end';
     return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${side}" font-size="10" fill="${t.id === topicOpen ? 'var(--text)' : 'var(--muted)'}" font-weight="${t.id === topicOpen ? 700 : 400}">${esc(t.name.length > 14 ? t.name.slice(0, 13) + '…' : t.name)}</text>`; }).join('');
   const sel = topics.find(t => t.id === topicOpen);
   const pick = sel ? `<div class="wheel-pick"><b>${esc(sel.name)} <span>${sel.score}</span></b><div class="t-pick" role="group" aria-label="Nota de ${esc(sel.name)}">${Array.from({length:11}, (_, n) => `<button data-tscore="${sel.id}:${n}" class="${n === sel.score ? 'on' : ''}" aria-label="Nota ${n}">${n}</button>`).join('')}</div></div>` : '<p class="wheel-hint">Toque numa área da roda para dar a nota.</p>';
-  return `<div class="card wheel"><svg viewBox="-40 0 380 260" role="img" aria-label="Roda da vida: ${topics.map(t => `${esc(t.name)} ${t.score}`).join(', ')}">${rings}${axes}<polygon points="${shape}" fill="var(--accent)" fill-opacity=".18" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}${hits}</svg>${pick}</div>`;
+  return `<div class="card wheel"><svg viewBox="-40 0 380 260" role="img" aria-label="Roda da vida: ${topics.map(t => `${esc(t.name)} ${t.score}`).join(', ')}">${rings}${axes}<polygon points="${shape}" fill="var(--text)" fill-opacity=".06" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"/>${dots}${labels}${hits}</svg>${pick}</div>`;
 }
 const pickArea = id => { topicOpen = topicOpen === id ? null : id; render(); };
 document.addEventListener('click', e => { const g = e.target.closest?.('[data-twheel]'); if (g) pickArea(g.dataset.twheel); });
@@ -2403,6 +2403,12 @@ function search(){
   if (!q) items = items.slice(0, 40);
   $('results').innerHTML = items.slice(0, 60).map(i => `<button class="nav" ${i.attr}>${icon(i.ic)}<span><b>${esc(i.title)}</b><small>${i.kind}${i.snip ? ' · ' + i.snip : ''}</small></span></button>`).join('') || empty('Nada encontrado.');
 }
+// tocar fora da busca fecha (o clique no fundo escuro chega como clique na própria janela, fora do retângulo dela)
+$('palette').addEventListener('click', e => {
+  if (e.target !== e.currentTarget) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close();
+});
 function openSearch(){ if ($('palette').open) return; $('q').value = ''; search(); $('palette').showModal(); }
 
 $('openSearch').innerHTML = `${icon('search')}<kbd>Ctrl K</kbd>`;
