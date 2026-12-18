@@ -521,6 +521,12 @@
   .app[data-page=inicio] main{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%}
   .app[data-page=inicio] #view{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior-y:auto;padding-bottom:12px}
   .app[data-page=inicio] #view>*{flex:none}
+  /* a Rotina também fica presa na altura da tela, sem deslizar; as linhas se ajustam ao espaço que sobra (rtFit) */
+  .app[data-page=rotina]{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .app[data-page=rotina] aside{height:100vh;height:100dvh}
+  .app[data-page=rotina] main{display:flex;flex-direction:column;min-height:0;min-width:0;height:100%}
+  .app[data-page=rotina] #view{flex:1;min-height:0;width:100%;overflow:hidden;padding-bottom:12px}
+  .app[data-page=rotina] #view>*{flex:none}
   .app[data-page=inicio] #view>.d-home{flex:1 0 auto}
   .d-home .d-text{flex:1}
   /* telas baixas: aperta o Início para caber mais */
@@ -1610,6 +1616,16 @@ const rtDrop = () => {
 document.addEventListener('pointerup', rtDrop);
 document.addEventListener('pointercancel', rtDrop);
 // a linha "Agora" e o quadradinho de agora andam sozinhos quando a hora vira
+// ajusta a altura de cada hora ao espaço que sobra na tela do aparelho (celular, PC, barra do navegador...)
+function rtFit(){
+  const grid = document.querySelector('.tl-wrap .tl'); if (!grid) return;
+  const view = $('view'), hint = view.querySelector('.rt-hint');
+  const pad = parseFloat(getComputedStyle(view).paddingBottom) || 0;
+  const room = view.getBoundingClientRect().bottom - pad - grid.getBoundingClientRect().top - (hint ? hint.offsetHeight + 14 : 0);
+  grid.closest('.tl-wrap').style.setProperty('--rh', Math.max(18, Math.min(56, Math.floor(room / rtHours.length))) + 'px');
+}
+const rtRefit = () => { if (page === 'rotina' && !document.querySelector('dialog[open]')) rtFit(); };
+addEventListener('resize', rtRefit); addEventListener('orientationchange', rtRefit); window.visualViewport?.addEventListener('resize', rtRefit);
 function rtTick(){
   if (document.hidden || page !== 'rotina' || rtDrag || document.querySelector('dialog[open]')) return;
   const n = rtNow();
@@ -2543,6 +2559,7 @@ function render(){
   drawGoals();
   drawBig();
   fitHome();
+  if (page === 'rotina') rtFit();
   const onBoard = page === 'quadros' && !!board();
   $('view').classList.toggle('wide', onBoard);
   if (onBoard) mountBoard();
