@@ -115,8 +115,6 @@
   .t-pick{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
   .t-pick button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
   .t-pick button.on{background:var(--text);color:var(--bg)}
-  [data-page=vida] .hello h1{font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
-  [data-page=vida] .date{display:none}
   .v-h{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
   .media{display:flex;flex-direction:column;gap:10px;padding-bottom:24px}
   .m-list{padding:0 14px}
@@ -1361,7 +1359,7 @@ function diaryMonths(past, line = e => new Date(e.id + 'T12:00').toLocaleDateStr
 const addDays = (s, n) => { const d = atNoon(s); d.setDate(d.getDate() + n); return iso(d); };
 function reminders(){
   const out = [], t = iso(), hoje = eventsOn(t).length, amanha = eventsOn(addDays(t, 1)).length;
-  if (hoje || amanha) out.push({page:'calendario', text:[hoje && `${hoje} ${plural(hoje, 'evento', 'eventos')} hoje`, amanha && `${amanha} ${plural(amanha, 'evento', 'eventos')} amanhã`].filter(Boolean).join(' e ')});
+  if (hoje || amanha) out.push({page:'calendario', n:hoje + amanha, text:[hoje && `${hoje} ${plural(hoje, 'evento', 'eventos')} hoje`, amanha && `${amanha} ${plural(amanha, 'evento', 'eventos')} amanhã`].filter(Boolean).join(' e ')});
   return out;
 }
 function diaryView(){
@@ -2286,7 +2284,8 @@ function render(){
   document.querySelector('meta[name=theme-color]').content = light ? '#f4f4f2' : '#040406';
   const rem = reminders(), remBy = Object.fromEntries(rem.map(r => [r.page, r.text]));
   const nav = k => `<button class="nav ${page===k?'on':''}" data-go="${k}" title="${PAGES[k][0]}${remBy[k] ? ' — ' + remBy[k] : ''}">${icon(PAGES[k][1])}<span class="label">${PAGES[k][0]}</span>${remBy[k] ? '<i class="rem-dot"></i>' : ''}</button>`;
-  rem.length ? $('showSide').dataset.rem = rem.length : $('showSide').removeAttribute('data-rem');
+  const remN = rem.reduce((a, r) => a + (r.n || 1), 0); // o número é a quantidade de eventos, não de tipos de aviso
+  remN ? $('showSide').dataset.rem = remN : $('showSide').removeAttribute('data-rem');
   $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
     <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('metas')}${nav('diario')}${nav('vida')}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
