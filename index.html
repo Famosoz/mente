@@ -390,7 +390,6 @@
   .wk-col .tl-b.one{padding:0 1px}
   .wk-col .tl-b small{display:none}
   .wk-col .tl-b.one b{-webkit-line-clamp:1}
-  .tl-now{position:absolute;left:0;right:0;top:calc(var(--p) * var(--rh));z-index:0;border-top:1px dashed color-mix(in srgb,#e5484d 60%,transparent);pointer-events:none}
     .rt-top,.rt-nowcard,.tl-wrap{width:100%;box-sizing:border-box}
     .tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 284px)/16),52px)} /* com o cartão Agora/Depois em cima sobra menos altura */
   @media (min-width:701px){.tl-wrap{--rh:clamp(26px,calc((100dvh - 236px)/16),52px)}.tl-wrap.wc{--rh:clamp(22px,calc((100dvh - 334px)/16),52px)}.rt-top,.rt-nowcard,.tl-wrap{max-width:780px;margin-left:auto;margin-right:auto}.rt-top,.tl-wrap.wk{max-width:1000px}.tl-wrap.wk{--rh:clamp(22px,calc((100dvh - 268px)/16),52px)}.wk-head .d-long{display:inline}.wk-head .d-short{display:none}.wk-col .tl-b::before{display:block}.tl-wrap.wk{grid-template-columns:34px minmax(0,1fr);gap:6px}.wk-col .tl-b{padding:6px 8px;justify-content:flex-start;text-align:left}.wk-col .tl-b b{font-size:13px;letter-spacing:0;-webkit-line-clamp:2}.wk-col .tl-b.one{padding:0 8px}.wk-head div{font-size:12px}}
@@ -1531,8 +1530,7 @@ function rtColInner(day, now){
     return `<button class="tl-b${len === 1 ? ' one' : ''}${isToday && now.hour >= b.start && now.hour <= b.end ? ' cur' : ''}" style="--c:${b.color};--s:${b.start - RT_FIRST};--l:${len}" data-rcell="${day}_${b.start}_${b.end}" aria-label="${esc(b.text)}, ${RT_DAYS[day][0]}, das ${b.start}h às ${b.end + 1}h">
       <b>${esc(b.text)}</b><small>${b.start}h – ${b.end + 1}h</small></button>`;
   }).join('');
-  const nowLine = isToday && now.hour >= RT_FIRST && now.hour <= RT_LAST ? `<i class="tl-now" style="--p:${now.hour - RT_FIRST + new Date().getMinutes() / 60}"></i>` : '';
-  return slots + blks + nowLine;
+  return slots + blks;
 }
 const rtHoursCol = () => `<div class="tl-hours">${rtHours.map(h => `<div>${h}h</div>`).join('')}</div>`;
 function rtWeekHtml(now){
@@ -1671,8 +1669,6 @@ function rtTick(){
   if (document.hidden || page !== 'rotina' || rtDrag || document.querySelector('dialog[open]')) return;
   const n = rtNow();
   if (rtStamp && rtStamp !== n.day + '_' + n.hour) return render(); // virou a hora (ou o dia): redesenha
-  const line = document.querySelector('.tl-now'); // dentro da hora: só desliza a linha vermelha, sem redesenhar nada
-  if (line) line.style.setProperty('--p', n.hour - RT_FIRST + new Date().getMinutes() / 60);
 }
 setInterval(rtTick, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) rtTick(); }); // ao voltar para o app, já aparece certo
