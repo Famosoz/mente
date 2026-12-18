@@ -256,9 +256,9 @@
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
 
   .duo{display:grid;grid-template-columns:repeat(2,minmax(0,340px));column-gap:10px;align-items:stretch}
-  .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0}
+  .goals{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;will-change:scroll-position;contain:layout style}
   .goals::-webkit-scrollbar{display:none}
-  .goal{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:6px;padding:10px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
+  .goal{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;contain:paint;transform:translateZ(0);display:flex;flex-direction:column;gap:6px;padding:10px;overflow:hidden;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
   .g-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .g-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .g-check{width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--card2);color:var(--text)}
@@ -786,16 +786,20 @@ function drawGoals(){
   track.scrollLeft = (goalAt + 1) * goalStep(track);
   markGoalDot();
   // parou numa cópia: pula, sem animação, para a meta de verdade (são iguais na tela)
+  const count = goalList().length; // calculado uma vez: a lista é refeita a cada desenho, não a cada pedacinho da rolagem
   const settle = () => {
-    const slot = track.scrollLeft / goalStep(track), at = Math.round(slot);
-    if (Math.abs(slot - at) < .02 && (at === 0 || at === goalList().length + 1)) track.scrollLeft = (at ? 1 : goalList().length) * goalStep(track);
+    const step = goalStep(track), slot = track.scrollLeft / step, at = Math.round(slot);
+    if (Math.abs(slot - at) < .02 && (at === 0 || at === count + 1)) track.scrollLeft = (at ? 1 : count) * step;
   };
-  track.onscroll = () => {
-    if (Date.now() < goalHold) return; // a largura está mudando (barra abrindo/fechando): não é o dedo
-    const i = (Math.round(track.scrollLeft / goalStep(track)) - 1 + goalList().length) % goalList().length;
+  let step = goalStep(track), raf = 0;
+  const onScroll = () => {
+    raf = 0;
+    if (Date.now() < goalHold){ step = goalStep(track); return; } // a largura está mudando (barra abrindo/fechando): não é o dedo
+    const i = (Math.round(track.scrollLeft / step) - 1 + count) % count;
     if (i !== goalAt){ goalAt = i; markGoalDot(); }
     clearTimeout(goalTimer); goalTimer = setTimeout(settle, 120);
   };
+  track.onscroll = () => { if (!raf) raf = requestAnimationFrame(onScroll); }; // no máximo uma vez por quadro
 }
 function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
@@ -2322,7 +2326,7 @@ $('avatar').onclick = () => go('perfil');
     tip.style.top = (r.bottom + 10 + h > innerHeight ? r.top - h - 10 : r.bottom + 10) + 'px';
   });
   document.addEventListener('mouseleave', hide, true);
-  document.addEventListener('click', hide); addEventListener('scroll', hide, true);
+  document.addEventListener('click', hide); addEventListener('scroll', hide, {capture:true, passive:true});
 })();
 $('avatar').setAttribute('aria-label', 'Abrir perfil');
 $('q').oninput = search;
