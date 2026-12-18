@@ -417,7 +417,7 @@
   .hol-row{padding:4px 12px 8px;color:#e5484d;font-size:12px}
   .count-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}
   .count-strip::-webkit-scrollbar{display:none}
-  .count-strip button{display:flex;align-items:center;gap:12px;flex:none;height:58px;padding:0 16px 0 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
+  .count-strip .cd-card{pointer-events:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:12px;flex:none;height:58px;padding:0 16px 0 8px;border:1px solid var(--line);border-radius:16px;background:var(--card);text-align:left}
   .cd-n{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
   .cd-n b{font-size:20px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
   .cd-n small{font-size:9px;letter-spacing:.06em;text-transform:uppercase;margin-top:2px;font-weight:600}
@@ -978,7 +978,7 @@ const daysUntil = day => Math.round((atNoon(day) - atNoon(iso())) / 864e5);
 const countList = () => data.agenda.filter(e => e.count && e.date >= iso()).sort((a,b) => a.date.localeCompare(b.date));
 const countText = n => n === 0 ? 'É hoje' : n === 1 ? 'Falta 1 dia' : `Faltam ${n} dias`;
 const countCard = e => { const n = daysUntil(e.date), d = new Date(e.date + 'T12:00:00');
-  return `<button data-ev="${e.id}" style="--c:${e.color}" aria-label="${esc(e.title)}: ${countText(n)}"><span class="cd-n"><b>${n === 0 ? 'Hoje' : n}</b>${n === 0 ? '' : `<small>${n === 1 ? 'dia' : 'dias'}</small>`}</span><span class="cd-t"><b>${esc(e.title)}</b><small>${d.toLocaleDateString('pt-BR', {weekday:'short', day:'numeric', month:'short'}).replace('.', '')}</small></span></button>`; };
+  return `<div class="cd-card" style="--c:${e.color}" role="note" aria-label="${esc(e.title)}: ${countText(n)}"><span class="cd-n"><b>${n === 0 ? 'Hoje' : n}</b>${n === 0 ? '' : `<small>${n === 1 ? 'dia' : 'dias'}</small>`}</span><span class="cd-t"><b>${esc(e.title)}</b><small>${d.toLocaleDateString('pt-BR', {weekday:'short', day:'numeric', month:'short'}).replace('.', '')}</small></span></div>`; };
 const longDay = s => atNoon(s).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
 
 function calendarView(){
@@ -1272,7 +1272,8 @@ const shownDiary = () => diaryDay || iso();
 const shiftDay = (day, n) => { const d = new Date(day + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 const diaryEntry = day => data.diary.find(e => e.id === day);
 // dias anteriores separados por mês e ano
-function diaryMonths(past, line = e => esc(e.text.trim().split('\n')[0])){
+// sem prévia do que foi escrito: cada dia aparece só com a data (a busca mostra o trecho achado)
+function diaryMonths(past, line = e => new Date(e.id + 'T12:00').toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'})){
   const months = new Map();
   for (const e of past) months.set(e.id.slice(0,7), [...(months.get(e.id.slice(0,7)) || []), e]);
   return [...months].map(([m, list]) => `<h3 class="d-month">${new Date(m + '-01T12:00').toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(' de ', ' ')}</h3>
