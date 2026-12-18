@@ -369,6 +369,10 @@
   .tl-b{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .tl-b.drag{z-index:3;cursor:grabbing;box-shadow:none;background:color-mix(in srgb,var(--c) 22%,var(--card))}
   .tl-b.bad{outline:2px solid #e5484d}
+  .tl-b.fix{touch-action:auto;cursor:pointer;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 18%,transparent) 0 6px,color-mix(in srgb,var(--c) 5%,transparent) 6px 12px)}
+  .tl-b.fix.cur{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 28%,transparent) 0 6px,color-mix(in srgb,var(--c) 8%,transparent) 6px 12px)}
+  .tl-b .lk{flex:none;width:14px;height:14px;margin-left:auto;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .wk-col .tl-b .lk{display:none}
   .tl-b::before{content:"";flex:none;width:7px;height:7px;margin-top:5px;border-radius:50%;background:var(--c)}
   .tl-b b{font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tl-b small{flex:none;font-size:11px;color:var(--muted);margin-top:2px}
@@ -399,6 +403,8 @@
   #routineDlg input[name=text]{width:100%;padding:8px 12px;border-bottom:1px solid var(--line)}
   #routineDlg label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
   #routineDlg{overflow:visible}
+  #routineDlg input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+  .rt-fix{cursor:pointer}
   .rt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 12px;border-bottom:1px solid var(--line);color:var(--muted)}
   .rt-row button{min-width:5.5em;padding:5px 10px;border-radius:8px;color:var(--text);font:inherit;text-align:center}
   .rt-row button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}
@@ -715,6 +721,7 @@
     <div class="rt-row">Das<button type="button" id="rtFromBtn" data-rt-pick="from" aria-haspopup="listbox"></button><input type="hidden" name="from"></div>
     <div class="rt-row">Às<button type="button" id="rtToBtn" data-rt-pick="to" aria-haspopup="listbox"></button><input type="hidden" name="to"></div>
     <div id="rtPop" role="listbox" hidden></div>
+    <label class="rt-row rt-fix">Fixo<input type="checkbox" name="fixed"></label>
     <div class="swatches" id="rtSwatches"></div>
     <div class="dlg-actions"><button type="button" class="link" data-rt="clear" style="margin-right:auto">Limpar</button><button type="button" class="link" data-rt="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
@@ -747,6 +754,7 @@ const ICONS = {
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lockSm:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   grid:'<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -1513,8 +1521,8 @@ function rtBlocks(day){
       const out = [];
       for (const c of cells.sort((a, b) => a.hour - b.hour)){
         const last = out[out.length - 1];
-        if (last && last.text === c.text && last.color === c.color && last.end + 1 === c.hour) last.end = c.hour;
-        else out.push({text:c.text, color:c.color, start:c.hour, end:c.hour});
+        if (last && last.text === c.text && last.color === c.color && !!last.fixed === !!c.fixed && last.end + 1 === c.hour) last.end = c.hour;
+        else out.push({text:c.text, color:c.color, fixed:!!c.fixed, start:c.hour, end:c.hour});
       }
       return out;
     });
@@ -1527,8 +1535,8 @@ function rtColInner(day, now){
   const slots = `<button class="tl-slots" data-rslot="${day}" aria-label="${RT_DAYS[day][0]}: tocar num horário livre"></button>`;
   const blks = blocks.map(b => {
     const len = b.end - b.start + 1;
-    return `<button class="tl-b${len === 1 ? ' one' : ''}${isToday && now.hour >= b.start && now.hour <= b.end ? ' cur' : ''}" style="--c:${b.color};--s:${b.start - RT_FIRST};--l:${len}" data-rcell="${day}_${b.start}_${b.end}" aria-label="${esc(b.text)}, ${RT_DAYS[day][0]}, das ${b.start}h às ${b.end + 1}h">
-      <b>${esc(b.text)}</b><small>${b.start}h – ${b.end + 1}h</small></button>`;
+    return `<button class="tl-b${len === 1 ? ' one' : ''}${b.fixed ? ' fix' : ''}${isToday && now.hour >= b.start && now.hour <= b.end ? ' cur' : ''}" style="--c:${b.color};--s:${b.start - RT_FIRST};--l:${len}" data-rcell="${day}_${b.start}_${b.end}" aria-label="${esc(b.text)}${b.fixed ? ' (fixo)' : ''}, ${RT_DAYS[day][0]}, das ${b.start}h às ${b.end + 1}h">
+      <b>${esc(b.text)}</b><small>${b.start}h – ${b.end + 1}h</small>${b.fixed ? `<svg class="lk" viewBox="0 0 24 24" aria-hidden="true">${ICONS.lockSm}</svg>` : ''}</button>`;
   }).join('');
   return slots + blks;
 }
@@ -1571,6 +1579,7 @@ function openRoutine(day, hour, end = hour){
   if (end === hour && c){ end = hour; while (data.routine.some(x => x.day === day && x.hour === end + 1 && x.text === c.text && x.color === c.color)) end++; }
   f.from.value = hour; f.to.value = end; rtPickLabels(); rtClosePop();
   f.text.value = c ? c.text : '';
+  f.fixed.checked = !!c?.fixed;
   rt = {days:new Set([day]), color: c ? c.color : RT_COLORS[0][1]};
   $('routineHead').textContent = RT_DAYS[day][0] + ', ' + hour + 'h';
   rtDrawForm(); $('routineDlg').showModal();
@@ -1598,7 +1607,7 @@ function applyRoutine(clear){
   for (const day of rt.days) for (let h = a; h <= b; h++){
     const id = 'r' + day + '_' + h, i = data.routine.findIndex(c => c.id === id);
     if (!text){ if (i >= 0) data.routine.splice(i, 1); }
-    else { const c = {id, day, hour:h, text, color:rt.color, updated:now}; i >= 0 ? data.routine[i] = c : data.routine.push(c); }
+    else { const c = {id, day, hour:h, text, color:rt.color, updated:now}; if (f.fixed.checked) c.fixed = true; i >= 0 ? data.routine[i] = c : data.routine.push(c); }
   }
   save(); $('routineDlg').close(); render();
 }
@@ -1627,7 +1636,7 @@ $('routineForm').addEventListener('submit', e => { e.preventDefault(); applyRout
 let rtDrag = null, rtDragEnd = 0;
 const rtFree = (day, a, b, s0, e0) => !data.routine.some(c => c.day === day && c.hour >= a && c.hour <= b && !(c.hour >= s0 && c.hour <= e0));
 document.addEventListener('pointerdown', e => {
-  const el = e.target.closest?.('.tl-b'); if (!el || e.button) return;
+  const el = e.target.closest?.('.tl-b'); if (!el || e.button || el.classList.contains('fix')) return;
   const [day, start, end] = el.dataset.rcell.split('_').map(Number);
   rtDrag = {el, day, start, end, y:e.clientY, id:e.pointerId, moved:false, shift:0, ok:true, rh:el.parentElement.querySelector('.tl-slots').offsetHeight / rtHours.length, time:el.querySelector('small')};
 });
