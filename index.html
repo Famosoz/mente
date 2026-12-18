@@ -174,7 +174,7 @@
   .quote{border-left:3px solid var(--accent);padding-left:12px}
   .todo .check{margin-top:2px}
   .todo.done .tx{text-decoration:line-through;color:var(--faint)}
-  .hr{padding:12px 0;cursor:pointer} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
+  .hr{padding:12px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y} .hr.press .tx{background:var(--muted)} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
 
   #view.wide{max-width:none;padding:12px;gap:10px}
@@ -2477,7 +2477,7 @@ document.addEventListener('keydown', e => {
     if (i === 0) return;
     const prev = blocks[i - 1];
     if (prev.type === 'img' || prev.type === 'table') return; // foto e tabela só saem pelos botões deles
-    if (prev.type === 'hr') return; // o tracinho só sai tocando nele
+    if (prev.type === 'hr') return; // o tracinho só sai segurando o dedo nele
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
     { const m = [...(prev.bold || []), ...shiftBold(b.bold, prev.text.length)]; if (m.length) prev.bold = m; }
@@ -2840,12 +2840,22 @@ addEventListener('popstate', e => {
   moving = true; render(); moving = false; syncBack();
 });
 
-// tocar no tracinho da nota apaga ele
-document.addEventListener('click', e => {
-  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed) return;
-  n.blocks.splice(+el.dataset.i, 1); if (!n.blocks.length) n.blocks.push(block());
-  $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
+// segurar o dedo no tracinho da nota apaga ele (um toque rápido não faz nada)
+let hrPress = null;
+const hrStop = () => { if (!hrPress) return; clearTimeout(hrPress.t); hrPress.el.classList.remove('press'); hrPress = null; };
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed || e.button) return;
+  hrStop(); el.classList.add('press');
+  hrPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
+    const n2 = note(); hrPress = null; if (!n2 || !el.isConnected) return;
+    navigator.vibrate?.(12);
+    n2.blocks.splice(+el.dataset.i, 1); if (!n2.blocks.length) n2.blocks.push(block());
+    $('blocks').innerHTML = n2.blocks.map(blockHtml).join(''); touch();
+  }, 450)};
 });
+document.addEventListener('pointermove', e => { if (hrPress && Math.hypot(e.clientX - hrPress.x, e.clientY - hrPress.y) > 10) hrStop(); });
+document.addEventListener('pointerup', hrStop); document.addEventListener('pointercancel', hrStop);
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.hr')) e.preventDefault(); });
 
 $('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
 // sempre que um bloco de foto aparece na tela, carrega a imagem
