@@ -359,6 +359,9 @@
   .rt-nowcard small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .rt-nowcard b{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rt-nowcard span{font-size:12px;color:var(--muted)}
+  .home-now{width:100%;margin:0;align-items:center;text-align:left;padding:8px 14px;cursor:pointer;font:inherit;color:inherit}
+  .app[data-page=inicio] .home-now{max-width:none;margin:0}
+  .home-now:hover{background:color-mix(in srgb,var(--text) 3%,var(--card))}
   .tl-wrap{--rh:clamp(26px,calc((100dvh - 190px)/16),52px);display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
   .tl-hours div{height:var(--rh);font-size:11px;color:var(--muted);text-align:right;padding-top:2px}
   .tl{position:relative;height:calc(var(--n) * var(--rh));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -549,6 +552,9 @@
     .app[data-page=inicio] .bar{padding-top:6px;padding-bottom:6px}
     .app[data-page=inicio] .head{margin:0!important}
     .app[data-page=inicio] .d-home{padding-top:6px;padding-bottom:6px}
+    .app[data-page=inicio] .home-now{padding:6px 14px}
+    .app[data-page=inicio] .home-now>div{flex-direction:row;align-items:baseline;gap:6px}
+    .app[data-page=inicio] .home-now span{display:none}
     .app[data-page=inicio] .d-home .d-text{min-height:30px;height:30px}
   }
 
@@ -572,13 +578,13 @@
   @media (min-width:1280px){
     .app[data-page=inicio]{--w:1400px}
     .app[data-page=inicio] #view{max-width:var(--w);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px;row-gap:14px;align-content:start}
-    .app[data-page=inicio] #view>:nth-child(-n+3){grid-column:1/-1}
+    .app[data-page=inicio] #view>:nth-child(-n+4){grid-column:1/-1}
     .app[data-page=inicio] .duo{display:contents}
-    .app[data-page=inicio] .goals{grid-column:1;grid-row:4}
-    .app[data-page=inicio] .duo>.mini{grid-column:2;grid-row:4}
-    .app[data-page=inicio] .duo>.g-dots{grid-column:1;grid-row:5}
-    .app[data-page=inicio] .duo>.today-ev{grid-column:2;grid-row:5}
-    .app[data-page=inicio] .d-home{grid-column:3;grid-row:4;align-self:stretch} /* acaba na mesma linha das metas e do calendário */
+    .app[data-page=inicio] .goals{grid-column:1;grid-row:5}
+    .app[data-page=inicio] .duo>.mini{grid-column:2;grid-row:5}
+    .app[data-page=inicio] .duo>.g-dots{grid-column:1;grid-row:6}
+    .app[data-page=inicio] .duo>.today-ev{grid-column:2;grid-row:6}
+    .app[data-page=inicio] .d-home{grid-column:3;grid-row:5;align-self:stretch} /* acaba na mesma linha das metas e do calendário */
     .app[data-page=inicio] .d-home .d-text{font-size:16px;line-height:1.7;padding-top:6px}
   }
   @media (max-width:900px){ .search{width:auto} .search span,.search kbd{display:none} }
@@ -1549,18 +1555,21 @@ function rtWeekHtml(now){
 function rtDayHtml(day, now, hasCard){
   return `<div class="tl-wrap${hasCard ? ' wc' : ''}" style="--n:${rtHours.length}">${rtHoursCol()}<div class="tl">${rtColInner(day, now)}</div></div>`;
 }
+// cartão "Agora / Depois": a atividade da hora e a próxima do dia (a mesma peça na Rotina e no Início)
+function rtNowCard(now, home){
+  rtMemo = rtMemo || null;
+  const bl = rtBlocks(now.day), cur = bl.find(b => now.hour >= b.start && now.hour <= b.end), next = bl.find(b => b.start > now.hour);
+  const left = cur ? cur.end + 1 - now.hour : 0;
+  const inner = `<div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h · falta${left > 1 ? 'm' : ''} ${left}h</span>` : ''}</div>
+      ${next ? `<div class="nx"><small>Depois</small><b>${esc(next.text)}</b><span>às ${next.start}h</span></div>` : ''}`;
+  return home ? `<button type="button" class="rt-nowcard home-now" data-go="rotina" data-stamp="${now.day}_${now.hour}" aria-label="Rotina: agora ${cur ? esc(cur.text) : 'livre'}${next ? ', depois ' + esc(next.text) + ' às ' + next.start + 'h' : ''}">${inner}</button>` : `<div class="rt-nowcard">${inner}</div>`;
+}
+const homeNowCard = () => { rtMemo = null; return rtNowCard(rtNow(), true); };
 function rotinaView(){
   rtMemo = null;
   const now = rtNow(); rtStamp = now.day + '_' + now.hour;
   const day = rtSel !== null && rtSelOn === dayNum() ? rtSel : now.day;
-  // cartão "Agora / Depois" (só olhando o dia de hoje)
-  let card = '';
-  if (day === now.day && data.routine.length){
-    const bl = rtBlocks(now.day), cur = bl.find(b => now.hour >= b.start && now.hour <= b.end), next = bl.find(b => b.start > now.hour);
-    const left = cur ? cur.end + 1 - now.hour : 0;
-    card = `<div class="rt-nowcard"><div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h · falta${left > 1 ? 'm' : ''} ${left}h</span>` : ''}</div>
-      ${next ? `<div class="nx"><small>Depois</small><b>${esc(next.text)}</b><span>às ${next.start}h</span></div>` : ''}</div>`;
-  }
+  const card = day === now.day && data.routine.length ? rtNowCard(now, false) : ''; // só olhando o dia de hoje
   const chips = RT_DAYS.map(([l, s], i) => {
     const cols = [...new Set(rtBlocks(i).map(b => b.color))].slice(0, 4);
     return `<button class="${i === day ? 'on' : ''}${i === now.day ? ' today' : ''}" data-rsel="${i}" aria-pressed="${i === day}" aria-label="${l}">${s}<span class="rt-dots">${cols.map(c => `<i style="--c:${c}"></i>`).join('')}</span></button>`;
@@ -1681,6 +1690,11 @@ let rtRaf = 0; // vários avisos de redimensionamento seguidos viram um ajuste s
 const rtRefit = () => { if (rtRaf) return; rtRaf = requestAnimationFrame(() => { rtRaf = 0; if (page === 'rotina' && !document.querySelector('dialog[open]')) rtFit(); }); };
 addEventListener('resize', rtRefit); addEventListener('orientationchange', rtRefit); window.visualViewport?.addEventListener('resize', rtRefit);
 function rtTick(){
+  if (page === 'inicio' && !document.hidden){ // no Início só troca o cartão quando a hora vira (sem redesenhar a tela, para não atrapalhar o que você digita)
+    const el = document.querySelector('.home-now'), n = rtNow();
+    if (el && el.dataset.stamp !== n.day + '_' + n.hour) el.outerHTML = homeNowCard();
+    return;
+  }
   if (document.hidden || page !== 'rotina' || rtDrag || document.querySelector('dialog[open]')) return;
   const n = rtNow();
   if (rtStamp && rtStamp !== n.day + '_' + n.hour) return render(); // virou a hora (ou o dia): redesenha
@@ -1703,6 +1717,7 @@ function views(){
     <form class="card bar" data-form="quick">
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
       <button class="pill">Adicionar</button></form>
+    ${homeNowCard()}
     <div class="head" style="margin:6px 0 0"><h2>Notas fixadas</h2><span class="count">${recent.length}</span>
       <button class="link" data-go="notas">Ver todas</button></div>
     ${recent.length ? `<div class="grid notes4">${recent.map(noteCard).join('')}</div>` : empty('Nenhuma nota fixada. Toque na estrela de uma nota para fixar.')}
