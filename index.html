@@ -2869,7 +2869,7 @@ document.addEventListener('visibilitychange', () => {
     if (finOpen){ flushSave(); leaveNote(); finOpen = false; finMode = ''; finMsg = ''; finKey = null; page = 'financas'; render(); } // em segundo plano, Finanças tranca
     return;
   }
-  if (hiddenAt && Date.now() - hiddenAt >= 15000 && page !== 'inicio'){ flushSave(); go('inicio'); }
+  if (hiddenAt && Date.now() - hiddenAt >= 15000 && !['inicio', 'notas', 'calendario', 'rotina'].includes(page)){ flushSave(); go('inicio'); } // Notas, Calendário e Rotina ficam onde estavam
   hiddenAt = 0;
 });
 addEventListener('resize', () => { drawGoals(); drawBig(); fitHome(); });
