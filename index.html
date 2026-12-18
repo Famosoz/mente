@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4f4f2">
 <meta name="apple-mobile-web-app-title" content="MENTE">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-maskable-512.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>MENTE</title>
 <meta name="description" content="MENTE: notas, listas e quadros num só lugar, no celular e no computador.">
@@ -542,6 +542,9 @@
   .day-tip p{display:flex;align-items:center;gap:7px;line-height:1.5}
   .day-tip p i{width:7px;height:7px;border-radius:50%;background:var(--c,var(--muted));flex:none}
   .day-tip p.none{color:var(--muted)}
+
+  /* calendários (mini e grande): fonte tradicional do sistema, mais nítida em tamanho pequeno que a fonte geométrica do resto do app */
+  .mini,.mini button,.cal,.cal button,.cal-head h2{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;-webkit-font-smoothing:auto}
 </style>
 </head>
 <body>
