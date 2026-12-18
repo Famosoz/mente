@@ -545,7 +545,7 @@
   .app[data-page=rotina] #view>*{flex:none}
   .app[data-page=inicio] #view>.d-home{flex:1 0 auto}
   .d-home .d-text{flex:1}
-  .d-home .d-text{scrollbar-width:none;-ms-overflow-style:none} /* sem barra de rolagem à mostra no diário do Início (o texto continua rolando) */
+  .d-home .d-text{overscroll-behavior:none;scrollbar-width:none;-ms-overflow-style:none} /* sem barra de rolagem à mostra no diário do Início (o texto continua rolando) */
   .d-home .d-text::-webkit-scrollbar{display:none}
   /* telas baixas: aperta o Início para caber mais */
   @media (max-height:740px){
