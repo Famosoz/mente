@@ -2822,7 +2822,12 @@ document.addEventListener('submit', e => {
   if (!title) return;
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
   else if (kind === 'media') data.media.push({id:uid(), title, kind: ['series', 'movie'].includes(e.submitter?.value) ? e.submitter.value : 'book', status:0, updated:Date.now()});
-  else if (kind === 'quick') data.notes.push({id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block('p', title)]}); // o que se escreve na "Nova nota" do Início vira texto da nota; o título fica "Sem título"
+  else if (kind === 'quick'){ // o que se escreve na "Nova nota" do Início vira texto da nota (título "Sem título") e a nota já abre
+    const n = {id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block('p', title)]};
+    data.notes.push(n); backTo = 'inicio'; noteId = n.id; current = 0; page = 'notas'; save(); render();
+    const t = txAt(0); if (t){ t.focus(); const r = document.createRange(); r.selectNodeContents(t); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+    return;
+  }
   save();
   fitLock = true;
   render();
@@ -3092,7 +3097,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219131145'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219131448'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
