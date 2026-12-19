@@ -170,7 +170,10 @@
   .b:focus-within .bh,.b:focus-within .bh:hover{opacity:0} /* digitando neste bloco: a alça some (a margem continua pegando o arrasto) */
   .b.lift{z-index:3;opacity:.6;background:color-mix(in srgb,var(--muted) 14%,var(--card));border-radius:8px;touch-action:none}
   #blocks.dragging,#blocks.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
-  .b.sel{background:color-mix(in srgb,#2383e2 24%,transparent);border-radius:6px}
+  /* linhas marcadas ficam como o texto selecionado do navegador (sem a caixa azul ao redor do bloco) */
+  .b.sel .tx{flex:0 1 auto;background:#3367d6;color:#fff;border-radius:0}
+  .b.sel.hr .tx{flex:1 1 auto}
+  .b.sel.img img,.b.sel.tbl table,.b.sel.pg .pgt{outline:2px solid #3367d6;outline-offset:2px}
   #blocks.msing,#blocks.msing *{user-select:none;-webkit-user-select:none}
   #msbar,#mschip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:2px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 22px #0003;font-size:13px;white-space:nowrap}
   #mschip{padding:4px}
@@ -3126,6 +3129,10 @@ document.addEventListener('pointermove', e => {
   if (msDown.touch && !msDown.armed && !msDrag){ if (Math.hypot(e.clientX - msDown.x, e.clientY - msDown.y) > 10){ clearTimeout(msDown.t); msDown = null; } return; }
   if (!msDown.touch && !(e.buttons & 1)) return;
   const j = msBlockAt(e.clientY); if (j < 0) return;
+  if (!ms){ // escorregar um pouco para a linha vizinha ao selecionar um texto não vira seleção de blocos: só quando o mouse sai de verdade (20 px) da linha de origem
+    const sb = document.querySelector(`#blocks > .b[data-i="${msDown.i}"]`)?.getBoundingClientRect();
+    if (!sb || (e.clientY > sb.top - 20 && e.clientY < sb.bottom + 20)) return;
+  }
   if (j !== msDown.i || ms){ msDrag = true; msSet(msDown.i, j); }
 });
 const msUp = () => { if (msDown) clearTimeout(msDown.t); msDown = null; const r = msRange(), was = msDrag; msDrag = false; $('blocks')?.classList.remove('msing'); if (was && r && r[0] === r[1]){ ms = null; msPaint(); } }; // arrastou e acabou na mesma linha: volta ao normal
@@ -3211,7 +3218,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219152421'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219155141'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
