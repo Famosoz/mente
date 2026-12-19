@@ -3053,6 +3053,16 @@ function bDrop(cancel){
   const [blk] = n.blocks.splice(d.i, 1); n.blocks.splice(k, 0, blk); current = k;
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
+// fechar o teclado (botão voltar/⌄ do celular) não tira o cursor do texto: quando a tela volta ao tamanho cheio, o campo perde o foco e o ponteiro some
+{
+  const vv = window.visualViewport; let lo = vv ? vv.height : innerHeight; // menor altura da tela desde que o campo ganhou foco (= teclado aberto)
+  const editing = () => document.activeElement?.matches?.('[contenteditable], input, textarea') ? document.activeElement : null;
+  document.addEventListener('focusin', () => { lo = vv ? vv.height : innerHeight; });
+  vv?.addEventListener('resize', () => {
+    const h = vv.height, el = editing(); if (!el) return;
+    if (h < lo) lo = h; else if (h > lo + 120){ lo = h; el.blur(); getSelection()?.removeAllRanges(); }
+  });
+}
 document.addEventListener('mousedown', e => { if (e.target.closest?.('.bh')) e.preventDefault(); }); // não selecionar texto nem tirar o foco ao pegar a alça
 document.addEventListener('pointerdown', e => {
   bSkip = false;
@@ -3100,7 +3110,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219131751'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219132129'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
