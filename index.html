@@ -2957,6 +2957,26 @@ function atMidnight(){
   setTimeout(() => { newDay(); atMidnight(); }, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n + 500);
 }
 atMidnight();
+
+// atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
+const BUILD = '20261218222944'; // o carimbo é trocado a cada publicação
+function reloadApp(){ location.reload(); }
+let updBusy = false;
+async function checkUpdate(){
+  if (updBusy || !navigator.onLine) return; updBusy = true;
+  try {
+    const r = await fetch('index.html?c=' + Date.now(), {cache:'no-store'}); if (!r.ok) return;
+    const live = (await r.text()).match(/\bBUILD = '([^']*)'/)?.[1];
+    if (!live || live === BUILD) return;
+    const a = document.activeElement;
+    if (a?.matches?.('input, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return; // está escrevendo: tenta de novo daqui a pouco
+    await persist(); reloadApp();
+  } catch (e) {} finally { updBusy = false; }
+}
+setTimeout(checkUpdate, 3000);
+addEventListener('online', checkUpdate);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 3 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
 // "Nova nota" do Início: o teclado só cobre a tela, não a redimensiona (assim nada se mexe nem se refaz); nas outras telas o teclado continua empurrando o conteúdo
 function setKeyboard(mode){
