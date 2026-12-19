@@ -84,6 +84,7 @@
   dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;width:min(520px,92vw);margin:12vh auto;padding:10px}
   dialog::backdrop{background:#000a}
   dialog input{width:100%;padding:10px 12px;border-bottom:1px solid var(--line)}
+  html:has(#palette[open]){overflow:hidden} /* a tela de trás não rola com a busca aberta */
   #results{max-height:46vh;overflow:auto;padding-top:6px}
   @media (max-width:600px){ #palette{margin:56px auto 0} #results{max-height:215px} } /* no celular a busca abre compacta, em tamanho fixo: não depende da altura da tela, que encolhe quando o teclado abre */
   #results .nav span{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -898,7 +899,7 @@ const plural = (n, one, many) => n === 1 ? one : many;
 
 const gStat = (svg, n, label) => `<span class="g-stat ${n ? 'hot' : ''}" role="img" aria-label="${label}">${svg}<span aria-hidden="true">${n}</span></span>`;
 const gFlame = st => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`);
-const gTrophy = st => gStat(G_TROPHY, st.record, `Recorde: ${st.record} ${plural(st.record, 'dia', 'dias')}`);
+const gTrophy = st => gStat(G_TROPHY, st.total, `Total: ${st.total} ${plural(st.total, 'vez marcada', 'vezes marcadas')}`); // o troféu conta quantas vezes marcou
 
 const dayLabels = new Map(), dayFmt = new Intl.DateTimeFormat('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 const dayLabel = d => { let t = dayLabels.get(d); if (t === undefined) dayLabels.set(d, t = dayFmt.format(dayDate(d))); return t; };
@@ -914,7 +915,7 @@ function drawGoal(card){
   const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
   const tick = (card.clientWidth - 40) / 7 >= 24; // o ✓ só cabe em quadrado grande
   card.innerHTML = `<span class="g-name">${esc(goal.name)}</span>
-    <div class="g-top"><div class="g-stats">${gFlame(st)}${gTrophy(st)}</div>
+    <div class="g-top"><div class="g-stats">${gTrophy(st)}${gFlame(st)}</div>
       <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
 }
@@ -1050,7 +1051,7 @@ function drawBig(){
     const goal = list.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id)), done = st.set.has(st.today);
     const day = dayDate(st.today).getUTCDate(), pct = Math.round(st.month / day * 100);
     card.innerHTML = `<div class="g-top"><div><span class="g-name">${esc(goal.name)}</span>
-        <div class="g-stats">${gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`)}${gTrophy(st)}</div></div>
+        <div class="g-stats">${gTrophy(st)}${gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`)}</div></div>
         <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
       ${gWeeks(goal, st, card.clientWidth - 34, 24, 4)}
       <div class="g-bar" role="img" aria-label="${pct}% dos dias deste mês"><i style="width:${pct}%"></i></div>
@@ -2763,7 +2764,14 @@ $('palette').addEventListener('click', e => {
   const r = e.currentTarget.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.currentTarget.close();
 });
-function openSearch(){ if ($('palette').open) return; $('q').value = ''; search(); $('palette').showModal(); }
+// com a busca aberta o teclado só cobre a tela (não a redimensiona), então a tela de trás não mexe; ao fechar volta ao normal
+function openSearch(){
+  if ($('palette').open) return;
+  $('q').value = ''; search();
+  clearTimeout(kbTimer); setKeyboard('overlays-content');
+  $('palette').showModal();
+}
+$('palette').addEventListener('close', scheduleKeyboardRestore);
 
 $('openSearch').innerHTML = `${icon('search')}<kbd>Ctrl K</kbd>`;
 $('openSearch').onclick = openSearch;
