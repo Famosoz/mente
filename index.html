@@ -493,6 +493,15 @@
   .g-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px}
   .g-totals div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
   .g-totals b{font-size:18px;color:var(--text)}
+  .g-links{display:flex;gap:16px}
+  .g-links .link{margin-left:0}
+  #histDlg h3{padding:8px 12px;font-size:16px}
+  #histList{max-height:52vh;overflow:auto;padding:4px 12px}
+  .h-row{display:flex;flex-direction:column;gap:2px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .h-row:last-child{border-bottom:0}
+  .h-row small{color:var(--muted);font-weight:400}
+  .h-row span{font-size:13px;color:var(--muted)}
+  .h-none{padding:12px 0;color:var(--muted);font-size:13px}
   .g-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}
   #goalDlg h3{padding:8px 12px;font-size:16px}
   .goal-none{display:grid;place-items:center;text-align:center;color:var(--muted);font-size:12px}
@@ -703,6 +712,11 @@
     <div class="dlg-actions"><button type="button" class="link" data-meta="remove" style="margin-right:auto">Excluir</button><button type="button" class="link" data-meta="cancel">Cancelar</button><button class="pill">Salvar</button></div>
   </form>
 </dialog>
+<dialog id="histDlg" tabindex="-1">
+  <h3 id="histHead"></h3>
+  <div id="histList"></div>
+  <div class="dlg-actions"><button type="button" class="pill" data-meta="histclose">Fechar</button></div>
+</dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
   <div class="dlg-actions"><button type="button" class="link" id="askNo" autofocus>Cancelar</button><button type="button" class="pill" id="askYes"></button></div>
@@ -874,21 +888,63 @@ const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMon
 const dayDate = n => new Date(n * 864e5); // ler sempre em UTC
 const goalDays = id => data.goals.find(g => g.id === id)?.days || [];
 
-function goalStats(days){
+function goalStats(days, hist){
   const set = new Set(days), today = dayNum(), month = dayDate(today).toISOString().slice(0,7);
   let streak = 0, record = 0, run = 0, prev = null;
   for (let d = set.has(today) ? today : today - 1; set.has(d); d--) streak++;
   for (const d of days){ run = d === prev + 1 ? run + 1 : 1; record = Math.max(record, run); prev = d; }
-  return {set, today, streak, record:Math.max(record, streak), total:days.length,
+  const old = Object.values(hist || {}); // meses antigos já guardados no histórico
+  return {set, today, streak, record:Math.max(record, streak, ...old.map(h => h.rec)), total:days.length + old.reduce((a, h) => a + h.n, 0),
     month:days.filter(d => dayDate(d).toISOString().startsWith(month)).length};
+}
+// Histórico: os dias soltos ficam guardados por ~13 meses (é o que o quadro de quadradinhos mostra); os meses mais antigos viram uma linha só
+// em g.hist = {'2026-05': {n: dias marcados no mês, rec: maior sequência atingida no mês}} e nada se perde: total e recorde continuam somando tudo
+const goalHist = id => data.goals.find(g => g.id === id)?.hist;
+const monthKey = d => dayDate(d).toISOString().slice(0, 7);
+const monthFirst = d => d - dayDate(d).getUTCDate() + 1;
+function archiveGoal(g){
+  const days = [...(g.days || [])].sort((a, b) => a - b); if (!days.length) return false;
+  const today = dayNum(), set = new Set(days);
+  let start = today; for (let d = set.has(today) ? today : today - 1; set.has(d); d--) start = d; // início da ofensiva de agora: não pode ser cortada
+  let cut = monthFirst(Math.min(today - 400, start));
+  while (set.has(cut - 1) && set.has(cut)) cut = monthFirst(cut - 1); // uma sequência não pode ficar partida no meio
+  if (!days.some(d => d < cut)) return false;
+  const n = {}, rec = {}; let run = 0, prev = null;
+  for (const d of days){
+    run = d === prev + 1 ? run + 1 : 1; prev = d;
+    if (d >= cut) break;
+    const k = monthKey(d); n[k] = (n[k] || 0) + 1; rec[k] = Math.max(rec[k] || 0, run);
+  }
+  g.hist ||= {};
+  for (const k in n) g.hist[k] = {n:Math.max(g.hist[k]?.n || 0, n[k]), rec:Math.max(g.hist[k]?.rec || 0, rec[k])};
+  g.days = days.filter(d => d >= cut); g.updated = Date.now();
+  return true;
+}
+function archiveGoals(){ let ch = false; for (const g of data.goals) if (archiveGoal(g)) ch = true; if (ch) save(); }
+// uma linha por mês, do mais novo ao mais antigo: dias no mês / total até ali / recorde do mês
+function goalMonths(g){
+  const m = {}, days = [...(g.days || [])].sort((a, b) => a - b);
+  for (const k in (g.hist || {})) m[k] = {n:g.hist[k].n, rec:g.hist[k].rec};
+  let run = 0, prev = null; const live = {};
+  for (const d of days){ run = d === prev + 1 ? run + 1 : 1; prev = d; const k = monthKey(d); const x = live[k] ||= {n:0, rec:0}; x.n++; x.rec = Math.max(x.rec, run); }
+  for (const k in live) m[k] = {n:Math.max(m[k]?.n || 0, live[k].n), rec:Math.max(m[k]?.rec || 0, live[k].rec)};
+  let total = 0;
+  return Object.keys(m).sort().map(k => ({k, n:m[k].n, rec:m[k].rec, total:(total += m[k].n)})).reverse();
+}
+function openHist(id){
+  const g = data.goals.find(x => x.id === id), goal = goalList().find(x => x.id === id); if (!g || !goal) return;
+  $('histHead').textContent = `Histórico · ${goal.name}`;
+  const name = k => { const t = new Date(k + '-01T12:00:00Z').toLocaleDateString('pt-BR', {month:'long', year:'numeric', timeZone:'UTC'}); return t[0].toUpperCase() + t.slice(1); };
+  const rows = goalMonths(g);
+  $('histList').innerHTML = rows.length ? rows.map(r => `<div class="h-row"><b>${name(r.k)}${r.k === monthKey(dayNum()) ? ' <small>(agora)</small>' : ''}</b><span>${r.n} ${plural(r.n, 'dia', 'dias')} · total ${r.total} · recorde ${r.rec}</span></div>`).join('') : '<p class="h-none">Nada marcado ainda.</p>';
+  $('histDlg').showModal();
 }
 function toggleGoalDay(id, day){
   const today = dayNum(); if (day > today) return;
   let g = data.goals.find(x => x.id === id);
   if (!g) data.goals.push(g = {id, days:[], updated:0});
-  g.days = (g.days.includes(day) ? g.days.filter(d => d !== day) : [...g.days, day])
-    .filter(d => d > today - 400).sort((a,b) => a - b);
-  g.updated = Date.now(); save();
+  g.days = (g.days.includes(day) ? g.days.filter(d => d !== day) : [...g.days, day]).sort((a,b) => a - b);
+  g.updated = Date.now(); archiveGoal(g); save();
 }
 
 const gSvg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -909,7 +965,7 @@ function gDay(goal, st, d, tick){
   return `<button class="g-day ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${d}" ${d > st.today ? 'disabled' : ''} aria-pressed="${done}" aria-label="${label}, ${done ? 'feito' : 'não feito'}">${done && tick ? G_CHECK : ''}</button>`;
 }
 function drawGoal(card){
-  const goal = goalList().find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id));
+  const goal = goalList().find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id), goalHist(card.dataset.card));
   const done = st.set.has(st.today);
   const now = dayDate(st.today), start = st.today - now.getUTCDate() + 1;
   const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
@@ -1048,14 +1104,14 @@ function goalsPage(){
 function drawBig(){
   const list = goalList();
   $('view').querySelectorAll('.gbig').forEach(card => {
-    const goal = list.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id)), done = st.set.has(st.today);
+    const goal = list.find(g => g.id === card.dataset.card), st = goalStats(goalDays(goal.id), goalHist(goal.id)), done = st.set.has(st.today);
     const day = dayDate(st.today).getUTCDate(), pct = Math.round(st.month / day * 100);
     card.innerHTML = `<div class="g-top"><div><span class="g-name">${esc(goal.name)}</span>
         <div class="g-stats">${gTrophy(st)}${gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`)}</div></div>
         <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
       ${gWeeks(goal, st, card.clientWidth - 34, 24, 4)}
       <div class="g-bar" role="img" aria-label="${pct}% dos dias deste mês"><i style="width:${pct}%"></i></div>
-      <div class="g-foot"><span>${pct}% dos dias deste mês</span><button class="link" data-meta="edit" data-id="${goal.id}">Editar</button></div>
+      <div class="g-foot"><span>${pct}% dos dias deste mês</span><span class="g-links"><button class="link" data-meta="hist" data-id="${goal.id}">Histórico</button><button class="link" data-meta="edit" data-id="${goal.id}">Editar</button></span></div>
       <div class="g-totals"><div><b>${st.month}</b>Este mês</div><div><b>${st.total}</b>Total</div><div><b>${st.record}</b>Recorde</div></div>`;
   });
 }
@@ -1087,10 +1143,12 @@ async function metaClick(d){
   if (d.goalcolor){ goalColor = d.goalcolor; return paintGoalColors(); }
   if (d.meta === 'new') return openGoal();
   if (d.meta === 'edit') return openGoal(d.id);
+  if (d.meta === 'hist') return openHist(d.id);
+  if (d.meta === 'histclose') return $('histDlg').close();
   if (d.meta === 'cancel') return $('goalDlg').close();
   if (d.meta === 'remove' && editGoal && await ask(`Excluir a meta "${editGoal.name}" e o histórico dela?`, 'Excluir')){
     const id = editGoal.id;
-    if (DEFAULT_GOALS.some(g => g.id === id)) Object.assign(goalRecord(id), {removed:true, days:[], updated:Date.now()});
+    if (DEFAULT_GOALS.some(g => g.id === id)) Object.assign(goalRecord(id), {removed:true, days:[], hist:{}, updated:Date.now()});
     else data.goals = data.goals.filter(g => g.id !== id);
     goalAt = 0; save(); $('goalDlg').close(); render();
   }
@@ -2949,7 +3007,7 @@ new MutationObserver(loadPhotos).observe($('view'), {childList:true, subtree:tru
 let shownDay = dayNum();
 function newDay(){
   if (dayNum() === shownDay) return;
-  shownDay = dayNum();
+  shownDay = dayNum(); archiveGoals();
   document.activeElement?.matches('input, textarea, [contenteditable="plaintext-only"]') ? (drawGoals(), drawBig()) : render();
 }
 function atMidnight(){
@@ -2959,7 +3017,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261218223243'; // o carimbo é trocado a cada publicação
+const BUILD = '20261218224507'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
@@ -3085,7 +3143,7 @@ $('view').addEventListener('input', e => { if (e.target.id === 'dsearch') search
 // quando a barra termina de abrir ou fechar, redesenha o que depende da largura
 $('app').addEventListener('transitionend', e => { if (e.target === $('app')){ drawGoals(); drawBig(); fitHome(); } });
 
-dataReady.then(() => { render(); setTimeout(() => $('app').classList.add('anim'), 100); }, e => {
+dataReady.then(() => { archiveGoals(); render(); setTimeout(() => $('app').classList.add('anim'), 100); }, e => {
   console.warn('Dados:', e?.name || e);
   $('view').innerHTML = empty('Não consegui abrir seus dados. Feche o app e abra de novo. Nada foi apagado.');
 });
