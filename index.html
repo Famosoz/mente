@@ -85,6 +85,7 @@
   dialog::backdrop{background:#000a}
   dialog input{width:100%;padding:10px 12px;border-bottom:1px solid var(--line)}
   #results{max-height:46vh;overflow:auto;padding-top:6px}
+  @media (max-width:600px){ #palette{margin:56px auto 0} #results{max-height:215px} } /* no celular a busca abre compacta, em tamanho fixo: não depende da altura da tela, que encolhe quando o teclado abre */
   #results .nav span{display:flex;flex-direction:column;gap:1px;min-width:0}
   #results .nav b{font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #results .nav small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
