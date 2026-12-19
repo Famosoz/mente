@@ -171,9 +171,10 @@
   .b.lift{z-index:3;opacity:.6;background:color-mix(in srgb,var(--muted) 14%,var(--card));border-radius:8px;touch-action:none}
   #blocks.dragging,#blocks.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
   /* linhas marcadas ficam como o texto selecionado do navegador (sem a caixa azul ao redor do bloco) */
-  .b.sel .tx{flex:0 1 auto;background:#3367d6;color:#fff;border-radius:0}
-  .b.sel.hr .tx{flex:1 1 auto}
-  .b.sel.img img,.b.sel.tbl table,.b.sel.pg .pgt{outline:2px solid #3367d6;outline-offset:2px}
+  ::highlight(msel){background-color:#3367d6;color:#fff} /* só pinta o texto das linhas marcadas: nada muda de tamanho nem de lugar */
+  .msfb .b.sel .tx{background:#3367d6;color:#fff} /* navegador sem esse recurso */
+  .b.sel.hr .tx{background:#3367d6}
+  .b.sel.img img,.b.sel.tbl table{outline:2px solid #3367d6;outline-offset:2px}
   #blocks.msing,#blocks.msing *{user-select:none;-webkit-user-select:none}
   #msbar,#mschip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:2px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 22px #0003;font-size:13px;white-space:nowrap}
   #mschip{padding:4px}
@@ -3082,19 +3083,25 @@ const msRange = () => ms ? [Math.min(ms.a, ms.b), Math.max(ms.a, ms.b)] : null;
 const msBlockAt = y => { const bs = [...document.querySelectorAll('#blocks > .b')]; if (!bs.length) return -1; for (const b of bs) if (y < b.getBoundingClientRect().bottom) return +b.dataset.i; return +bs.at(-1).dataset.i; };
 function msText(){
   const n = note(), r = msRange(); if (!n || !r) return '';
-  return n.blocks.slice(r[0], r[1] + 1).map(b => b.type === 'hr' ? '' : b.type === 'img' ? '' : b.type === 'page' ? (data.notes.find(x => x.id === b.page)?.title || 'Sem título')
-    : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : (b.text || '')).join('\n');
+  return n.blocks.slice(r[0], r[1] + 1).map(b => b.type === 'hr' ? '' : b.type === 'img' ? '' : b.type === 'page' ? null
+    : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : (b.text || '')).filter(t => t !== null).join('\n');
 }
 function msPaint(){
   const r = msRange();
-  document.querySelectorAll('#blocks > .b').forEach(b => b.classList.toggle('sel', !!r && +b.dataset.i >= r[0] && +b.dataset.i <= r[1]));
+  const rows = [...document.querySelectorAll('#blocks > .b')];
+  rows.forEach(b => b.classList.toggle('sel', !!r && +b.dataset.i >= r[0] && +b.dataset.i <= r[1]));
+  if (window.CSS?.highlights && window.Highlight){
+    const rg = rows.filter(b => b.classList.contains('sel') && !b.matches('.hr, .pg, .img, .tbl')).map(b => { const q = document.createRange(); q.selectNodeContents(b.querySelector('.tx')); return q; });
+    if (rg.length) CSS.highlights.set('msel', new Highlight(...rg)); else CSS.highlights.delete('msel');
+  } else $('blocks')?.classList.toggle('msfb', !!r);
   $('mschip')?.remove();
   let bar = $('msbar');
   if (!r){ bar?.remove(); return; }
   if (!bar){ document.body.insertAdjacentHTML('beforeend', '<div id="msbar" role="toolbar" aria-label="Linhas selecionadas"><span id="msn"></span><button type="button" data-ms="up" aria-label="Incluir a linha de cima">↑</button><button type="button" data-ms="down" aria-label="Incluir a linha de baixo">↓</button><button type="button" data-ms="all">Tudo</button><button type="button" data-ms="copy">Copiar</button><button type="button" data-ms="del">Apagar</button><button type="button" data-ms="x" aria-label="Cancelar seleção">✕</button></div>'); bar = $('msbar'); }
-  $('msn').textContent = r[1] - r[0] + 1 + (r[1] > r[0] ? ' linhas' : ' linha');
+  const cnt = rows.filter(b => b.classList.contains('sel') && !b.classList.contains('pg')).length; // páginas passam direto, não contam
+  $('msn').textContent = cnt + (cnt === 1 ? ' linha' : ' linhas');
 }
-function msClear(){ if (!ms && !msDrag) return; ms = null; msDrag = false; $('blocks')?.classList.remove('msing'); msPaint(); }
+function msClear(){ if (!ms && !msDrag) return; CSS.highlights?.delete('msel'); ms = null; msDrag = false; $('blocks')?.classList.remove('msing'); msPaint(); }
 function msSet(a, b){
   ms = {a, b}; $('blocks')?.classList.add('msing');
   if (document.activeElement?.closest?.('#blocks .tx')) document.activeElement.blur();
@@ -3103,13 +3110,11 @@ function msSet(a, b){
 async function msCopy(){ const t = msText(); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } }
 async function msDelete(){
   const n = note(), r = msRange(); if (!n || !r || n.trashed) return msClear();
-  const gone = n.blocks.slice(r[0], r[1] + 1);
-  if (gone.some(b => b.type === 'page' || b.type === 'img') && !await ask('Apagar essas linhas? Páginas vão para a Lixeira e fotos são excluídas.', 'Apagar')) return;
-  gone.forEach(b => {
-    if (b.type === 'page'){ const sub = data.notes.find(x => x.id === b.page); if (sub){ sub.trashed = true; sub.pinned = false; sub.updated = Date.now(); } }
-    else if (b.type === 'img' && b.img){ photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); }
-  });
-  n.blocks.splice(r[0], r[1] - r[0] + 1); if (!n.blocks.length) n.blocks.push(block());
+  const gone = n.blocks.slice(r[0], r[1] + 1).filter(b => b.type !== 'page'); // páginas não entram na seleção: continuam onde estão
+  if (!gone.length) return msClear();
+  if (gone.some(b => b.type === 'img') && !await ask('Apagar essas linhas? As fotos serão excluídas.', 'Apagar')) return;
+  gone.forEach(b => { if (b.type === 'img' && b.img){ photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); } });
+  n.blocks = n.blocks.filter((b, i) => i < r[0] || i > r[1] || b.type === 'page'); if (!n.blocks.length) n.blocks.push(block());
   current = Math.min(r[0], n.blocks.length - 1); msClear();
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
@@ -3218,7 +3223,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219155141'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219155754'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
