@@ -166,6 +166,7 @@
   .b .bh{position:absolute;left:-16px;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;color:var(--faint);opacity:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
   .b .bh svg{width:10px;height:16px;fill:currentColor;stroke:none}
   @media (hover:hover){ .b:hover .bh{opacity:.7} .b .bh:hover{opacity:1;color:var(--text)} }
+  @media (pointer:coarse){ .b .bh{display:none} } /* no celular não tem as bolinhas: é só pressionar o bloco */
   .b:focus-within .bh,.b:focus-within .bh:hover{opacity:0} /* digitando neste bloco: a alça some (a margem continua pegando o arrasto) */
   .b.lift{z-index:3;opacity:.6;background:color-mix(in srgb,var(--muted) 14%,var(--card));border-radius:8px;touch-action:none}
   #blocks.dragging,#blocks.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
@@ -2821,7 +2822,7 @@ document.addEventListener('submit', e => {
   if (!title) return;
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
   else if (kind === 'media') data.media.push({id:uid(), title, kind: ['series', 'movie'].includes(e.submitter?.value) ? e.submitter.value : 'book', status:0, updated:Date.now()});
-  else if (kind === 'quick') data.notes.push({id:uid(), title, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]});
+  else if (kind === 'quick') data.notes.push({id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block('p', title)]}); // o que se escreve na "Nova nota" do Início vira texto da nota; o título fica "Sem título"
   save();
   fitLock = true;
   render();
@@ -2992,7 +2993,7 @@ addEventListener('popstate', e => {
 let hrPress = null;
 const hrStop = () => { if (!hrPress) return; clearTimeout(hrPress.t); hrPress.el.classList.remove('press'); hrPress = null; };
 document.addEventListener('pointerdown', e => {
-  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed || e.button || e.target.closest('.bh')) return;
+  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed || e.button || e.pointerType === 'touch' || e.target.closest('.bh')) return;
   hrStop(); el.classList.add('press');
   hrPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
     const n2 = note(); hrPress = null; if (!n2 || !el.isConnected) return;
@@ -3028,14 +3029,20 @@ function bTick(){ // perto da borda da tela, rola sozinho
 }
 function bStart(el, y, now){
   const n = note(); if (!n || n.trashed || !el.isConnected) return;
-  bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY};
+  bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY, moved:false};
+  if (document.activeElement?.closest?.('#blocks')) document.activeElement.blur(); getSelection()?.removeAllRanges(); // segurar o texto não deve selecionar nem abrir o teclado
   el.classList.add('lift'); $('blocks').classList.add('dragging'); bSkip = true; navigator.vibrate?.(12);
   $('blocks').insertAdjacentHTML('beforeend', '<i id="dropLine"></i>'); bPlace();
 }
 function bDrop(cancel){
   const k = bTarget(), d = bDrag; bDrag = null; cancelAnimationFrame(bRaf); bRaf = 0;
   d.el.classList.remove('lift'); d.el.style.transform = ''; $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
-  const n = note(); if (cancel || !n || k === d.i) return;
+  const n = note(); if (cancel || !n) return;
+  if (!d.moved && d.el.classList.contains('hr') && d.touch){ // tracinho: segurar parado no celular exclui; segurar e arrastar move
+    n.blocks.splice(d.i, 1); if (!n.blocks.length) n.blocks.push(block());
+    $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); return;
+  }
+  if (k === d.i) return;
   const [blk] = n.blocks.splice(d.i, 1); n.blocks.splice(k, 0, blk); current = k;
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
@@ -3043,14 +3050,14 @@ document.addEventListener('mousedown', e => { if (e.target.closest?.('.bh')) e.p
 document.addEventListener('pointerdown', e => {
   bSkip = false;
   const el = e.target.closest?.('#blocks > .b'), n = note(); if (!el || !n || n.trashed || e.button || bDrag) return;
-  const grip = !!e.target.closest('.bh');
-  if (!grip && (!el.matches('.pg, .img') || e.target.closest('button'))) return;
+  const grip = !!e.target.closest('.bh'), touch = e.pointerType === 'touch';
+  if (!grip && (e.target.closest('button, .tbl') || (!touch && !el.matches('.pg, .img')))) return; // no celular, pressionar qualquer bloco (menos tabela) já move
   bStop();
-  bPress = {el, grip, x:e.clientX, y:e.clientY, t:0};
-  if (!grip){ el.classList.add('press'); bPress.t = setTimeout(() => { const y0 = bPress.y; bStop(); bStart(el, y0); }, 400); }
+  bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
+  if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => { const {y, touch} = bPress; bStop(); bStart(el, y); if (bDrag) bDrag.touch = touch; }, touch ? 350 : 400); }
 });
 document.addEventListener('pointermove', e => {
-  if (bDrag){ bDrag.last = e.clientY; bPlace(); if (!bRaf) bRaf = requestAnimationFrame(bTick); return; }
+  if (bDrag){ bDrag.last = e.clientY; if (Math.abs(e.clientY - bDrag.y0) > 10) bDrag.moved = true; bPlace(); if (!bRaf) bRaf = requestAnimationFrame(bTick); return; }
   if (!bPress) return;
   const dist = Math.hypot(e.clientX - bPress.x, e.clientY - bPress.y);
   if (bPress.grip ? dist > 4 : dist > 10){ const {el, grip, y} = bPress; bStop(); if (grip) bStart(el, y, e.clientY); }
@@ -3058,7 +3065,8 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('touchmove', e => { if (bDrag) e.preventDefault(); }, {passive:false}); // arrastando um bloco, a tela não rola junto
 document.addEventListener('pointerup', () => { bStop(); if (bDrag) bDrop(false); });
 document.addEventListener('pointercancel', () => { bStop(); if (bDrag) bDrop(true); });
-document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.pg, #blocks .b.img, #blocks .bh')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (bDrag || bPress || e.target.closest?.('#blocks .b.pg, #blocks .b.img, #blocks .bh')) e.preventDefault(); });
+document.addEventListener('touchend', e => { if (bSkip) e.preventDefault(); }, {passive:false}); // depois de segurar e mover, o soltar do dedo não vira toque (não abre a escrita nem a página)
 document.addEventListener('click', e => {
   const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
   if (bSkip){ bSkip = false; return; }
@@ -3084,7 +3092,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219125403'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219131145'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
