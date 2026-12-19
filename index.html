@@ -202,7 +202,7 @@
   .todo.done .tx{text-decoration:line-through;color:var(--faint)}
   .pg{display:flex;align-items:center;gap:10px;padding:8px 6px;margin:2px 0;border-radius:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
   .pg svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .pg .pgt{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+  .pg .pgt{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pg.press{background:color-mix(in srgb,var(--muted) 14%,transparent)}
   .hr{padding:12px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y} .hr.press .tx{background:var(--muted)} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
@@ -3225,7 +3225,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219160006'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219160649'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
