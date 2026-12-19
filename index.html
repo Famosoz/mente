@@ -162,7 +162,15 @@
   .ebar .link{margin-left:0}
   .ebar .gap{flex:1}
   #ntitle{width:100%;font-size:28px;font-weight:700;margin-bottom:14px}
-  #blocks{counter-reset:n}
+  #blocks{counter-reset:n;position:relative}
+  .b .bh{position:absolute;left:-16px;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;color:var(--faint);opacity:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+  .b .bh svg{width:10px;height:16px;fill:currentColor;stroke:none}
+  @media (hover:hover){ .b:hover .bh{opacity:.7} .b .bh:hover{opacity:1;color:var(--text)} }
+  .b:focus-within .bh,.b:focus-within .bh:hover{opacity:0} /* digitando neste bloco: a alça some (a margem continua pegando o arrasto) */
+  .b.lift{z-index:3;opacity:.6;background:color-mix(in srgb,var(--muted) 14%,var(--card));border-radius:8px;touch-action:none}
+  #blocks.dragging,#blocks.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing}
+  #dropLine{position:absolute;left:0;right:0;height:3px;margin-top:-2px;background:#2383e2;border-radius:2px;pointer-events:none;z-index:4}
+  .b.img img{-webkit-user-drag:none;user-drag:none}
   .b{display:flex;align-items:flex-start;gap:10px;position:relative;padding:3px 0}
   .b:not(.ol){counter-reset:n}
   :root{--tx:17px;--h1:26px;--h2:21px}
@@ -181,7 +189,6 @@
   .pg svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .pg .pgt{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
   .pg.press{background:color-mix(in srgb,var(--muted) 14%,transparent)}
-  .pg.lift{position:relative;z-index:3;background:color-mix(in srgb,var(--muted) 18%,var(--card));touch-action:none}
   .hr{padding:12px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y} .hr.press .tx{background:var(--muted)} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
 
@@ -247,6 +254,7 @@
   .fmt svg{width:20px;height:20px}
   .fmt [data-bold] b{font-size:17px;font-weight:800}
   .tx b{font-weight:700}
+  .tx[data-calc]::after{content:' ' attr(data-calc);color:var(--muted);font-weight:500;user-select:none;-webkit-user-select:none;pointer-events:none;white-space:pre}
 
   #noteMenu{width:min(320px,88vw);margin:auto;padding:10px}
   #askDlg{width:min(320px,88vw);margin:auto;padding:10px}
@@ -340,6 +348,9 @@
   .sun,.sat{color:#e5484d!important}
   :root[data-theme=light] .sun,:root[data-theme=light] .sat,:root[data-theme=light] .cal-hol,:root[data-theme=light] .hol-row{color:#c9282d!important}
   .cal-day.today .cal-num{background:var(--accent);color:var(--on-accent)!important;font-weight:700}
+  /* só o D e o S do cabeçalho (e feriados) ficam vermelhos; o número de hoje num feriado fica em bolinha cinza, senão vermelho sobre preto perde o contraste */
+  .mini-grid button.today:is(.sun,.sat),.cal-day.today .cal-num:is(.sun,.sat){background:color-mix(in srgb,var(--muted) 26%,transparent);color:#e5484d!important}
+  :root[data-theme=light] .mini-grid button.today:is(.sun,.sat),:root[data-theme=light] .cal-day.today .cal-num:is(.sun,.sat){color:#c9282d!important}
   .cal-ev{flex:none;font-size:9px;line-height:11px;letter-spacing:-.2px;padding:0;max-height:24px;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0 0 2px}
   .cal-ev[data-evdrag]{touch-action:none}
   .cal-ev.lift{opacity:.3}
@@ -1167,7 +1178,7 @@ function miniCalendar(){
   let cells = ['D','S','T','Q','Q','S','S'].map((d,i) => `<i class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${d}</i>`).join('') + '<span></span>'.repeat(lead);
   for (let n = 1; n <= len; n++){
     const day = iso(new Date(y, m, n, 12)), ev = eventsOn(day)[0], col = (lead + n - 1) % 7;
-    cells += `<button type="button" data-newday="${day}" class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${col === 0 || holiday(day) ? 'sun' : col === 6 ? 'sat' : ''}" ${ev ? `style="--c:${ev.color}"` : ''} aria-label="Novo evento em ${n} de ${name.toLowerCase()}">${n}</button>`;
+    cells += `<button type="button" data-newday="${day}" class="${day === today ? 'today' : ''} ${ev ? 'has' : ''} ${holiday(day) ? 'sun' : ''}" ${ev ? `style="--c:${ev.color}"` : ''} aria-label="Novo evento em ${n} de ${name.toLowerCase()}">${n}</button>`;
   }
   const count = Array.from({length:len}, (_,i) => eventsOn(iso(new Date(y, m, i + 1, 12))).length).filter(Boolean).length;
   return `<div class="card mini"><button class="mini-head" data-go="calendario" aria-label="Abrir o calendário: ${name}, ${count} ${count === 1 ? 'dia' : 'dias'} com evento"><b>${name}</b></button><div class="mini-grid">${cells}</div></div>`;
@@ -1211,7 +1222,7 @@ function calendarView(){
     const room = weeks > 5 ? 2 : 3;
     const hol = holiday(day);
     cells += `<button class="cal-day ${date.getMonth() !== m ? 'out' : ''} ${day === today ? 'today' : ''} ${day === calDay ? 'sel' : ''}" data-cday="${day}" aria-label="${longDay(day)}, ${hol ? 'feriado, ' : ''}${evs.length} ${evs.length === 1 ? 'evento' : 'eventos'}">
-      <span class="cal-num ${hol ? 'sun' : tone(date.getDay())}">${date.getDate()}</span>
+      <span class="cal-num ${hol ? 'sun' : ''}">${date.getDate()}</span>
       ${hol ? `<span class="cal-hol">${hol}</span>` : ''}
       ${evs.slice(0, room).map(e => `<span class="cal-ev" data-evdrag="${e.id}">${esc(e.title)}</span>`).join('')}
       ${evs.length > room ? `<span class="cal-more">+${evs.length - room}</span>` : ''}</button>`;
@@ -2223,7 +2234,7 @@ async function addPhoto(file){
   uploadPhotos();
 }
 
-const blockHtml = (b, i) => b.type === 'table'
+const blockHtml0 = (b, i) => b.type === 'table'
   ? tableHtml(b, i)
   : b.type === 'page'
   ? (s => `<div class="b pg" data-i="${i}" data-sub="${b.page}">${PGICON}<span class="pgt">${esc(s ? s.title || 'Sem título' : 'Página indisponível')}</span></div>`)(data.notes.find(x => x.id === b.page))
@@ -2232,7 +2243,10 @@ const blockHtml = (b, i) => b.type === 'table'
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
-  <div class="tx" contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
+  <div class="tx" ${calcOf(b.text) ? `data-calc="${esc(calcOf(b.text))}"` : ''} contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
+// alça de arrastar (⋮⋮) na margem esquerda de cada bloco: no PC aparece ao passar o mouse; no celular a margem esquerda do bloco já é a alça
+const BH = '<i class="bh" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></i>';
+const blockHtml = (b, i) => { const h = blockHtml0(b, i); return note()?.trashed ? h : h.replace(/^(<div[^>]*>)/, '$1' + BH); };
 
 // fórmulas nas tabelas: =SOMA(B2:B4) ou =SUM(B2;B4). Valores como "500 ~ 6.000" viram faixa e somam mínimo e máximo
 const colNum = s => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1;
@@ -2257,6 +2271,32 @@ function evalFormula(rows, raw){
   }
   const f = n => n.toLocaleString('pt-BR', {maximumFractionDigits:2});
   return lo === hi ? f(lo) : `${f(lo)} ~ ${f(hi)}`;
+}
+// ---- contas no texto: =SOMA(340+190), =SUM(10;20;30) ou uma conta terminada em "=" (ex.: R$ 340 + 190 =). O resultado aparece em cinza no fim da linha; o texto continua como foi escrito
+function calcExpr(src){ // + - * / ( ) e números no formato brasileiro (1.234,50); devolve o número, ou null se não for uma conta válida
+  const s = src.replace(/R\$/gi, '').replace(/\s+/g, ''); let i = 0;
+  const num = () => { const m = s.slice(i).match(/^(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?)/); if (!m) return NaN; i += m[0].length; return parseFloat(m[0].replace(/\./g, '').replace(',', '.')); };
+  const atom = () => { if (s[i] === '('){ i++; const v = add(); if (s[i] !== ')') return NaN; i++; return v; } if (s[i] === '-'){ i++; return -atom(); } if (s[i] === '+'){ i++; return atom(); } return num(); };
+  const mul = () => { let v = atom(); while ('*/x×'.includes(s[i] ?? '#')){ const op = s[i++], r = atom(); v = op === '/' ? v / r : v * r; } return v; };
+  const add = () => { let v = mul(); while (s[i] === '+' || s[i] === '-'){ const op = s[i++], r = mul(); v = op === '+' ? v + r : v - r; } return v; };
+  const v = add(); return i === s.length && Number.isFinite(v) ? v : null;
+}
+function calcOf(text){
+  if (!text || !/[=]/.test(text)) return '';
+  const money = /R\$/i.test(text), fmt = v => money ? 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : v.toLocaleString('pt-BR', {maximumFractionDigits:2});
+  const f = [...text.matchAll(/=\s*(?:SOMA|SUM)\s*\(/gi)].at(-1);
+  if (f){ // acha o ")" que fecha o parêntese, mesmo com parênteses dentro
+    let d = 1, j = f.index + f[0].length; const from = j;
+    for (; j < text.length && d; j++){ if (text[j] === '(') d++; else if (text[j] === ')') d--; }
+    if (!d){
+      const parts = text.slice(from, j - 1).split(';').map(x => calcExpr(x)), ok = parts.length && parts.every(v => v !== null);
+      if (ok) return '= ' + fmt(parts.reduce((a, b) => a + b, 0));
+    }
+    return '';
+  }
+  const m = text.match(/([\d(R][\dR$\s.,+\-*/()x×]*)=\s*$/i); // "340 + 190 ="
+  if (m && !/\d\/\d/.test(m[1]) && /[+\-*/x×]/.test(m[1].replace(/^[\s(-]+/, ''))){ const v = calcExpr(m[1]); if (v !== null) return fmt(v); } // "12/05 =" parece data, não conta
+  return '';
 }
 const cellShow = (rows, t) => t.trim().startsWith('=') ? (evalFormula(rows, t) ?? '#ERRO') : t;
 let lastCell = null; // última célula tocada (para o botão "Linha título")
@@ -2486,7 +2526,7 @@ document.addEventListener('input', e => {
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
   if (text === '' || text === '\n'){ t.innerHTML = ''; text = ''; }
-  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } typed();
+  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } { const c = calcOf(text); if (c) t.dataset.calc = c; else delete t.dataset.calc; } typed();
   if (b.type === 'p'){
     const m = text.match(/^(##?|[-*]|\[\s?\]|1\.|>)\s/);
     if (m){
@@ -2952,7 +2992,7 @@ addEventListener('popstate', e => {
 let hrPress = null;
 const hrStop = () => { if (!hrPress) return; clearTimeout(hrPress.t); hrPress.el.classList.remove('press'); hrPress = null; };
 document.addEventListener('pointerdown', e => {
-  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed || e.button) return;
+  const el = e.target.closest?.('#blocks .b.hr'), n = note(); if (!el || !n || n.trashed || e.button || e.target.closest('.bh')) return;
   hrStop(); el.classList.add('press');
   hrPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
     const n2 = note(); hrPress = null; if (!n2 || !el.isConnected) return;
@@ -2965,39 +3005,63 @@ document.addEventListener('pointermove', e => { if (hrPress && Math.hypot(e.clie
 document.addEventListener('pointerup', hrStop); document.addEventListener('pointercancel', hrStop);
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.hr')) e.preventDefault(); });
 
-// linha de página: tocar abre; segurar o dedo (ou o mouse) e arrastar muda ela de lugar na nota. Para excluir: abrir a página e usar a lixeira do topo
-let pgPress = null, pgDrag = null, pgSkip = false;
-const pgStop = () => { if (!pgPress) return; clearTimeout(pgPress.t); pgPress.el.classList.remove('press'); pgPress = null; };
-function pgDrop(){
-  const {el, i} = pgDrag; pgDrag = null;
-  const r = el.getBoundingClientRect(), cy = r.top + r.height / 2;
-  const others = [...document.querySelectorAll('#blocks > .b')].filter(x => x !== el);
-  const k = others.filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
-  el.classList.remove('lift'); el.style.transform = '';
-  const n = note(); if (!n || k === i) return;
-  const [blk] = n.blocks.splice(i, 1); n.blocks.splice(k, 0, blk);
+// arrastar blocos, como no Notion: segure a alça ⋮⋮ (PC) ou a margem esquerda do bloco (celular) e arraste; uma linha azul mostra onde ele vai ficar.
+// Foto e página também se movem segurando em qualquer ponto delas. Tocar numa página abre; para excluir, abrir a página e usar a lixeira do topo
+let bPress = null, bDrag = null, bSkip = false, bRaf = 0;
+const bStop = () => { if (!bPress) return; clearTimeout(bPress.t); bPress.el.classList.remove('press'); bPress = null; };
+const bOthers = () => [...document.querySelectorAll('#blocks > .b')].filter(x => x !== bDrag?.el);
+function bTarget(){ // em que posição (entre os outros blocos) o bloco arrastado ficaria
+  const r = bDrag.el.getBoundingClientRect(), cy = r.top + r.height / 2;
+  return bOthers().filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
+}
+function bPlace(){
+  const d = bDrag; if (!d) return;
+  d.el.style.transform = `translateY(${d.last - d.y0 + (scrollY - d.s0)}px)`;
+  const others = bOthers(), ref = others[bTarget()], last = others.at(-1), line = $('dropLine'); if (!line) return;
+  line.style.top = (ref ? ref.offsetTop : last ? last.offsetTop + last.offsetHeight : 0) + 'px';
+}
+function bTick(){ // perto da borda da tela, rola sozinho
+  bRaf = 0; if (!bDrag) return;
+  const y = bDrag.last, vh = innerHeight; let dy = 0;
+  if (y < 80) dy = -Math.ceil((80 - y) / 5); else if (y > vh - 80) dy = Math.ceil((y - (vh - 80)) / 5);
+  if (dy){ scrollBy(0, dy); bPlace(); bRaf = requestAnimationFrame(bTick); }
+}
+function bStart(el, y, now){
+  const n = note(); if (!n || n.trashed || !el.isConnected) return;
+  bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY};
+  el.classList.add('lift'); $('blocks').classList.add('dragging'); bSkip = true; navigator.vibrate?.(12);
+  $('blocks').insertAdjacentHTML('beforeend', '<i id="dropLine"></i>'); bPlace();
+}
+function bDrop(cancel){
+  const k = bTarget(), d = bDrag; bDrag = null; cancelAnimationFrame(bRaf); bRaf = 0;
+  d.el.classList.remove('lift'); d.el.style.transform = ''; $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
+  const n = note(); if (cancel || !n || k === d.i) return;
+  const [blk] = n.blocks.splice(d.i, 1); n.blocks.splice(k, 0, blk); current = k;
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
+document.addEventListener('mousedown', e => { if (e.target.closest?.('.bh')) e.preventDefault(); }); // não selecionar texto nem tirar o foco ao pegar a alça
 document.addEventListener('pointerdown', e => {
-  pgSkip = false;
-  const el = e.target.closest?.('#blocks .b.pg'), n = note(); if (!el || !n || n.trashed || e.button) return;
-  pgStop(); el.classList.add('press');
-  pgPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
-    const y0 = pgPress.y; pgPress = null; el.classList.remove('press'); el.classList.add('lift'); pgSkip = true; navigator.vibrate?.(12);
-    pgDrag = {el, y0, i:+el.dataset.i};
-  }, 400)};
+  bSkip = false;
+  const el = e.target.closest?.('#blocks > .b'), n = note(); if (!el || !n || n.trashed || e.button || bDrag) return;
+  const grip = !!e.target.closest('.bh');
+  if (!grip && (!el.matches('.pg, .img') || e.target.closest('button'))) return;
+  bStop();
+  bPress = {el, grip, x:e.clientX, y:e.clientY, t:0};
+  if (!grip){ el.classList.add('press'); bPress.t = setTimeout(() => { const y0 = bPress.y; bStop(); bStart(el, y0); }, 400); }
 });
 document.addEventListener('pointermove', e => {
-  if (pgDrag){ pgDrag.el.style.transform = `translateY(${e.clientY - pgDrag.y0}px)`; return; }
-  if (pgPress && Math.hypot(e.clientX - pgPress.x, e.clientY - pgPress.y) > 10) pgStop();
+  if (bDrag){ bDrag.last = e.clientY; bPlace(); if (!bRaf) bRaf = requestAnimationFrame(bTick); return; }
+  if (!bPress) return;
+  const dist = Math.hypot(e.clientX - bPress.x, e.clientY - bPress.y);
+  if (bPress.grip ? dist > 4 : dist > 10){ const {el, grip, y} = bPress; bStop(); if (grip) bStart(el, y, e.clientY); }
 });
-document.addEventListener('touchmove', e => { if (pgDrag) e.preventDefault(); }, {passive:false}); // arrastando a página, a tela não rola
-const pgEnd = () => { pgStop(); if (pgDrag) pgDrop(); };
-document.addEventListener('pointerup', pgEnd); document.addEventListener('pointercancel', pgEnd);
-document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.pg')) e.preventDefault(); });
+document.addEventListener('touchmove', e => { if (bDrag) e.preventDefault(); }, {passive:false}); // arrastando um bloco, a tela não rola junto
+document.addEventListener('pointerup', () => { bStop(); if (bDrag) bDrop(false); });
+document.addEventListener('pointercancel', () => { bStop(); if (bDrag) bDrop(true); });
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.pg, #blocks .b.img, #blocks .bh')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
-  if (pgSkip){ pgSkip = false; return; }
+  if (bSkip){ bSkip = false; return; }
   const sub = data.notes.find(x => x.id === el.dataset.sub); if (!sub) return;
   noteId = sub.id; current = 0; render(); scrollTo(0, 0);
 });
@@ -3020,7 +3084,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261218225216'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219125403'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
