@@ -146,6 +146,7 @@
   .item > button:not(.open).on{color:#f5b800} .item > button:not(.open).on svg{fill:currentColor}
   .note .foot svg{width:15px;height:15px}
   .note.slim{height:auto;gap:10px;padding:12px 14px}
+  #cards .card.note,#cards .item,.m-item{content-visibility:auto;contain-intrinsic-size:auto 64px} /* listas grandes: o que está fora da tela não gasta processamento */
   .note b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .note .prev{flex:1;overflow:hidden;color:var(--muted);font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
   .note small{color:var(--faint);font-size:11px}
@@ -2090,6 +2091,8 @@ function destroyNotes(id){ // exclui de vez a nota e tudo que tem dentro dela
 }
 
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
+// ao digitar, guarda depois de uma pausa (0,8 s) e não a cada letra; sair da nota, esconder o app ou tocar fora salvam na hora
+function typed(){ const n = note(); if (n) n.updated = Date.now(); saveSoon(); }
 let backTo = null; // página de onde a nota foi aberta (ex.: Metas do ano)
 function leaveNote(){
   data.notes = data.notes.filter(n => !isBlank(n));
@@ -2473,17 +2476,17 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'nq'){ noteQuery = t.value; $('cards').innerHTML = noteCards(); return; }
   const n = note(); if (!n) return;
-  if (t.id === 'ntitle'){ n.title = t.value; return touch(); }
+  if (t.id === 'ntitle'){ n.title = t.value; return typed(); }
   if (t.classList.contains('tc')){
     const tb = n.blocks[+t.closest('.b').dataset.i]; if (tb?.rows) tb.rows[+t.dataset.r][+t.dataset.c] = t.textContent.replace(/\n/g, ' ');
     if (tb?.rows) t.closest('.tbl').querySelectorAll('.tc').forEach(el => { const raw = tb.rows[+el.dataset.r][+el.dataset.c]; if (el !== t && raw.trim().startsWith('=')) el.textContent = cellShow(tb.rows, raw); });
-    return touch();
+    return typed();
   }
   if (!t.classList.contains('tx')) return;
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
   if (text === '' || text === '\n'){ t.innerHTML = ''; text = ''; }
-  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } touch();
+  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } typed();
   if (b.type === 'p'){
     const m = text.match(/^(##?|[-*]|\[\s?\]|1\.|>)\s/);
     if (m){
@@ -3017,7 +3020,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261218224507'; // o carimbo é trocado a cada publicação
+const BUILD = '20261218225216'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
