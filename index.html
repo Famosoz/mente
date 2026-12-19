@@ -174,6 +174,10 @@
   .quote{border-left:3px solid var(--accent);padding-left:12px}
   .todo .check{margin-top:2px}
   .todo.done .tx{text-decoration:line-through;color:var(--faint)}
+  .pg{display:flex;align-items:center;gap:10px;padding:8px 6px;margin:2px 0;border-radius:8px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+  .pg svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .pg .pgt{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+  .pg.press{background:color-mix(in srgb,var(--muted) 14%,transparent)}
   .hr{padding:12px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y} .hr.press .tx{background:var(--muted)} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
 
@@ -1373,7 +1377,7 @@ function profileView(){
     <div class="card p-head"><div class="p-photo">${u?.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('${esc(initials)}')">` : esc(initials)}</div>
       <h2>${esc(name)}</h2><p>${u ? esc(u.email) : 'Entre para ver suas coisas no celular e no computador.'}</p>
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
-    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
+    <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.parent && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button><button data-acc="tsize">Tamanho do texto <span>${TSIZES[data.tsize] || TSIZES.g}</span></button></div>
     <div class="card p-list"><button data-acc="backup">Fazer backup <span>Baixar arquivo</span></button><button data-acc="restore">Restaurar backup <span>Abrir arquivo</span></button></div>
     <input type="file" id="restoreFile" accept="application/json,.json" hidden>
@@ -2007,13 +2011,22 @@ document.addEventListener('keydown', e => {
 // ---------- Notas ----------
 data.notes ||= []; data.folders ||= [];
 let noteId = null, folder = 'all', noteQuery = '', current = 0;
-const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória'],['table','Tabela']];
+const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória'],['table','Tabela'],['page','Página']];
 // botões da barra de baixo do editor que não aparecem (o bloco continua existindo: "- " ou "* " e o menu "/" criam)
 const TOOLBAR_HIDE = ['ul', 'ol'];
 const note = () => data.notes.find(n => n.id === noteId);
 const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.text).filter(t => t && t.trim()).join('\n');
-const isBlank = n => !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table');
+const isBlank = n => !n.parent && !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table' && b.type !== 'page');
 const block = (type = 'p', text = '') => ({type, text, done:false});
+// subpáginas: uma nota com "parent"; na nota de cima fica uma linha (bloco "page") que abre ela
+const noteDepth = n => { let d = 0; for (let c = n; c && !c.trashed && c.parent && d < 30; d++) c = data.notes.find(x => x.id === c.parent); return d; };
+const subIds = (n, out = []) => { for (const b of n.blocks) if (b.type === 'page'){ const s = data.notes.find(x => x.id === b.page); if (s && !out.includes(s.id)){ out.push(s.id); subIds(s, out); } } return out; };
+function destroyNotes(id){ // exclui de vez a nota e tudo que tem dentro dela
+  const x = data.notes.find(n => n.id === id); if (!x) return;
+  const ids = [id, ...subIds(x)];
+  for (const n of data.notes) if (ids.includes(n.id)) n.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
+  data.notes = data.notes.filter(n => !ids.includes(n.id));
+}
 
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
 let backTo = null; // página de onde a nota foi aberta (ex.: Metas do ano)
@@ -2030,7 +2043,7 @@ function newNote(){
 function noteCards(){
   const q = noteQuery.toLowerCase();
   const list = data.notes
-    .filter(n => !n.fin && !n.year) // finanças e metas do ano têm lugar próprio
+    .filter(n => !n.fin && !n.year && (!n.parent || n.trashed)) // finanças e metas do ano têm lugar próprio; subpáginas só aparecem dentro da nota (e na lixeira)
     .filter(n => folder === 'trash' ? n.trashed : !n.trashed && (folder === 'all' || n.folder === folder))
     .filter(n => (n.title + '\n' + noteText(n)).toLowerCase().includes(q))
     .sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
@@ -2148,6 +2161,8 @@ async function addPhoto(file){
 
 const blockHtml = (b, i) => b.type === 'table'
   ? tableHtml(b, i)
+  : b.type === 'page'
+  ? (s => `<div class="b pg" data-i="${i}" data-sub="${b.page}">${PGICON}<span class="pgt">${esc(s ? s.title || 'Sem título' : 'Página indisponível')}</span></div>`)(data.notes.find(x => x.id === b.page))
   : b.type === 'img'
   ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" alt="Foto ainda não baixada">${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
@@ -2223,8 +2238,9 @@ function editorView(n){
     ? `<button class="pill" data-act="restore">Restaurar</button><button class="link" data-act="destroy">Excluir de vez</button>`
     : `<span class="fsel"><button type="button" class="fbtn" data-fsel aria-haspopup="listbox" aria-expanded="false" aria-label="Pasta"><span>${esc(data.folders.find(f => f.id === n.folder)?.name || 'Sem pasta')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
        <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>`;
+  const par = !n.trashed && n.parent && data.notes.find(x => x.id === n.parent);
   return `<section class="card editor">
-    <div class="ebar"><button class="link" data-act="back">← Notas</button><span class="gap"></span>${acts}</div>
+    <div class="ebar"><button class="link" data-act="back" ${par ? 'style="max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"' : ''}>← ${par ? esc(par.title || 'Sem título') : 'Notas'}</button><span class="gap"></span>${acts}</div>
     <input id="ntitle" placeholder="Sem título" value="${esc(n.title)}" autocomplete="off" ${n.trashed ? 'readonly' : ''}>
     <div id="blocks">${n.blocks.map(blockHtml).join('')}</div>
     ${n.trashed ? '' : `<div class="fmt">${TYPES.filter(t => !TOOLBAR_HIDE.includes(t[0])).map((t, k) => `${k === 3 ? '<button data-bold title="Negrito" aria-label="Negrito"><b>B</b></button>' : ''}<button data-type="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${FMT[t[0]]}</button>`).join('')}<button data-photo title="Foto" aria-label="Foto">${PHOTO}</button><button data-flag title="Prioridade" aria-label="Prioridade">${FLAG}</button><button data-sort title="Ordenar por prioridade" aria-label="Ordenar por prioridade">${SORT}</button><button data-undo title="Desfazer (Ctrl+Z)" aria-label="Desfazer a última ação" ${undoStack.length ? '' : 'disabled'}>${icon('undo')}</button></div>`}
@@ -2308,6 +2324,14 @@ function setType(i, type, text){
     note().blocks.splice(i, 1, ...(keep ? [{...b, text:keep}] : []), {type:'table', rows:[['','',''],['','',''],['','','']], text:'', done:false}, block());
     return redrawTable(at, 0, 0);
   }
+  if (type === 'page'){
+    // a página nova nasce dentro desta nota e já abre, vazia, para escrever
+    const keep = text ?? b.text, n = note();
+    const sub = {id:uid(), title:'', parent:n.id, folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]};
+    data.notes.push(sub);
+    n.blocks.splice(i, 1, ...(keep ? [{...b, text:keep}] : []), {type:'page', page:sub.id, text:'', done:false}, block());
+    touch(); noteId = sub.id; current = 0; render(); $('ntitle')?.focus(); return;
+  }
   if (type === 'hr'){
     // a divisória não substitui texto já escrito: entra depois dele
     const keep = text ?? b.text;
@@ -2328,8 +2352,10 @@ const FMT = {
   ol:svg('<path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 4h2"/>'),
   quote:svg('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>'),
   hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>'),
-  table:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18M9 5v14M15 5v14"/>')
+  table:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18M9 5v14M15 5v14"/>'),
+  page:svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>')
 };
+const PGICON = FMT.page;
 const PRI = ['', 'alta', 'média', 'baixa'];
 const PHOTO = svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="8.500" cy="10.500" r="1.500"/><path d="m4 18 5-5 4 4 3-3 4 4"/>');
 const FLAG = svg('<path d="M5 21V4h11l-2 4 2 4H5"/>');
@@ -2337,7 +2363,7 @@ const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
 
 // sem prioridade → alta → média → baixa → alta... (em loop); segurar a bolinha tira a prioridade
 function cyclePriority(i){
-  const b = note()?.blocks[i]; if (!b || b.type === 'hr' || b.type === 'img' || b.type === 'table') return;
+  const b = note()?.blocks[i]; if (!b || ['hr','img','table','page'].includes(b.type)) return;
   const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
   b.pri = (b.pri || 0) % 3 + 1;
   redraw(i, pos);
@@ -2467,16 +2493,16 @@ document.addEventListener('keydown', e => {
     }
   }
   const [a, z] = caretOf(t);
-  const step = dir => { let j = i + dir; while (['hr','img','table'].includes(blocks[j]?.type)) j += dir; return blocks[j] ? j : null; };
+  const step = dir => { let j = i + dir; while (['hr','img','table','page'].includes(blocks[j]?.type)) j += dir; return blocks[j] ? j : null; };
   if (e.key === 'Backspace' && a === 0 && z === 0){
     e.preventDefault();
     if (b.type !== 'p'){ setType(i, 'p'); return focusBlock(i, 0); }
     // linha vazia: o que está embaixo sobe para o lugar dela
     const below = blocks[i + 1];
-    if (!b.text && below && !['hr', 'img', 'table'].includes(below.type)){ blocks.splice(i, 1); return redraw(i, 0); }
+    if (!b.text && below && !['hr', 'img', 'table', 'page'].includes(below.type)){ blocks.splice(i, 1); return redraw(i, 0); }
     if (i === 0) return;
     const prev = blocks[i - 1];
-    if (prev.type === 'img' || prev.type === 'table') return; // foto e tabela só saem pelos botões deles
+    if (prev.type === 'img' || prev.type === 'table' || prev.type === 'page') return; // foto, tabela e página só saem pelos botões deles (a página, segurando o dedo)
     if (prev.type === 'hr') return; // o tracinho só sai segurando o dedo nele
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
@@ -2540,15 +2566,13 @@ document.addEventListener('click', async e => {
     render();
   }
   else if (d.destroy){
-    const x = data.notes.find(x => x.id === d.destroy); if (!x) return;
-    x.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
-    data.notes = data.notes.filter(y => y.id !== d.destroy); save(); render();
+    destroyNotes(d.destroy); save(); render();
   }
   else if (d.pin || d.trash || d.restore){
     const x = data.notes.find(x => x.id === (d.pin || d.trash || d.restore));
     if (d.pin) x.pinned = !x.pinned;
     else if (d.trash){ x.trashed = true; x.pinned = false; }
-    else x.trashed = false;
+    else { x.trashed = false; delete x.parent; } // página restaurada da lixeira volta como nota comum
     save(); render();
   }
   else if (d.tbl) tableAction(d);
@@ -2569,14 +2593,17 @@ document.addEventListener('click', async e => {
     closeSlash(); setType(current, d.type, slash ? '' : undefined);
   }
   else if (d.act){
-    if (d.act === 'back'){ if (backTo === 'inicio') backTo = null; leaveNote(); } // o botão do app leva a Notas; o voltar do celular leva a quem abriu
+    if (d.act === 'back'){
+      const par = !n.trashed && n.parent && data.notes.find(x => x.id === n.parent);
+      if (par){ noteId = par.id; current = 0; } // numa página, voltar leva à nota de cima
+      else { if (backTo === 'inicio') backTo = null; leaveNote(); }
+    } // o botão do app leva a Notas; o voltar do celular leva a quem abriu
     else if (d.act === 'pin'){ n.pinned = !n.pinned; save(); }
     else if (d.act === 'trash'){ n.trashed = true; n.pinned = false; save(); leaveNote(); }
-    else if (d.act === 'restore'){ n.trashed = false; touch(); }
+    else if (d.act === 'restore'){ n.trashed = false; delete n.parent; touch(); }
     else if (d.act === 'destroy'){
       if (!await ask('Excluir esta nota de vez? Não dá para desfazer.', 'Excluir')) return;
-      n.blocks.filter(b => b.img).forEach(b => { photoDel(b.img).catch(() => {}); remotePhotos?.del(b.img).catch(() => {}); });
-      data.notes = data.notes.filter(x => x.id !== noteId); leaveNote();
+      destroyNotes(noteId); leaveNote();
     }
     render();
   }
@@ -2705,7 +2732,7 @@ function search(){
   for (const n of data.notes){
     if (items.length >= MAX) break;
     if (n.fin || n.year || n.trashed) continue;
-    if (!q){ if (!isBlank(n)) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`)); continue; }
+    if (!q){ if (!n.parent && !isBlank(n)) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`)); continue; }
     if (!hay(n.id, n.updated, () => `${n.title}\n${text(n)}`).includes(q)) continue; // texto já simplificado, guardado entre uma busca e outra
     items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`, has(n.title) ? '' : diaryHit(text(n), q) || ''));
   }
@@ -2824,7 +2851,7 @@ $('menuTrash').onclick = () => {
 
 // botão "voltar" do celular (a variável "history" acima é o desfazer dos quadros; aqui é window.history)
 let moving = false;
-const level = () => (page === 'notas' && note()) || (page === 'quadros' && board()) ? 2 : page === 'inicio' ? 0 : 1;
+const level = () => page === 'notas' && note() ? 2 + noteDepth(note()) : page === 'quadros' && board() ? 2 : page === 'inicio' ? 0 : 1;
 function syncBack(){
   if (moving) return;
   const depth = window.history.state?.n || 0, want = level();
@@ -2835,7 +2862,10 @@ addEventListener('popstate', e => {
   if (moving){ moving = false; return syncBack(); }
   const n = e.state?.n || 0;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  if (level() === 2){ if (note()) leaveNote(); boardId = null; }
+  if (level() >= 2){
+    if (note()){ if (n < 2) leaveNote(); else while (note()?.parent && level() > n) noteId = note().parent; } // voltar do celular: de página para a nota de cima
+    boardId = null;
+  }
   if (n === 0) page = 'inicio';
   moving = true; render(); moving = false; syncBack();
 });
@@ -2856,6 +2886,41 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (hrPress && Math.hypot(e.clientX - hrPress.x, e.clientY - hrPress.y) > 10) hrStop(); });
 document.addEventListener('pointerup', hrStop); document.addEventListener('pointercancel', hrStop);
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.hr')) e.preventDefault(); });
+
+// linha de página: tocar abre; segurar o dedo (ou botão direito) pergunta se quer excluir
+let pgPress = null, pgSkip = false, pgAsking = false;
+const pgStop = () => { if (!pgPress) return; clearTimeout(pgPress.t); pgPress.el.classList.remove('press'); pgPress = null; };
+async function pageDelete(b){
+  const n = note(); if (!n || n.trashed || pgAsking || !n.blocks.includes(b)) return;
+  pgAsking = true; const ok = await ask('Excluir esta página e tudo que tem dentro? Ela vai para a Lixeira.', 'Excluir'); pgAsking = false;
+  if (!ok || note() !== n || !n.blocks.includes(b)) return;
+  const sub = data.notes.find(x => x.id === b.page);
+  if (sub){ sub.trashed = true; sub.pinned = false; sub.updated = Date.now(); }
+  n.blocks.splice(n.blocks.indexOf(b), 1); if (!n.blocks.length) n.blocks.push(block());
+  $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
+}
+document.addEventListener('pointerdown', e => {
+  pgSkip = false;
+  const el = e.target.closest?.('#blocks .b.pg'), n = note(); if (!el || !n || n.trashed || e.button) return;
+  pgStop(); el.classList.add('press');
+  pgPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
+    pgPress = null; el.classList.remove('press'); pgSkip = true; navigator.vibrate?.(12);
+    const b = note()?.blocks[+el.dataset.i]; if (b?.type === 'page') pageDelete(b);
+  }, 550)};
+});
+document.addEventListener('pointermove', e => { if (pgPress && Math.hypot(e.clientX - pgPress.x, e.clientY - pgPress.y) > 10) pgStop(); });
+document.addEventListener('pointerup', pgStop); document.addEventListener('pointercancel', pgStop);
+document.addEventListener('contextmenu', e => {
+  const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
+  e.preventDefault(); pgStop(); pgSkip = true;
+  const b = note()?.blocks[+el.dataset.i]; if (b?.type === 'page') pageDelete(b);
+});
+document.addEventListener('click', e => {
+  const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
+  if (pgSkip){ pgSkip = false; return; }
+  const sub = data.notes.find(x => x.id === el.dataset.sub); if (!sub) return;
+  noteId = sub.id; current = 0; render(); scrollTo(0, 0);
+});
 
 $('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
 // sempre que um bloco de foto aparece na tela, carrega a imagem
