@@ -3036,11 +3036,13 @@ function bStart(el, y, now){
   const n = note(); if (!n || n.trashed || !el.isConnected) return;
   bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY, moved:false};
   if (document.activeElement?.closest?.('#blocks')) document.activeElement.blur(); getSelection()?.removeAllRanges(); // segurar o texto não deve selecionar nem abrir o teclado
+  bDrag.locked = [...document.querySelectorAll('#blocks .tx[contenteditable="plaintext-only"]')]; bDrag.locked.forEach(t => t.contentEditable = 'false'); // durante o arrasto nada é "escrevível": o teclado não abre
   el.classList.add('lift'); $('blocks').classList.add('dragging'); bSkip = true; navigator.vibrate?.(12);
   $('blocks').insertAdjacentHTML('beforeend', '<i id="dropLine"></i>'); bPlace();
 }
 function bDrop(cancel){
   const k = bTarget(), d = bDrag; bDrag = null; cancelAnimationFrame(bRaf); bRaf = 0;
+  d.locked?.forEach(t => { if (t.isConnected) t.contentEditable = 'plaintext-only'; });
   d.el.classList.remove('lift'); d.el.style.transform = ''; $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
   const n = note(); if (cancel || !n) return;
   if (!d.moved && d.el.classList.contains('hr') && d.touch){ // tracinho: segurar parado no celular exclui; segurar e arrastar move
@@ -3056,6 +3058,7 @@ document.addEventListener('pointerdown', e => {
   bSkip = false;
   const el = e.target.closest?.('#blocks > .b'), n = note(); if (!el || !n || n.trashed || e.button || bDrag) return;
   const grip = !!e.target.closest('.bh'), touch = e.pointerType === 'touch';
+  if (touch && document.activeElement?.closest?.('#blocks .tx')) return; // digitando: não dá para arrastar (toque fora do texto para sair da digitação)
   if (!grip && (e.target.closest('button, .tbl') || (!touch && !el.matches('.pg, .img')))) return; // no celular, pressionar qualquer bloco (menos tabela) já move
   bStop();
   bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
@@ -3097,7 +3100,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219131448'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219131751'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
