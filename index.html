@@ -175,7 +175,7 @@
   #msbar,#mschip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:2px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 22px #0003;font-size:13px;white-space:nowrap}
   #mschip{padding:4px}
   #msbar #msn{color:var(--muted);margin-right:4px}
-  #msbar button,#mschip button{border:0;background:transparent;color:var(--text);padding:7px 12px;border-radius:999px;font:inherit;cursor:pointer}
+  #msbar button,#mschip button{border:0;background:transparent;color:var(--text);padding:7px 9px;border-radius:999px;font:inherit;cursor:pointer}
   #msbar button:hover,#mschip button:hover{background:color-mix(in srgb,var(--muted) 22%,transparent)}
   #msbar button[data-ms=del]{color:#e5484d}
   #dropLine{position:absolute;left:0;right:0;height:3px;margin-top:-2px;background:#2383e2;border-radius:2px;pointer-events:none;z-index:4}
@@ -3088,7 +3088,7 @@ function msPaint(){
   $('mschip')?.remove();
   let bar = $('msbar');
   if (!r){ bar?.remove(); return; }
-  if (!bar){ document.body.insertAdjacentHTML('beforeend', '<div id="msbar" role="toolbar" aria-label="Linhas selecionadas"><span id="msn"></span><button type="button" data-ms="copy">Copiar</button><button type="button" data-ms="del">Apagar</button><button type="button" data-ms="x" aria-label="Cancelar seleção">✕</button></div>'); bar = $('msbar'); }
+  if (!bar){ document.body.insertAdjacentHTML('beforeend', '<div id="msbar" role="toolbar" aria-label="Linhas selecionadas"><span id="msn"></span><button type="button" data-ms="up" aria-label="Incluir a linha de cima">↑</button><button type="button" data-ms="down" aria-label="Incluir a linha de baixo">↓</button><button type="button" data-ms="all">Tudo</button><button type="button" data-ms="copy">Copiar</button><button type="button" data-ms="del">Apagar</button><button type="button" data-ms="x" aria-label="Cancelar seleção">✕</button></div>'); bar = $('msbar'); }
   $('msn').textContent = r[1] - r[0] + 1 + (r[1] > r[0] ? ' linhas' : ' linha');
 }
 function msClear(){ if (!ms && !msDrag) return; ms = null; msDrag = false; $('blocks')?.classList.remove('msing'); msPaint(); }
@@ -3128,7 +3128,7 @@ document.addEventListener('pointermove', e => {
   const j = msBlockAt(e.clientY); if (j < 0) return;
   if (j !== msDown.i || ms){ msDrag = true; msSet(msDown.i, j); }
 });
-const msUp = () => { if (msDown) clearTimeout(msDown.t); msDown = null; const r = msRange(); msDrag = false; if (r && r[0] === r[1] && !document.querySelector('#msbar:hover')) { /* só uma linha: volta ao normal */ ms = null; msPaint(); $('blocks')?.classList.remove('msing'); } else $('blocks')?.classList.remove('msing'); };
+const msUp = () => { if (msDown) clearTimeout(msDown.t); msDown = null; const r = msRange(), was = msDrag; msDrag = false; $('blocks')?.classList.remove('msing'); if (was && r && r[0] === r[1]){ ms = null; msPaint(); } }; // arrastou e acabou na mesma linha: volta ao normal
 document.addEventListener('pointerup', msUp); document.addEventListener('pointercancel', msUp);
 document.addEventListener('touchmove', e => { if (msDrag) e.preventDefault(); }, {passive:false});
 document.addEventListener('mousedown', e => { if (e.target.closest?.('#msbar, #mschip') || (e.shiftKey && e.target.closest?.('#blocks .b'))) e.preventDefault(); });
@@ -3136,6 +3136,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest?.('[data-ms]'); if (!b) return;
   e.stopPropagation(); const a = b.dataset.ms, n = note();
   if (a === 'all' && n) msSet(0, n.blocks.length - 1);
+  else if (a === 'one' && n) msSet(+b.dataset.i, +b.dataset.i);
+  else if ((a === 'up' || a === 'down') && ms){ const r = msRange(); a === 'up' ? r[0] > 0 && msSet(r[1], r[0] - 1) : r[1] < n.blocks.length - 1 && msSet(r[0], r[1] + 1); }
   else if (a === 'copy'){ await msCopy(); msClear(); }
   else if (a === 'del') await msDelete();
   else msClear();
@@ -3156,9 +3158,10 @@ document.addEventListener('keydown', async e => {
   }
 });
 document.addEventListener('selectionchange', () => { // celular: linha toda selecionada → oferece "Selecionar tudo"
-  const sel = getSelection(), el = sel.anchorNode?.parentElement?.closest?.('#blocks .tx'), n = note(), chip = $('mschip');
-  const show = !ms && el && !sel.isCollapsed && matchMedia('(pointer:coarse)').matches && n?.blocks.length > 1 && el.textContent.trim() && sel.toString().trim() === el.textContent.trim();
-  if (show && !chip) document.body.insertAdjacentHTML('beforeend', '<div id="mschip"><button type="button" data-ms="all">Selecionar todas as linhas</button></div>');
+  const sel = getSelection(), an = sel.anchorNode, el = (an?.nodeType === 1 ? an : an?.parentElement)?.closest?.('#blocks .tx'), n = note(), chip = $('mschip');
+  const show = !ms && el && !sel.isCollapsed && matchMedia('(pointer:coarse)').matches && n?.blocks.length > 1;
+  if (show && !chip) document.body.insertAdjacentHTML('beforeend', `<div id="mschip"><button type="button" data-ms="one" data-i="${el.parentElement.dataset.i}">Selecionar linha</button><button type="button" data-ms="all">Tudo</button></div>`);
+  else if (show && chip) chip.querySelector('[data-ms=one]').dataset.i = el.parentElement.dataset.i;
   else if (!show && chip) chip.remove();
 });
 document.addEventListener('mousedown', e => { if (e.target.closest?.('.bh')) e.preventDefault(); }); // não selecionar texto nem tirar o foco ao pegar a alça
@@ -3208,7 +3211,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219151435'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219152421'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
