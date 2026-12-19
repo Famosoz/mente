@@ -178,6 +178,7 @@
   .pg svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .pg .pgt{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
   .pg.press{background:color-mix(in srgb,var(--muted) 14%,transparent)}
+  .pg.lift{position:relative;z-index:3;background:color-mix(in srgb,var(--muted) 18%,var(--card));touch-action:none}
   .hr{padding:12px 0;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y} .hr.press .tx{background:var(--muted)} .hr .tx{min-height:1px;height:1px;background:var(--edge);font-size:0;pointer-events:none}
   #slash{position:absolute;top:100%;left:0;z-index:4;width:220px;background:var(--card2);border:1px solid var(--edge);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px}
 
@@ -2237,7 +2238,7 @@ function editorView(n){
   const acts = n.trashed
     ? `<button class="pill" data-act="restore">Restaurar</button><button class="link" data-act="destroy">Excluir de vez</button>`
     : `<span class="fsel"><button type="button" class="fbtn" data-fsel aria-haspopup="listbox" aria-expanded="false" aria-label="Pasta"><span>${esc(data.folders.find(f => f.id === n.folder)?.name || 'Sem pasta')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
-       <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>`;
+       <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>${n.parent && data.notes.some(x => x.id === n.parent) ? `<button class="icon-btn" data-act="trashpage" title="Excluir página" aria-label="Excluir página">${icon('trash')}</button>` : ''}`;
   const par = !n.trashed && n.parent && data.notes.find(x => x.id === n.parent);
   return `<section class="card editor">
     <div class="ebar"><button class="link" data-act="back" ${par ? 'style="max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"' : ''}>← ${par ? esc(par.title || 'Sem título') : 'Notas'}</button><span class="gap"></span>${acts}</div>
@@ -2599,6 +2600,13 @@ document.addEventListener('click', async e => {
       else { if (backTo === 'inicio') backTo = null; leaveNote(); }
     } // o botão do app leva a Notas; o voltar do celular leva a quem abriu
     else if (d.act === 'pin'){ n.pinned = !n.pinned; save(); }
+    else if (d.act === 'trashpage'){
+      const par = data.notes.find(x => x.id === n.parent); if (!par) return;
+      if (!await ask('Excluir esta página e tudo que tem dentro? Ela vai para a Lixeira.', 'Excluir')) return;
+      n.trashed = true; n.pinned = false; n.updated = Date.now();
+      par.blocks = par.blocks.filter(b => !(b.type === 'page' && b.page === n.id)); if (!par.blocks.length) par.blocks.push(block());
+      par.updated = Date.now(); noteId = par.id; current = 0; save();
+    }
     else if (d.act === 'trash'){ n.trashed = true; n.pinned = false; save(); leaveNote(); }
     else if (d.act === 'restore'){ n.trashed = false; delete n.parent; touch(); }
     else if (d.act === 'destroy'){
@@ -2887,16 +2895,17 @@ document.addEventListener('pointermove', e => { if (hrPress && Math.hypot(e.clie
 document.addEventListener('pointerup', hrStop); document.addEventListener('pointercancel', hrStop);
 document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.hr')) e.preventDefault(); });
 
-// linha de página: tocar abre; segurar o dedo (ou botão direito) pergunta se quer excluir
-let pgPress = null, pgSkip = false, pgAsking = false;
+// linha de página: tocar abre; segurar o dedo (ou o mouse) e arrastar muda ela de lugar na nota. Para excluir: abrir a página e usar a lixeira do topo
+let pgPress = null, pgDrag = null, pgSkip = false;
 const pgStop = () => { if (!pgPress) return; clearTimeout(pgPress.t); pgPress.el.classList.remove('press'); pgPress = null; };
-async function pageDelete(b){
-  const n = note(); if (!n || n.trashed || pgAsking || !n.blocks.includes(b)) return;
-  pgAsking = true; const ok = await ask('Excluir esta página e tudo que tem dentro? Ela vai para a Lixeira.', 'Excluir'); pgAsking = false;
-  if (!ok || note() !== n || !n.blocks.includes(b)) return;
-  const sub = data.notes.find(x => x.id === b.page);
-  if (sub){ sub.trashed = true; sub.pinned = false; sub.updated = Date.now(); }
-  n.blocks.splice(n.blocks.indexOf(b), 1); if (!n.blocks.length) n.blocks.push(block());
+function pgDrop(){
+  const {el, i} = pgDrag; pgDrag = null;
+  const r = el.getBoundingClientRect(), cy = r.top + r.height / 2;
+  const others = [...document.querySelectorAll('#blocks > .b')].filter(x => x !== el);
+  const k = others.filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
+  el.classList.remove('lift'); el.style.transform = '';
+  const n = note(); if (!n || k === i) return;
+  const [blk] = n.blocks.splice(i, 1); n.blocks.splice(k, 0, blk);
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
 document.addEventListener('pointerdown', e => {
@@ -2904,17 +2913,18 @@ document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('#blocks .b.pg'), n = note(); if (!el || !n || n.trashed || e.button) return;
   pgStop(); el.classList.add('press');
   pgPress = {el, x:e.clientX, y:e.clientY, t:setTimeout(() => {
-    pgPress = null; el.classList.remove('press'); pgSkip = true; navigator.vibrate?.(12);
-    const b = note()?.blocks[+el.dataset.i]; if (b?.type === 'page') pageDelete(b);
-  }, 550)};
+    const y0 = pgPress.y; pgPress = null; el.classList.remove('press'); el.classList.add('lift'); pgSkip = true; navigator.vibrate?.(12);
+    pgDrag = {el, y0, i:+el.dataset.i};
+  }, 400)};
 });
-document.addEventListener('pointermove', e => { if (pgPress && Math.hypot(e.clientX - pgPress.x, e.clientY - pgPress.y) > 10) pgStop(); });
-document.addEventListener('pointerup', pgStop); document.addEventListener('pointercancel', pgStop);
-document.addEventListener('contextmenu', e => {
-  const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
-  e.preventDefault(); pgStop(); pgSkip = true;
-  const b = note()?.blocks[+el.dataset.i]; if (b?.type === 'page') pageDelete(b);
+document.addEventListener('pointermove', e => {
+  if (pgDrag){ pgDrag.el.style.transform = `translateY(${e.clientY - pgDrag.y0}px)`; return; }
+  if (pgPress && Math.hypot(e.clientX - pgPress.x, e.clientY - pgPress.y) > 10) pgStop();
 });
+document.addEventListener('touchmove', e => { if (pgDrag) e.preventDefault(); }, {passive:false}); // arrastando a página, a tela não rola
+const pgEnd = () => { pgStop(); if (pgDrag) pgDrop(); };
+document.addEventListener('pointerup', pgEnd); document.addEventListener('pointercancel', pgEnd);
+document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks .b.pg')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
   if (pgSkip){ pgSkip = false; return; }
