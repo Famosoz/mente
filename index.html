@@ -163,7 +163,9 @@
   .ebar .gap{flex:1}
   #ntitle{width:100%;font-size:28px;font-weight:700;margin-bottom:14px}
   #blocks{counter-reset:n;position:relative}
-  .b .bh{position:absolute;left:-16px;top:0;bottom:0;width:16px;display:flex;align-items:center;justify-content:center;color:var(--faint);opacity:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+  .b .bh{position:absolute;left:-16px;top:3px;height:calc(var(--tx) * 1.5);width:16px;display:flex;align-items:center;justify-content:center;color:var(--faint);opacity:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+  .h1 .bh{top:13px;height:calc(var(--h1) * 1.5)} .h2 .bh{top:9px;height:calc(var(--h2) * 1.5)} /* sempre na altura da primeira linha */
+  .hr .bh,.img .bh{top:0;bottom:0;height:auto}
   .b .bh svg{width:10px;height:16px;fill:currentColor;stroke:none}
   @media (hover:hover){ .b:hover .bh{opacity:.7} .b .bh:hover{opacity:1;color:var(--text)} }
   @media (pointer:coarse){ .b .bh{display:none} } /* no celular não tem as bolinhas: é só pressionar o bloco */
@@ -3223,7 +3225,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219155754'; // o carimbo é trocado a cada publicação
+const BUILD = '20261219160006'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
