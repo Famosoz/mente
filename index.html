@@ -815,7 +815,7 @@ const ICONS = {
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const TOPIC_DEFAULTS = [['Profissional',10],['Social',10],['Relacionamento',10],['Familiar',9],['Emocional',9],['Educacional',8],['Saúde',8],['Espiritual',8]];
-const QUADROS_ON = false; // Quadros (fluxograma) desativado: os dados continuam guardados; troque por true para voltar
+const QUADROS_ON = true; // Quadros (fluxograma): troque por false para esconder (os dados continuam guardados)
 const PAGES = {
   inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], rotina:['Rotina','clock'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
 };
@@ -3225,7 +3225,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261219160649'; // o carimbo é trocado a cada publicação
+const BUILD = '20261220093358'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
