@@ -2625,6 +2625,7 @@ document.addEventListener('keydown', e => {
     const prev = blocks[i - 1];
     if (prev.type === 'img' || prev.type === 'table' || prev.type === 'page') return; // foto, tabela e página só saem pelos botões deles (a página, segurando o dedo)
     if (prev.type === 'hr') return; // o tracinho só sai segurando o dedo nele
+    if (!prev.text && b.type !== 'p'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); } // linha vazia em cima de um título/citação: some a vazia e o título continua título
     const pos = prev.text.length;
     if (!prev.text) prev.pri = b.pri;
     { const m = [...(prev.bold || []), ...shiftBold(b.bold, prev.text.length)]; if (m.length) prev.bold = m; }
@@ -3256,7 +3257,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261221112615'; // o carimbo é trocado a cada publicação
+const BUILD = '20261221114714'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
