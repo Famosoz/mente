@@ -2616,7 +2616,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Backspace' && a === 0 && z === 0){
     e.preventDefault();
     const textual = x => x && !['hr', 'img', 'table', 'page'].includes(x.type);
-    if (b.type !== 'p' && (b.text || !textual(blocks[i - 1]))){ setType(i, 'p'); return focusBlock(i, 0); } // linha com texto vira parágrafo; vazia, com linha de texto em cima, sobe direto (abaixo)
+    const isList = ['ul', 'ol', 'todo'].includes(b.type); // lista/tarefa com texto: o Backspace no começo tira da lista; título e citação não viram texto: o texto junta com a linha de cima
+    if (b.type !== 'p' && (isList ? (b.text || !textual(blocks[i - 1])) : (!b.text && !textual(blocks[i - 1])))){ setType(i, 'p'); return focusBlock(i, 0); } // linha com texto vira parágrafo; vazia, com linha de texto em cima, sobe direto (abaixo)
     // linha vazia sem texto em cima: o que está embaixo sobe para o lugar dela
     const below = blocks[i + 1];
     if (!b.text && !textual(blocks[i - 1]) && textual(below)){ blocks.splice(i, 1); return redraw(i, 0); }
@@ -3255,7 +3256,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261221112247'; // o carimbo é trocado a cada publicação
+const BUILD = '20261221112615'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
