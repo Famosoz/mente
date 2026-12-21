@@ -2636,9 +2636,24 @@ document.addEventListener('keydown', e => {
 });
 
 // colar várias linhas vira vários blocos
+const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','hr','table'];
 document.addEventListener('paste', e => {
   const t = e.target;
   if (!t.classList?.contains('tx')) return;
+  const mm = (e.clipboardData.getData('text/html') || '').match(/data-mente="([^"]+)"/); // blocos copiados do MENTE: voltam como eram
+  if (mm){
+    try {
+      const arr = JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
+      const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
+      if (add.length){
+        e.preventDefault();
+        const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
+        if (!b.text && b.type === 'p') blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
+        let k = add.length - 1; while (k > 0 && ['hr','table'].includes(add[k].type)) k--;
+        return redraw(i + (!b.text && b.type === 'p' ? 0 : 1) + k, add[k].text.length);
+      }
+    } catch {}
+  }
   const lines = e.clipboardData.getData('text/plain').replace(/\r/g,'').split('\n');
   if (lines.length < 2) return;
   e.preventDefault();
@@ -3084,10 +3099,20 @@ function bDrop(cancel){
 let ms = null, msDown = null, msDrag = false;
 const msRange = () => ms ? [Math.min(ms.a, ms.b), Math.max(ms.a, ms.b)] : null;
 const msBlockAt = y => { const bs = [...document.querySelectorAll('#blocks > .b')]; if (!bs.length) return -1; for (const b of bs) if (y < b.getBoundingClientRect().bottom) return +b.dataset.i; return +bs.at(-1).dataset.i; };
-function msText(){
-  const n = note(), r = msRange(); if (!n || !r) return '';
-  return n.blocks.slice(r[0], r[1] + 1).map(b => b.type === 'hr' ? '' : b.type === 'img' ? '' : b.type === 'page' ? null
-    : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : (b.text || '')).filter(t => t !== null).join('\n');
+const MS_COPYABLE = b => b.type !== 'page' && b.type !== 'img'; // página não entra; foto não vai junto (a mesma foto em dois lugares se apagaria junto)
+function msBlocks(){ const n = note(), r = msRange(); return n && r ? n.blocks.slice(r[0], r[1] + 1).filter(MS_COPYABLE) : []; }
+function msText(){ // texto simples com marcadores (- , 1. , [ ] , # ), que também fazem sentido fora do app
+  let num = 0;
+  return msBlocks().map(b => {
+    num = b.type === 'ol' ? num + 1 : 0;
+    const t = b.text || '';
+    return b.type === 'ul' ? '- ' + t : b.type === 'ol' ? num + '. ' + t : b.type === 'todo' ? (b.done ? '[x] ' : '[ ] ') + t : b.type === 'h1' ? '# ' + t : b.type === 'h2' ? '## ' + t
+      : b.type === 'quote' ? '> ' + t : b.type === 'hr' ? '---' : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : t;
+  }).join('\n');
+}
+function msHtml(){ // leva os blocos de verdade escondidos no HTML: ao colar no MENTE voltam com o mesmo tipo, marcações e cores
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(msBlocks()))));
+  return `<span data-mente="${b64}"></span>` + msText().split('\n').map(l => `<p>${esc(l)}</p>`).join('');
 }
 function msPaint(){
   const r = msRange();
@@ -3110,7 +3135,11 @@ function msSet(a, b){
   if (document.activeElement?.closest?.('#blocks .tx')) document.activeElement.blur();
   getSelection()?.removeAllRanges(); msPaint();
 }
-async function msCopy(){ const t = msText(); try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } }
+async function msCopy(){
+  const t = msText(), h = msHtml();
+  try { await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([t], {type:'text/plain'}), 'text/html': new Blob([h], {type:'text/html'})})]); }
+  catch { try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } }
+}
 async function msDelete(){
   const n = note(), r = msRange(); if (!n || !r || n.trashed) return msClear();
   const gone = n.blocks.slice(r[0], r[1] + 1).filter(b => b.type !== 'page'); // páginas não entram na seleção: continuam onde estão
@@ -3226,7 +3255,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261221084330'; // o carimbo é trocado a cada publicação
+const BUILD = '20261221112247'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
