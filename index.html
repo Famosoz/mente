@@ -326,7 +326,7 @@
   .g-stat.hot svg{color:var(--g);fill:var(--g)}
   .g-day{display:grid;place-items:center;padding:0;border-radius:28%;background:var(--card2);aspect-ratio:1;min-width:0}
   .g-day.on{background:var(--g);color:var(--on-g)}
-  .g-day:disabled{opacity:.45;cursor:default}
+  .g-day:disabled,.g-day.off{opacity:.45;cursor:default}
   .g-day svg{width:60%;height:60%;stroke-width:3}
   .g-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:auto}
   .mini{display:flex;flex-direction:column;gap:6px;padding:10px;text-align:left;font-variant-numeric:tabular-nums}
@@ -1000,7 +1000,7 @@ function drawGoal(card){
   card.innerHTML = `<span class="g-name">${esc(goal.name)}</span>
     <div class="g-top"><div class="g-stats">${gTrophy(st)}${gFlame(st)}</div>
       <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
-    <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('')}</div>`;
+    <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('').replace(/<button class="g-day ([^"]*)" data-goal="[^"]*" data-day="[^"]*" (disabled)? ?aria-pressed="[^"]*"/g, (_, on, off) => `<span class="g-day ${on}${off ? ' off' : ''}" role="img"`).replaceAll('</button>', '</span>')}</div>`;
 }
 // carrossel simples: uma meta por vez, parando na primeira e na última (sem cópias, sem pulo)
 let goalTimer = null, goalHold = 0, goalsW = 0;
@@ -1318,14 +1318,18 @@ async function calendarClick(d){
 
 // ---------- Desfazer (Ctrl+Z e botão na barra) ----------
 // Guarda o conteúdo (notas, pastas, quadros, metas, eventos e diário) antes de cada mudança. Mudanças seguidas em menos de 1,5 s viram um passo só.
-const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media'];
+const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media','routine'];
+// o que muda a "forma" (linhas, tipo, negrito, itens) sempre vira um passo próprio, mesmo logo depois de digitar
+const shapeOf = json => { const d = JSON.parse(json); return JSON.stringify([d.notes.map(n => [n.id, n.pinned, n.trashed, n.folder, (n.blocks || []).map(b => [b.type, !!b.done, b.pri, b.bold])]), (d.goals || []).map(g => [g.id, g.days?.length]), CONTENT.map(k => d[k]?.length)]); };
+let redoStack = [];
 const contentJson = () => JSON.stringify(Object.fromEntries(CONTENT.map(k => [k, data[k] || []])));
 let undoStack = [], lastJson = null, lastChange = 0;
 const undoReset = () => { lastJson = contentJson(); paintUndo(); }; // chamado depois de ler os dados ou de receber mudanças da nuvem
 function trackChange(){
   const now = contentJson();
   if (now === lastJson) return;
-  if (lastJson !== null && Date.now() - lastChange > 1500){
+  redoStack.length = 0;
+  if (lastJson !== null && (Date.now() - lastChange > 1500 || shapeOf(now) !== shapeOf(lastJson))){
     undoStack.push(lastJson);
     let total = undoStack.reduce((n, x) => n + x.length, 0);
     while (undoStack.length > 30 || (total > 30e6 && undoStack.length > 1)){ total -= undoStack.shift().length; }
@@ -1333,9 +1337,14 @@ function trackChange(){
   lastChange = Date.now(); lastJson = now; paintUndo();
 }
 function paintUndo(){ document.querySelectorAll('[data-undo]').forEach(b => { b.disabled = !undoStack.length; }); }
-function undoAction(){
+function undoAction(redo){
   flushSave?.();
-  const prev = undoStack.pop(); if (!prev) return;
+  const from = redo === true ? redoStack : undoStack, to = redo === true ? undoStack : redoStack;
+  const prev = from.pop(); if (!prev) return;
+  to.push(contentJson());
+  // onde o cursor estava, para continuar escrevendo depois
+  const ed = document.activeElement?.closest?.('#blocks .tx, #ntitle'), was = note() ? note().blocks.map(b => JSON.stringify(b)) : [];
+  const at = ed && ed.id !== 'ntitle' ? +ed.closest('.b')?.dataset.i : -1;
   const before = new Map(CONTENT.flatMap(k => (data[k] || []).map(x => [k + x.id, JSON.stringify(x)])));
   const old = JSON.parse(prev), t = Date.now();
   for (const k of CONTENT){
@@ -1346,14 +1355,22 @@ function undoAction(){
   if (noteId && !note()) noteId = null;
   if (boardId && !board()) boardId = null;
   lastJson = contentJson(); lastChange = 0;
-  persist(); onSave(); render();
+  persist(); onSave(); render(); paintUndo();
+  if (ed && note() && !note().trashed){
+    if (ed.id === 'ntitle') return $('ntitle')?.focus();
+    const bl = note().blocks; let i = bl.findIndex((b, k) => JSON.stringify(b) !== was[k]); if (i < 0) i = Math.min(Math.max(at, 0), bl.length - 1);
+    while (i > 0 && ['hr', 'img', 'table', 'page'].includes(bl[i].type)) i--;
+    focusBlock(i, (bl[i].text || '').length);
+  }
 }
 document.addEventListener('keydown', e => {
-  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
-  if (e.target.closest?.('input, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return; // dentro de um texto vale o desfazer do próprio texto
+  const k = e.key.toLowerCase();
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y')) return; // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz
+  const field = e.target.closest?.('input, textarea');
+  if ((field && field.id !== 'ntitle' && field.value) || document.querySelector('dialog[open]')) return; // num campo ainda não salvo (ou numa janela) vale o desfazer do próprio campo
   if (page === 'quadros' && board()) return; // o quadro tem o seu desfazer
-  if (!undoStack.length) return;
-  e.preventDefault(); undoAction();
+  e.preventDefault(); // nas notas, vale para tudo: texto, linhas, negrito, títulos, tabelas…
+  undoAction(k === 'y' || e.shiftKey);
 });
 
 // ---------- Finanças (notas protegidas por código) ----------
@@ -3082,6 +3099,7 @@ function bDrop(cancel){
     $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); return;
   }
   if (k === d.i) return;
+  flushSave(); lastChange = 0; // mover um bloco é um passo próprio do desfazer
   const [blk] = n.blocks.splice(d.i, 1); n.blocks.splice(k, 0, blk); current = k;
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
@@ -3257,7 +3275,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261221114714'; // o carimbo é trocado a cada publicação
+const BUILD = '20261221185642'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
