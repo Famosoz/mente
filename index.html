@@ -3228,6 +3228,17 @@ document.addEventListener('selectionchange', () => { // celular: linha toda sele
   else if (show && chip) chip.querySelector('[data-ms=one]').dataset.i = el.parentElement.dataset.i;
   else if (!show && chip) chip.remove();
 });
+// celular: a gota azul do cursor é desenhada pelo Android por cima de tudo, logo abaixo da linha; por isso a linha do cursor fica com folga acima da barra de formatação
+function caretClear(){
+  const el = document.activeElement, bar = document.querySelector('.fmt'), sel = getSelection();
+  if (!bar || !el?.matches?.('#blocks [contenteditable]') || !sel.rangeCount || !sel.isCollapsed || !matchMedia('(pointer:coarse)').matches) return;
+  const r = sel.getRangeAt(0).getClientRects()[0] || el.getBoundingClientRect(), over = r.bottom - (bar.getBoundingClientRect().top - 36);
+  if (over > 0) scrollBy(0, over);
+}
+const caretSoon = () => requestAnimationFrame(caretClear);
+document.addEventListener('input', caretSoon);
+document.addEventListener('click', e => { if (e.target.closest?.('#blocks')) caretSoon(); });
+window.visualViewport?.addEventListener('resize', () => setTimeout(caretClear, 60)); // o teclado acabou de abrir
 document.addEventListener('mousedown', e => { if (e.target.closest?.('.bh')) e.preventDefault(); }); // não selecionar texto nem tirar o foco ao pegar a alça
 document.addEventListener('pointerdown', e => {
   bSkip = false;
@@ -3275,7 +3286,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261221185642'; // o carimbo é trocado a cada publicação
+const BUILD = '20261222001814'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
