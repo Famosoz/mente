@@ -393,9 +393,8 @@
   .rt-nowcard small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
   .rt-nowcard b{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rt-nowcard span{font-size:12px;color:var(--muted)}
-  .home-now{width:100%;margin:0;align-items:center;text-align:left;padding:8px 14px;cursor:pointer;font:inherit;color:inherit}
+  .home-now{width:100%;margin:0;align-items:center;padding:8px 14px}
   .app[data-page=inicio] .home-now{max-width:none;margin:0}
-  .home-now:hover{background:color-mix(in srgb,var(--text) 3%,var(--card))}
   .tl-wrap{--rh:clamp(26px,calc((100dvh - 190px)/16),52px);display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px}
   .tl-hours div{height:var(--rh);font-size:11px;color:var(--muted);text-align:right;padding-top:2px}
   .tl{position:relative;height:calc(var(--n) * var(--rh));background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -1672,7 +1671,8 @@ function rtNowCard(now, home){
   const bl = rtBlocks(now.day), cur = bl.find(b => now.hour >= b.start && now.hour <= b.end), next = bl.find(b => b.start > now.hour);
   const inner = `<div><small>Agora</small><b>${cur ? esc(cur.text) : 'Livre'}</b>${cur ? `<span>até ${cur.end + 1}h</span>` : ''}</div>
       ${next ? `<div class="nx"><small>Depois</small><b>${esc(next.text)}</b><span>às ${next.start}h</span></div>` : ''}`;
-  return home ? `<button type="button" class="rt-nowcard home-now" data-go="rotina" data-stamp="${now.day}_${now.hour}" aria-label="Rotina: agora ${cur ? esc(cur.text) : 'livre'}${next ? ', depois ' + esc(next.text) + ' às ' + next.start + 'h' : ''}">${inner}</button>` : `<div class="rt-nowcard">${inner}</div>`;
+  // no Início o cartão é só para ver (não dá para clicar)
+  return home ? `<div class="rt-nowcard home-now" data-stamp="${now.day}_${now.hour}" aria-label="Rotina: agora ${cur ? esc(cur.text) : 'livre'}${next ? ', depois ' + esc(next.text) + ' às ' + next.start + 'h' : ''}" role="group">${inner}</div>` : `<div class="rt-nowcard">${inner}</div>`;
 }
 const homeNowCard = () => { rtMemo = null; return rtNowCard(rtNow(), true); };
 function rotinaView(){
@@ -3286,7 +3286,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261222001814'; // o carimbo é trocado a cada publicação
+const BUILD = '20261222145652'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
