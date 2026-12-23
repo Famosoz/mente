@@ -163,6 +163,7 @@
   .ebar .gap{flex:1}
   #ntitle{width:100%;font-size:28px;font-weight:700;margin-bottom:14px}
   #blocks{counter-reset:n;position:relative}
+  svg.lk{width:13px;height:13px;margin-right:5px;vertical-align:-1px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .b .bh{position:absolute;left:-16px;top:3px;height:calc(var(--tx) * 1.5);width:16px;display:flex;align-items:center;justify-content:center;color:var(--faint);opacity:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
   .h1 .bh{top:13px;height:calc(var(--h1) * 1.5)} .h2 .bh{top:9px;height:calc(var(--h2) * 1.5)} /* sempre na altura da primeira linha */
   .hr .bh,.img .bh{top:0;bottom:0;height:auto}
@@ -1341,6 +1342,7 @@ function undoAction(redo){
   const from = redo === true ? redoStack : undoStack, to = redo === true ? undoStack : redoStack;
   const prev = from.pop(); if (!prev) return;
   to.push(contentJson());
+  const locks = new Map(data.notes.map(n => [n.id, !!n.locked])); // desfazer/refazer nunca põe nem tira senha
   // onde o cursor estava, para continuar escrevendo depois
   const ed = document.activeElement?.closest?.('#blocks .tx, #ntitle'), was = note() ? note().blocks.map(b => JSON.stringify(b)) : [];
   const at = ed && ed.id !== 'ntitle' ? +ed.closest('.b')?.dataset.i : -1;
@@ -1351,6 +1353,7 @@ function undoAction(redo){
     // o que voltou a ser diferente ganha a data de agora, para valer também nos outros aparelhos
     for (const x of data[k]) if (before.get(k + x.id) !== JSON.stringify(x)) x.updated = t;
   }
+  for (const n of data.notes) if (locks.has(n.id)) locks.get(n.id) ? n.locked = true : delete n.locked;
   if (noteId && !note()) noteId = null;
   if (boardId && !board()) boardId = null;
   lastJson = contentJson(); lastChange = 0;
@@ -1468,6 +1471,59 @@ document.addEventListener('input', async e => {
   if (v.length >= 6) document.querySelector('.fin-ok')?.click(); // tamanho máximo e errado: conta como tentativa
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList?.contains('fin-in')){ e.preventDefault(); document.querySelector('.fin-ok')?.click(); } });
+
+// ---------- Nota com senha ----------
+// Usa o mesmo código das Finanças. Como lá, o bloqueio esconde a nota dentro do app: o texto continua gravado normalmente (não é criptografia).
+let nlOpen = null, nlMode = '', nlKey = null; // nlOpen = id da nota bloqueada que está aberta agora
+const lockOf = n => { for (let c = n, i = 0; c && i < 30; i++){ if (c.locked) return c; c = c.parent && data.notes.find(x => x.id === c.parent); } return null; }; // página dentro de nota bloqueada também fica bloqueada
+const LOCK_MARK = '<svg class="lk" viewBox="0 0 24 24" role="img" aria-label="Bloqueada"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const noteName = n => (n.locked ? LOCK_MARK : '') + esc(n.title || 'Sem título');
+function lockedView(n){
+  const lk = lockOf(n); if (!lk || (nlOpen === lk.id && !nlKey)) return null;
+  const msg = finMsg ? `<p class="fin-msg">${esc(finMsg)}</p>` : '';
+  const input = (id, ph) => `<input class="fin-in" id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${ph}" aria-label="${ph}">`;
+  const page_ = inner => `<section class="card editor"><div class="ebar"><button class="link" data-act="back">← Voltar</button></div><div class="fin-page"><div class="fin-box card">${inner}</div></div></section>`;
+  if (!crypto.subtle) return page_('<h2>Nota bloqueada</h2><p>O bloqueio precisa de uma conexão segura (https).</p>');
+  if (nlKey) return page_(`<h2>Guarde esta chave</h2><p>Se esquecer o código, só esta chave redefine. Anote em um lugar seguro: ela não aparece de novo.</p><div class="fin-key">${nlKey}</div><button class="pill fin-ok" data-nl="saved">Anotei</button>`);
+  if (!lockRec()) return page_(`<h2>Crie a senha</h2><p>De 4 a 6 números. Ela abre as notas bloqueadas e a aba Finanças.</p>${input('nlA', 'Senha')}${input('nlB', 'Repita a senha')}${msg}<button class="pill fin-ok" data-nl="create">Criar senha</button>`);
+  if (nlMode === 'forgot') return page_(`<h2>Redefinir a senha</h2><p>Digite a chave que você anotou quando criou a senha.</p><input class="fin-in" id="nlK" autocomplete="off" placeholder="XXXX-XXXX-XXXX" aria-label="Chave de recuperação" style="letter-spacing:2px;text-transform:uppercase">${msg}<button class="pill fin-ok" data-nl="recover">Redefinir</button><button class="link" data-nl="back">Voltar</button>`);
+  return page_(`<h2>${esc(lk.title || 'Nota bloqueada')}</h2><p>Digite a senha para abrir.</p>${input('nlPin', 'Senha')}${msg}<button class="pill fin-ok" data-nl="open">Abrir</button><button class="link" data-nl="forgot">Esqueci a senha</button>`);
+}
+async function nlClick(a){
+  const n = note(), lk = n && lockOf(n); if (!lk) return;
+  const bad = m => { finMsg = m; render(); }, v = id => $(id)?.value.trim() || '';
+  finMsg = '';
+  if (a === 'create'){
+    const x = v('nlA'), y = v('nlB');
+    if (!/^\d{4,6}$/.test(x)) return bad('Use de 4 a 6 números.');
+    if (x !== y) return bad('As duas senhas precisam ser iguais.');
+    nlKey = await makeLock(x); nlOpen = lk.id; return render();
+  }
+  if (a === 'saved'){ nlKey = null; return render(); }
+  if (a === 'forgot'){ nlMode = 'forgot'; return render(); }
+  if (a === 'back'){ nlMode = ''; return render(); }
+  if (Date.now() < finWait) return bad('Muitas tentativas. Espere alguns segundos.');
+  const ok = a === 'open' ? await sha(lockRec().salt + v('nlPin')) === lockRec().hash : await sha(lockRec().salt + normKey(v('nlK'))) === lockRec().rec;
+  if (!ok){ if (++finFails >= 5){ finFails = 0; finWait = Date.now() + 30000; return bad('Senha errada. Espere 30 segundos.'); } return bad(a === 'open' ? 'Senha errada.' : 'Chave errada.'); }
+  finFails = 0;
+  if (a === 'open') nlOpen = lk.id; else { nlMode = ''; finOpen = false; setLock(null); }
+  render();
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-nl]'); if (b) nlClick(b.dataset.nl); });
+document.addEventListener('input', async e => { // abre sozinho quando a senha digitada está certa
+  const el = e.target; if (el.id !== 'nlPin' || !lockRec()) return;
+  const v = el.value.trim(), n = note(); if (v.length < 4 || Date.now() < finWait) return;
+  if (await sha(lockRec().salt + v) === lockRec().hash){
+    if ($('nlPin') !== el || el.value.trim() !== v || note() !== n) return;
+    nlOpen = lockOf(n)?.id; finFails = 0; finMsg = ''; return render();
+  }
+  if (v.length >= 6) document.querySelector('.fin-ok')?.click();
+});
+let nlHidden = 0;
+document.addEventListener('visibilitychange', () => { // 15 s fora do app: tranca de novo
+  if (document.hidden) nlHidden = Date.now();
+  else if (nlOpen && nlHidden && Date.now() - nlHidden >= 15000){ flushSave(); nlOpen = null; render(); }
+});
 
 // ---------- Perfil ----------
 function profileView(){
@@ -2121,7 +2177,7 @@ const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa
 const TOOLBAR_HIDE = ['ul', 'ol'];
 const note = () => data.notes.find(n => n.id === noteId);
 const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.text).filter(t => t && t.trim()).join('\n');
-const isBlank = n => !n.parent && !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table' && b.type !== 'page');
+const isBlank = n => !n.parent && !n.locked && !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table' && b.type !== 'page');
 const block = (type = 'p', text = '') => ({type, text, done:false});
 // subpáginas: uma nota com "parent"; na nota de cima fica uma linha (bloco "page") que abre ela
 const noteDepth = n => { let d = 0; for (let c = n; c && !c.trashed && c.parent && d < 30; d++) c = data.notes.find(x => x.id === c.parent); return d; };
@@ -2152,7 +2208,7 @@ function noteCards(){
   const list = data.notes
     .filter(n => !n.fin && !n.year && (!n.parent || n.trashed)) // finanças e metas do ano têm lugar próprio; subpáginas só aparecem dentro da nota (e na lixeira)
     .filter(n => folder === 'trash' ? n.trashed : !n.trashed && (folder === 'all' || n.folder === folder))
-    .filter(n => (n.title + '\n' + noteText(n)).toLowerCase().includes(q))
+    .filter(n => (lockOf(n) ? n.title : n.title + '\n' + noteText(n)).toLowerCase().includes(q))
     .sort((a,b) => b.pinned - a.pinned || b.updated - a.updated);
   if (!list.length) return empty(q ? 'Nenhuma nota encontrada.' : folder === 'trash' ? 'A lixeira está vazia.' : 'Nenhuma nota aqui ainda.');
   return showNotes(list);
@@ -2166,7 +2222,7 @@ const trashBtn = n => n.trashed ? `<button data-destroy="${n.id}" class="del" ti
 function noteCard(n){
   return `<div class="card note slim">
     <button class="open" data-note="${n.id}">
-      <b>${esc(n.title || 'Sem título')}</b></button>
+      <b>${noteName(n)}</b></button>
     <div class="foot"><small>${br(iso(new Date(n.updated)))}</small>${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div></div>`;
 }
 
@@ -2178,7 +2234,7 @@ function when(t){
 }
 function noteRow(n){
   return `<div class="item">
-    <button class="open" data-note="${n.id}"><span class="info"><b>${esc(n.title || 'Sem título')}</b><small>${when(n.updated)}</small></span></button>
+    <button class="open" data-note="${n.id}"><span class="info"><b>${noteName(n)}</b><small>${when(n.updated)}</small></span></button>
     ${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div>`;
 }
 
@@ -2195,7 +2251,7 @@ const viewBtn = () => { const list = data.view === 'list', label = list ? 'Ver e
 
 function notesView(){
   const n = note();
-  if (n) return editorView(n);
+  if (n) return lockedView(n) || editorView(n);
   const chip = (id, name) => `<button class="tab ${folder===id?'on':''}" data-folder="${id}">${esc(name)}</button>`;
   const isFolder = data.folders.some(f => f.id === folder);
   return `<div class="chips">${chip('all','Todas')}${data.folders.map(f => chip(f.id, f.name)).join('')}${chip('trash','Lixeira')}
@@ -2373,7 +2429,7 @@ function editorView(n){
   const acts = n.trashed
     ? `<button class="pill" data-act="restore">Restaurar</button><button class="link" data-act="destroy">Excluir de vez</button>`
     : `<span class="fsel"><button type="button" class="fbtn" data-fsel aria-haspopup="listbox" aria-expanded="false" aria-label="Pasta"><span>${esc(data.folders.find(f => f.id === n.folder)?.name || 'Sem pasta')}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span>
-       <button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>${n.parent && data.notes.some(x => x.id === n.parent) ? `<button class="icon-btn" data-act="trashpage" title="Excluir página" aria-label="Excluir página">${icon('trash')}</button>` : ''}`;
+       ${n.fin || n.year || n.parent ? '' : `<button class="link" data-act="nlock">${n.locked ? 'Tirar senha' : 'Bloquear'}</button>`}<button class="link" data-act="pin">${n.pinned ? '★ Fixada' : '☆ Fixar'}</button>${n.parent && data.notes.some(x => x.id === n.parent) ? `<button class="icon-btn" data-act="trashpage" title="Excluir página" aria-label="Excluir página">${icon('trash')}</button>` : ''}`;
   const par = !n.trashed && n.parent && data.notes.find(x => x.id === n.parent);
   return `<section class="card editor">
     <div class="ebar"><button class="link" data-act="back" ${par ? 'style="max-width:55vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"' : ''}>← ${par ? esc(par.title || 'Sem título') : 'Notas'}</button><span class="gap"></span>${acts}</div>
@@ -2753,6 +2809,11 @@ document.addEventListener('click', async e => {
       else { if (backTo === 'inicio') backTo = null; leaveNote(); }
     } // o botão do app leva a Notas; o voltar do celular leva a quem abriu
     else if (d.act === 'pin'){ n.pinned = !n.pinned; save(); }
+    else if (d.act === 'nlock'){
+      if (n.locked){ if (!await ask('Tirar a senha desta nota?', 'Tirar senha')) return; delete n.locked; nlOpen = null; }
+      else { n.locked = true; if (lockRec()) nlOpen = n.id; } // continua aberta agora; ao sair, passa a pedir a senha
+      touch();
+    }
     else if (d.act === 'trashpage'){
       const par = data.notes.find(x => x.id === n.parent); if (!par) return;
       if (!await ask('Excluir esta página e tudo que tem dentro? Ela vai para a Lixeira.', 'Excluir')) return;
@@ -2785,6 +2846,7 @@ function refreshGreeting(){
 setInterval(refreshGreeting, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshGreeting(); });
 function render(){
+  { const n = page === 'notas' ? note() : null; if (nlOpen && lockOf(n)?.id !== nlOpen){ nlOpen = null; } if (!n || !lockOf(n)){ nlMode = ''; nlKey = null; } } // saiu da nota: tranca de novo
   const light = data.theme !== 'dark';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.font = data.font in FONTS ? data.font : 'padrao';
@@ -2899,6 +2961,8 @@ function search(){
     if (items.length >= MAX) break;
     if (n.fin || n.year || n.trashed) continue;
     if (!q){ if (!n.parent && !isBlank(n)) items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`)); continue; }
+    const lk = lockOf(n); // bloqueada: a busca só olha o título e não mostra trecho; páginas dentro dela não aparecem
+    if (lk){ if (lk === n && has(n.title)) items.push(row(n.title || 'Sem título', 'Nota bloqueada', 'note', `data-note="${n.id}"`)); continue; }
     if (!hay(n.id, n.updated, () => `${n.title}\n${text(n)}`).includes(q)) continue; // texto já simplificado, guardado entre uma busca e outra
     items.push(row(n.title || 'Sem título', 'Nota', 'note', `data-note="${n.id}"`, has(n.title) ? '' : diaryHit(text(n), q) || ''));
   }
@@ -3286,7 +3350,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261222145652'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223013944'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
