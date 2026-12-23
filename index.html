@@ -1413,7 +1413,7 @@ function lockGate(name, what){
 function finView(){
   const gate = lockGate('Finanças', 'suas finanças'); if (gate) return gate;
   const list = finNotes();
-  return `<div class="m-page"><div class="m-head"><p><b>Finanças</b>Só você vê esta aba com o código.</p>
+  return `<div class="m-page"><div class="m-head" style="justify-content:flex-end">
       <button class="pill" data-fin="blank">+ Nova nota</button></div>
     ${list.map(n => `<button class="card y-goals" data-finnote="${n.id}"><b>${esc(n.title || 'Sem título')}</b><span aria-hidden="true">›</span></button>`).join('')
       || `<div class="card fin-empty"><p>Nenhuma nota ainda.</p><button class="pill" data-fin="tpl">Usar o modelo Contas</button></div>`}
@@ -3354,7 +3354,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223020013'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223022213'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
