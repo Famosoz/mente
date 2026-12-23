@@ -1427,7 +1427,7 @@ function newFinNote(template){
   if (!template) $('ntitle')?.focus();
 }
 async function finClick(d){
-  const bad = m => { finMsg = m; render(); };
+  const bad = m => { finMsg = m; render(); $('view').querySelector('.fin-in')?.focus(); }; // errou: já dá para digitar de novo
   if (d.finnote) return openFinNote(d.finnote);
   finMsg = '';
   const v = id => $(id)?.value.trim() || '';
@@ -2873,7 +2873,6 @@ function render(){
   if (finOpen && page !== 'financas' && !(page === 'notas' && backTo === 'financas' && note()?.fin)){ finOpen = false; finMode = ''; finMsg = ''; finKey = null; }
   $('app').dataset.page = page;
   $('view').innerHTML = views();
-  if (page === 'financas') $('view').querySelector('.fin-in')?.focus();
   queueMicrotask(syncBack);
   drawGoals();
   drawBig();
@@ -3350,7 +3349,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223013944'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223014147'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
