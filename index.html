@@ -1701,17 +1701,16 @@ function setCfg(id, patch){ const c = cfg(id) || data.mkcfg[data.mkcfg.push({id}
 function budgetText(){
   const limit = cfg('budget')?.value || 0, m = iso().slice(0, 7);
   const spent = data.buys.filter(b => b.date.slice(0, 7) === m).reduce((t, b) => t + b.total, 0);
-  const list = data.market.reduce((t, x) => t + costOf(x), 0);
+  const cart = data.market.filter(x => x.done).reduce((t, x) => t + costOf(x), 0);
   if (!limit) return `<p>Gasto neste mês: <b>${money(spent)}</b></p>`;
-  const left = limit - spent, over = spent + list - limit;
+  const left = limit - spent, over = spent + cart - limit;
   return `<div class="mk-bar${left < 0 ? ' over' : ''}" role="img" aria-label="${Math.round(spent / limit * 100)}% do orçamento usado"><i style="width:${Math.min(100, spent / limit * 100)}%"></i></div>
     <p>Gasto <b>${money(spent)}</b> · ${left >= 0 ? `resta <b>${money(left)}</b>` : `<span class="warn">passou ${money(-left)}</span>`}</p>
-    ${list && left >= 0 && over > 0 ? `<p class="warn">Com esta lista, passa ${money(over)} do orçamento.</p>` : ''}`;
+    ${cart && left >= 0 && over > 0 ? `<p class="warn">Com o carrinho, passa ${money(over)} do orçamento.</p>` : ''}`;
 }
-function totalsText(){
-  const all = data.market.reduce((t, x) => t + costOf(x), 0), cart = data.market.filter(x => x.done).reduce((t, x) => t + costOf(x), 0);
-  const missing = data.market.filter(x => !x.price).length;
-  return `<div><small>Total estimado</small><b>${money(all)}</b></div><div class="r"><small>No carrinho</small><b>${money(cart)}</b></div>${missing ? `<p>${missing} ${missing > 1 ? 'itens' : 'item'} sem preço</p>` : ''}`;
+function totalsText(){ // conta só o que está no carrinho
+  const got = data.market.filter(x => x.done), cart = got.reduce((t, x) => t + costOf(x), 0), missing = got.filter(x => !x.price).length;
+  return `<div><small>Total no carrinho</small><b>${money(cart)}</b></div>${missing ? `<p>${missing} ${missing > 1 ? 'itens' : 'item'} sem preço</p>` : ''}`;
 }
 function marketList(map){
   const list = [...data.market].sort((a, b) => a.o - b.o), need = list.filter(x => !x.done), got = list.filter(x => x.done);
@@ -1786,7 +1785,7 @@ function sectorPie(items, caption){
   return `<div class="mk-pie"><div class="mk-donut"><svg viewBox="0 0 120 120" role="img" aria-label="Gastos por setor">${arcs}</svg><div><b>${money(total)}</b><small>${caption}</small></div></div>
     <ul>${rows.map(([name, v]) => `<li><i style="background:var(--s${SECTOR_COLOR[name]})"></i><span>${name}</span><b>${money(v)}</b><em>${Math.round(v / total * 100)}%</em></li>`).join('')}</ul></div>`;
 }
-const listPie = () => { const pie = sectorPie(data.market, 'nesta lista'); return pie ? `<div class="card mk-p"><b>Esta compra por setor</b>${pie}</div>` : ''; };
+const listPie = () => { const pie = sectorPie(data.market.filter(x => x.done), 'no carrinho'); return pie ? `<div class="card mk-p"><b>Esta compra por setor</b>${pie}</div>` : ''; };
 function periodPie(){
   const all = buysByDate(), today = iso();
   const pick = {ultima:() => all.slice(-1), semana:() => all.filter(b => b.date >= plusDays(-6)), mes:() => all.filter(b => b.date.slice(0, 7) === today.slice(0, 7)), ano:() => all.filter(b => b.date.slice(0, 4) === today.slice(0, 4)), tudo:() => all}[mkPeriod]();
@@ -3734,7 +3733,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261224002422'; // o carimbo é trocado a cada publicação
+const BUILD = '20261224002857'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
