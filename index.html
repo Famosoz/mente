@@ -524,7 +524,21 @@
   .mk-fix{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
   .mk-fix details{flex:1;min-width:120px;color:var(--muted);padding-top:6px}
   .mk-fix summary{cursor:pointer}
-  .mk-fix .mk-chips{padding-top:8px;color:var(--text)}
+  .mk-fix details[open]{flex-basis:100%}
+  .mk-fl{max-height:300px;overflow-y:auto;margin-top:8px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:14px}
+  .mk-sg{border-bottom:1px solid var(--line)}
+  .mk-sg:last-child{border-bottom:0}
+  .mk-sg summary{display:flex;align-items:center;gap:8px;padding:11px 0;cursor:pointer;list-style:none;font-weight:600}
+  .mk-sg summary::-webkit-details-marker{display:none}
+  .mk-sg summary::after{content:'›';color:var(--muted);font-size:18px;line-height:1;transition:transform .15s}
+  .mk-sg[open] summary::after{transform:rotate(90deg)}
+  .mk-sg summary span{flex:1}
+  .mk-sg summary em{font-style:normal;font-size:12px;color:var(--muted)}
+  .mk-sg .mk-fr{padding-left:10px}
+  .mk-fr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+  .mk-fr:last-child{border-bottom:0}
+  .mk-fr span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .mk-fr input{width:52px;padding:4px 6px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit;text-align:center}
   .mk-save{display:block;margin:0 auto 10px 0}
   .mk-chart{width:100%;height:auto;margin-top:6px;overflow:visible}
   .mk-chart polyline{fill:none;stroke:var(--text);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
@@ -1712,6 +1726,13 @@ function totalsText(){ // conta só o que está no carrinho
   const got = data.market.filter(x => x.done), cart = got.reduce((t, x) => t + costOf(x), 0), missing = got.filter(x => !x.price).length;
   return `<div><small>Total no carrinho</small><b>${money(cart)}</b></div>${missing ? `<p>${missing} ${missing > 1 ? 'itens' : 'item'} sem preço</p>` : ''}`;
 }
+// "Ver itens" da lista fixa: um grupo por setor, que abre e fecha
+const mkFixSec = new Set();
+function fixedItems(fixed){
+  const line = f => `<div class="mk-fr"><span>${esc(f.title)}</span><input data-mkfixq="${f.i}" inputmode="decimal" value="${numTxt(f.qty, 0)}" aria-label="Quantidade de ${esc(f.title)} na lista fixa"><button class="mk-x" data-mkfixdel="${f.i}" aria-label="Tirar ${esc(f.title)} da lista fixa">×</button></div>`;
+  const groups = bySector(fixed.map((f, i) => ({...f, i})));
+  return `<div class="mk-fl">${groups.map(([name, l]) => `<details class="mk-sg" data-sec="${name}"${mkFixSec.has(name) ? ' open' : ''}><summary><span>${name}</span><em>${l.length}</em></summary>${l.map(line).join('')}</details>`).join('')}</div>`;
+}
 function marketList(map){
   const list = [...data.market].sort((a, b) => a.o - b.o), need = list.filter(x => !x.done), got = list.filter(x => x.done);
   const row = x => `<div class="mk${x.done ? ' got' : ''}${highPrice(map, x) ? ' hi' : ''}" data-mkrow="${x.id}">
@@ -1727,7 +1748,7 @@ function marketList(map){
       <button class="pill">Adicionar</button></form>
     <div class="card mk-bud"><label><span>Orçamento do mês</span><span>R$ <input id="mkBudget" inputmode="decimal" value="${numTxt(cfg('budget')?.value, 2)}" placeholder="definir"></span></label><div id="mkBudInfo">${budgetText()}</div></div>
     ${fixed.length ? `<div class="mk-fix"><button class="pill" data-mkfix="use">+ Lista fixa (${fixed.length})</button>
-      <details${mkFixOpen ? ' open' : ''}><summary>Ver itens</summary><div class="mk-chips">${fixed.map((f, i) => `<button data-mkfixdel="${i}" aria-label="Tirar ${esc(f.title)} da lista fixa">${numTxt(f.qty, 0)} × ${esc(f.title)} ×</button>`).join('')}</div></details></div>` : ''}
+      <details${mkFixOpen ? ' open' : ''}><summary>Ver itens</summary>${fixedItems(fixed)}</details></div>` : ''}
     ${list.length ? `<button class="link mk-save" data-mkfix="save">${fixed.length ? 'Trocar a lista fixa por esta' : 'Salvar esta lista como fixa'}</button>` : ''}
     ${list.length ? `<div class="card mk-total" id="mkTotal">${totalsText()}</div>` : ''}
     ${usual.length ? `<div class="mk-head mid"><h2 class="v-h">Você costuma comprar</h2><button class="mk-trash${mkTrim ? ' on' : ''}" data-mktrim aria-pressed="${mkTrim}" title="Remover sugestões" aria-label="Remover sugestões">${mkTrim ? 'Pronto' : icon('trash')}</button></div>
@@ -1854,6 +1875,14 @@ document.addEventListener('input', e => { // corrigir uma compra já finalizada
   b.total = b.items.reduce((t, x) => t + costOf(x), 0); b.updated = Date.now();
   box.querySelector('[data-mksum]').textContent = money(b.total); saveSoon();
 });
+document.addEventListener('toggle', e => { // continua aberto depois de redesenhar
+  const d = e.target; if (!d.closest?.('.mk-fix')) return;
+  if (!d.dataset.sec) mkFixOpen = d.open; else d.open ? mkFixSec.add(d.dataset.sec) : mkFixSec.delete(d.dataset.sec);
+}, true);
+document.addEventListener('input', e => { // quantidade na lista fixa
+  const i = e.target.dataset?.mkfixq; if (i === undefined) return;
+  setCfg('fixed', {items:(cfg('fixed')?.items || []).map((f, k) => k === +i ? {...f, qty:num(e.target.value) || 1} : f)}); saveSoon();
+});
 document.addEventListener('input', e => {
   if (e.target.id !== 'mkBudget') return;
   setCfg('budget', {value:num(e.target.value)}); $('mkBudInfo').innerHTML = budgetText(); saveSoon();
@@ -1876,11 +1905,11 @@ document.addEventListener('click', async e => {
   }
   else if (d.mkhide) setCfg('hidden', {keys:[...(cfg('hidden')?.keys || []), d.mkhide]});
   else if (d.mkfix === 'use'){
-    for (const f of cfg('fixed')?.items || []){ addMarket(f.title); const x = data.market.find(x => plain(x.title) === plain(f.title)); if (x){ x.qty = f.qty; x.updated = Date.now(); } }
+    for (const f of cfg('fixed')?.items || []){ addMarket(f.title); const x = data.market.find(x => plain(x.title) === plain(f.title)); if (x){ x.qty = f.qty; if (f.cat) x.cat = f.cat; x.updated = Date.now(); } }
   }
   else if (d.mkfix === 'save'){
     if (cfg('fixed')?.items.length && !await ask('Trocar a lista fixa pelos itens da lista atual?', 'Trocar')) return;
-    setCfg('fixed', {items:[...data.market].sort((a, b) => a.o - b.o).map(x => ({title:x.title, qty:qtyOf(x)}))});
+    setCfg('fixed', {items:[...data.market].sort((a, b) => a.o - b.o).map(x => ({title:x.title, qty:qtyOf(x), cat:sectorOf(x)}))});
   }
   else if (d.mkfixdel){ mkFixOpen = true; setCfg('fixed', {items:(cfg('fixed')?.items || []).filter((_, i) => i !== +d.mkfixdel)}); }
   else if ('mkend' in d){
@@ -3733,7 +3762,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261224002857'; // o carimbo é trocado a cada publicação
+const BUILD = '20261224003451'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
