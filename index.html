@@ -820,7 +820,7 @@
   :root.win .cal-num{padding:.065em .115em 0 0}
 
   /* barra de rolagem fina e discreta */
-  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar{width:3px;height:3px}
   ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
   ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 50%,transparent);border-radius:6px}
   ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
@@ -3762,7 +3762,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261224003451'; // o carimbo é trocado a cada publicação
+const BUILD = '20261224003854'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
