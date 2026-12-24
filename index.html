@@ -533,6 +533,7 @@
   .mk-chart text.val{fill:var(--text);font-size:12px;font-weight:700}
   .mk-v b{margin-left:auto;color:var(--text);font-size:13px}
   .mk-cmp{padding-left:34px}
+  .mk-more{display:block;margin:2px 0 0 34px;padding:3px 0;color:var(--faint);font-size:12px}
   .mk-d{display:block;font-size:12px;color:var(--muted);padding-top:3px}
   .mk-d.up{color:#e5484d}
   .mk-d.down{color:#2f9e5b}
@@ -1610,6 +1611,7 @@ document.addEventListener('visibilitychange', () => { // 15 s fora do app: tranc
 // ---------- Mercado (lista de compras) ----------
 // data.market = lista atual; data.buys = compras finalizadas, que formam o histórico de preços
 let mkTab = 'lista', mkFixOpen = false, mkTrim = false, mkEdit = '';
+const mkSize = new Set(); // itens em que o campo do tamanho do pacote foi aberto
 const money = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const num = t => { t = String(t).replace(/[^\d.,]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const v = parseFloat(t); return v > 0 ? v : 0; };
 const numTxt = (v, dec) => v ? v.toLocaleString('pt-BR', {minimumFractionDigits:dec, maximumFractionDigits:dec || 3, useGrouping:false}) : '';
@@ -1698,7 +1700,7 @@ function marketList(map){
   const row = x => `<div class="mk${x.done ? ' got' : ''}${highPrice(map, x) ? ' hi' : ''}" data-mkrow="${x.id}">
       <div class="mk-top"><button class="mk-t" data-mk="${x.id}" aria-pressed="${x.done}"><i>${x.done ? icon('check') : ''}</i><span>${esc(x.title)}</span></button><select class="mk-cat" data-mkf="cat" aria-label="Setor de ${esc(x.title)}">${SECTORS.map(([n]) => `<option${sectorOf(x) === n ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="mk-x" data-mkdel="${x.id}" title="Remover" aria-label="Remover ${esc(x.title)}">×</button></div>
       <div class="mk-v"><input data-mkf="qty" inputmode="decimal" value="${numTxt(qtyOf(x), 0)}" aria-label="Quantidade de ${esc(x.title)}"><span>×</span><span>R$</span><input data-mkf="price" class="pr" inputmode="decimal" value="${numTxt(x.price, 2)}" placeholder="preço" aria-label="Preço de ${esc(x.title)}"><b>${x.price ? money(costOf(x)) : ''}</b></div>
-      <div class="mk-v"><span>Embalagem</span><input data-mkf="size" inputmode="decimal" value="${numTxt(x.size, 0)}" placeholder="—" aria-label="Tamanho da embalagem de ${esc(x.title)}"><select data-mkf="unit" aria-label="Unidade da embalagem de ${esc(x.title)}">${['', 'g', 'kg', 'ml', 'L', 'un'].map(u => `<option value="${u}"${(x.unit || '') === u ? ' selected' : ''}>${u || '—'}</option>`).join('')}</select><em>${perText(x)}</em></div>
+      ${x.size || x.unit || mkSize.has(x.id) ? `<div class="mk-v"><span>Tamanho do pacote</span><input data-mkf="size" inputmode="decimal" value="${numTxt(x.size, 0)}" placeholder="—" aria-label="Tamanho da embalagem de ${esc(x.title)}"><select data-mkf="unit" aria-label="Unidade da embalagem de ${esc(x.title)}">${['', 'g', 'kg', 'ml', 'L', 'un'].map(u => `<option value="${u}"${(x.unit || '') === u ? ' selected' : ''}>${u || '—'}</option>`).join('')}</select><em>${perText(x)}</em></div>` : `<button class="mk-more" data-mksize="${x.id}">+ tamanho do pacote</button>`}
       <div class="mk-cmp">${compare(x, lastBuy(map, x.title), 'que na última compra')}${highText(map, x)}</div></div>`;
   const inList = new Set(list.map(x => plain(x.title))), fixed = cfg('fixed')?.items || [];
   const hidden = new Set(cfg('hidden')?.keys || []);
@@ -1797,6 +1799,7 @@ document.addEventListener('input', e => { // preço e quantidade: atualiza os va
   const f = e.target.dataset?.mkf; if (!f) return;
   const row = e.target.closest('[data-mkrow]'), x = data.market.find(x => x.id === row.dataset.mkrow); if (!x) return;
   if (f === 'cat'){ x.cat = e.target.value; x.updated = Date.now(); save(); return render(); }
+  mkSize.add(x.id);
   x[f] = f === 'unit' ? e.target.value : num(e.target.value) || (f === 'qty' ? 1 : 0); x.updated = Date.now();
   row.querySelector('em').textContent = perText(x);
   row.querySelector('.mk-v b').textContent = x.price ? money(costOf(x)) : '';
@@ -1816,8 +1819,9 @@ document.addEventListener('input', e => {
   setCfg('budget', {value:num(e.target.value)}); $('mkBudInfo').innerHTML = budgetText(); saveSoon();
 });
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel], [data-mktrim], [data-mkhide], [data-mkbuyedit], [data-mkbuyrm]'); if (!b) return;
+  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel], [data-mktrim], [data-mkhide], [data-mkbuyedit], [data-mkbuyrm], [data-mksize]'); if (!b) return;
   const d = b.dataset;
+  if (d.mksize){ mkSize.add(d.mksize); render(); return document.querySelector(`[data-mkrow="${d.mksize}"] [data-mkf="size"]`)?.focus(); }
   if (d.mktab){ mkTab = d.mktab; mkTrim = false; mkEdit = ''; return render(); }
   if (d.mkbuyedit){ flushSave(); mkEdit = mkEdit === d.mkbuyedit ? '' : d.mkbuyedit; return render(); } // redesenha: atualiza totais, setores e gráfico
   if ('mktrim' in d){ mkTrim = !mkTrim; return render(); }
@@ -3681,7 +3685,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223232549'; // o carimbo é trocado a cada publicação
+const BUILD = '20261224001335'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
