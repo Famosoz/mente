@@ -549,6 +549,21 @@
   .mk-trash{padding:6px;color:var(--muted);font-size:12px}
   .mk-trash svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .mk-chips button.del{border-color:#e5484d;color:#e5484d}
+  .mk-sec{font-size:12px;font-weight:600;color:var(--muted);margin:2px 4px 6px}
+  .mk-cat{max-width:112px;border:0;background:transparent;color:var(--faint);font:inherit;font-size:11px;text-align:right}
+  .mk-cat option{background:var(--card);color:var(--text)}
+  .mk.hi .mk-v input.pr{border-color:#e5484d;color:#e5484d}
+  .mk-secs{display:flex;flex-direction:column;gap:7px;padding:10px 0 4px;font-size:12px}
+  .mk-secs>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 10px}
+  .mk-secs span+span{color:var(--muted)}
+  .mk-secs i{width:100%;height:6px}
+  .mk-secs b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--text)}
+  .mk-ed{display:flex;align-items:center;gap:6px;padding:4px 0;color:var(--muted)}
+  .mk-ed>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+  .mk-ed input{width:44px;padding:5px 4px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit;text-align:center}
+  .mk-ed input.pr{width:72px}
+  .mk-bacts{display:flex;justify-content:space-between;gap:12px}
+  .mk-p details .mk-bacts .link{margin:6px 0 0}
   .mk-end{display:flex;margin:0 auto 14px;padding:10px 24px;font-size:13px}
   .mk-p{display:flex;flex-direction:column;gap:2px;padding:12px 16px;margin-bottom:10px}
   .mk-pt{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700}
@@ -1594,7 +1609,7 @@ document.addEventListener('visibilitychange', () => { // 15 s fora do app: tranc
 
 // ---------- Mercado (lista de compras) ----------
 // data.market = lista atual; data.buys = compras finalizadas, que formam o histórico de preços
-let mkTab = 'lista', mkFixOpen = false, mkTrim = false;
+let mkTab = 'lista', mkFixOpen = false, mkTrim = false, mkEdit = '';
 const money = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const num = t => { t = String(t).replace(/[^\d.,]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const v = parseFloat(t); return v > 0 ? v : 0; };
 const numTxt = (v, dec) => v ? v.toLocaleString('pt-BR', {minimumFractionDigits:dec, maximumFractionDigits:dec || 3, useGrouping:false}) : '';
@@ -1605,7 +1620,7 @@ function products(){ // cada produto com todas as compras com preço, da mais an
   const map = new Map();
   for (const b of buysByDate()) for (const it of b.items){
     const k = plain(it.title), p = map.get(k) || {key:k, title:it.title, times:0, log:[]};
-    p.title = it.title; p.times++; if (it.price) p.log.push({date:b.date, price:it.price, qty:qtyOf(it), size:it.size, unit:it.unit}); map.set(k, p);
+    p.title = it.title; p.times++; if (it.price) p.log.push({date:b.date, price:it.price, qty:qtyOf(it), size:it.size, unit:it.unit, cat:it.cat}); map.set(k, p);
   }
   return map;
 }
@@ -1631,6 +1646,35 @@ function monthCompare(map, m){
   }
   return {now, before, n};
 }
+// setores: o app adivinha pelo nome (vale a palavra que aparece primeiro: "suco de laranja" é bebida); dá para trocar no item
+const SECTORS = [
+  ['Limpeza', 'sabao|detergente|amaciante|desinfetante|agua sanitaria|esponja|alvejante|multiuso|lixo|limpador|bombril|vassoura|pano'],
+  ['Higiene', 'sabonete|shampoo|xampu|condicionador|creme dental|pasta de dente|escova|papel higienico|desodorante|absorvente|fralda|barbeador|fio dental'],
+  ['Padaria', 'pao|paes|bolo|torrada|bisnaga|rosca|salgado'],
+  ['Bebidas', 'agua|suco|refrigerante|refri|cerveja|vinho|cafe|cha|energetico|guarana|coca'],
+  ['Carnes', 'carne|frango|peixe|linguica|bife|picanha|alcatra|patinho|acem|costela|porco|suino|salsicha|hamburguer|file|tilapia'],
+  ['Laticínios e frios', 'leite|queijo|iogurte|manteiga|requeijao|creme de leite|presunto|mortadela|mussarela|muzzarela|margarina|ovo'],
+  ['Hortifrúti', 'banana|maca|laranja|tomate|cebola|alho|batata|alface|cenoura|limao|mamao|melancia|uva|pimentao|abobora|couve|cheiro verde|fruta|verdura|legume|manga|abacaxi|pepino|mandioca'],
+  ['Mercearia', 'arroz|feijao|macarrao|acucar|sal|oleo|azeite|farinha|molho|extrato|biscoito|bolacha|achocolatado|milho|ervilha|sardinha|atum|aveia|granola|tempero|vinagre|maionese|ketchup|chocolate|leite condensado|cuscuz|fuba|goma|tapioca'],
+  ['Outros', '']
+];
+const sectorRx = SECTORS.filter(s => s[1]).map(([name, words]) => [name, new RegExp(`(^|\\s)(${words})(s|es)?(?=\\s|$)`)]);
+function guessSector(title){
+  const t = plain(title); let best = 'Outros', at = Infinity, len = 0;
+  for (const [name, rx] of sectorRx){ const m = rx.exec(t); if (!m) continue; const i = m.index + m[1].length; if (i < at || (i === at && m[2].length > len)){ best = name; at = i; len = m[2].length; } }
+  return best;
+}
+const sectorOf = it => it.cat || guessSector(it.title);
+const bySector = list => SECTORS.map(([name]) => [name, list.filter(x => sectorOf(x) === name)]).filter(([, l]) => l.length);
+// preço alto: 10% ou mais acima da média do que você já pagou (precisa de 2 compras)
+function highPrice(map, x){
+  const log = map.get(plain(x.title))?.log || []; if (!x.price || log.length < 2) return null;
+  const u = perUnit(x), same = u ? log.map(perUnit).filter(l => l?.base === u.base) : [];
+  const values = same.length >= 2 ? same.map(l => l.value) : log.map(l => l.price);
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  return (same.length >= 2 ? u.value : x.price) >= avg * 1.1 - 1e-9 ? money(avg) + (same.length >= 2 ? '/' + u.base : '') : null;
+}
+const highText = (map, x) => { const avg = highPrice(map, x); return avg ? `<span class="mk-d up">Preço alto: sua média é ${avg}</span>` : ''; };
 // orçamento do mês e lista fixa (data.mkcfg)
 const cfg = id => data.mkcfg.find(x => x.id === id);
 function setCfg(id, patch){ const c = cfg(id) || data.mkcfg[data.mkcfg.push({id}) - 1]; Object.assign(c, patch, {updated:Date.now()}); }
@@ -1651,11 +1695,11 @@ function totalsText(){
 }
 function marketList(map){
   const list = [...data.market].sort((a, b) => a.o - b.o), need = list.filter(x => !x.done), got = list.filter(x => x.done);
-  const row = x => `<div class="mk${x.done ? ' got' : ''}" data-mkrow="${x.id}">
-      <div class="mk-top"><button class="mk-t" data-mk="${x.id}" aria-pressed="${x.done}"><i>${x.done ? icon('check') : ''}</i><span>${esc(x.title)}</span></button><button class="mk-x" data-mkdel="${x.id}" title="Remover" aria-label="Remover ${esc(x.title)}">×</button></div>
+  const row = x => `<div class="mk${x.done ? ' got' : ''}${highPrice(map, x) ? ' hi' : ''}" data-mkrow="${x.id}">
+      <div class="mk-top"><button class="mk-t" data-mk="${x.id}" aria-pressed="${x.done}"><i>${x.done ? icon('check') : ''}</i><span>${esc(x.title)}</span></button><select class="mk-cat" data-mkf="cat" aria-label="Setor de ${esc(x.title)}">${SECTORS.map(([n]) => `<option${sectorOf(x) === n ? ' selected' : ''}>${n}</option>`).join('')}</select><button class="mk-x" data-mkdel="${x.id}" title="Remover" aria-label="Remover ${esc(x.title)}">×</button></div>
       <div class="mk-v"><input data-mkf="qty" inputmode="decimal" value="${numTxt(qtyOf(x), 0)}" aria-label="Quantidade de ${esc(x.title)}"><span>×</span><span>R$</span><input data-mkf="price" class="pr" inputmode="decimal" value="${numTxt(x.price, 2)}" placeholder="preço" aria-label="Preço de ${esc(x.title)}"><b>${x.price ? money(costOf(x)) : ''}</b></div>
       <div class="mk-v"><span>Embalagem</span><input data-mkf="size" inputmode="decimal" value="${numTxt(x.size, 0)}" placeholder="—" aria-label="Tamanho da embalagem de ${esc(x.title)}"><select data-mkf="unit" aria-label="Unidade da embalagem de ${esc(x.title)}">${['', 'g', 'kg', 'ml', 'L', 'un'].map(u => `<option value="${u}"${(x.unit || '') === u ? ' selected' : ''}>${u || '—'}</option>`).join('')}</select><em>${perText(x)}</em></div>
-      <div class="mk-cmp">${compare(x, lastBuy(map, x.title), 'que na última compra')}</div></div>`;
+      <div class="mk-cmp">${compare(x, lastBuy(map, x.title), 'que na última compra')}${highText(map, x)}</div></div>`;
   const inList = new Set(list.map(x => plain(x.title))), fixed = cfg('fixed')?.items || [];
   const hidden = new Set(cfg('hidden')?.keys || []);
   const usual = [...map.values()].filter(p => !inList.has(p.key) && !hidden.has(p.key)).sort((a, b) => b.times - a.times).slice(0, 12);
@@ -1669,7 +1713,7 @@ function marketList(map){
     ${list.length ? `<div class="card mk-total" id="mkTotal">${totalsText()}</div>` : ''}
     ${usual.length ? `<div class="mk-head mid"><h2 class="v-h">Você costuma comprar</h2><button class="mk-trash${mkTrim ? ' on' : ''}" data-mktrim aria-pressed="${mkTrim}" title="Remover sugestões" aria-label="Remover sugestões">${mkTrim ? 'Pronto' : icon('trash')}</button></div>
       <div class="mk-chips">${usual.map(p => mkTrim ? `<button class="del" data-mkhide="${esc(p.key)}" aria-label="Remover ${esc(p.title)} das sugestões">${esc(p.title)} ×</button>` : `<button data-mkadd="${esc(p.title)}">+ ${esc(p.title)}</button>`).join('')}</div>` : ''}
-    ${need.length ? `<h2 class="v-h">Falta comprar · ${need.length}</h2><div class="rows">${need.map(row).join('')}</div>` : ''}
+    ${need.length ? `<h2 class="v-h">Falta comprar · ${need.length}</h2>${bySector(need).map(([name, l]) => `<h3 class="mk-sec">${name}</h3><div class="rows">${l.map(row).join('')}</div>`).join('')}` : ''}
     ${got.length ? `<div class="mk-head"><h2 class="v-h">No carrinho · ${got.length}</h2></div><div class="rows">${got.map(row).join('')}</div><button class="pill mk-end" data-mkend>Finalizar compra</button>` : ''}
     ${list.length ? '' : empty('Sua lista está vazia. Escreva o que precisa comprar.')}`;
 }
@@ -1708,6 +1752,20 @@ function inflationCard(map, months){
     </svg>
     <div class="mk-months">${show.map(p => `<span><small>${monthName(p.m)}</small>${pct(p.v)}</span>`).join('')}</div></div>`;
 }
+function sectorBars(buys){
+  const items = buys.flatMap(b => b.items), rows = bySector(items).map(([name, l]) => [name, l.reduce((t, x) => t + costOf(x), 0)]).filter(r => r[1]).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return '';
+  const total = rows.reduce((t, r) => t + r[1], 0);
+  return `<div class="mk-secs">${rows.map(([name, v]) => `<div><span>${name}</span><span>${money(v)} · ${Math.round(v / total * 100)}%</span><i><b style="width:${v / rows[0][1] * 100}%"></b></i></div>`).join('')}</div>`;
+}
+function buyHtml(b){
+  const edit = mkEdit === b.id;
+  return `<details data-mkbuy="${b.id}"${edit ? ' open' : ''}><summary>${br(b.date)} · ${b.items.length} ${b.items.length > 1 ? 'itens' : 'item'} · <span data-mksum>${money(b.total)}</span></summary>
+    ${b.items.map((it, i) => edit
+      ? `<div class="mk-ed"><span>${esc(it.title)}</span><input data-mkb="qty" data-i="${i}" inputmode="decimal" value="${numTxt(qtyOf(it), 0)}" aria-label="Quantidade de ${esc(it.title)}"><span>× R$</span><input class="pr" data-mkb="price" data-i="${i}" inputmode="decimal" value="${numTxt(it.price, 2)}" placeholder="preço" aria-label="Preço de ${esc(it.title)}"><button class="mk-x" data-mkbuyrm="${i}" aria-label="Tirar ${esc(it.title)} desta compra">×</button></div>`
+      : `<div class="mk-line"><span>${numTxt(qtyOf(it), 0)} × ${esc(it.title)}</span><span>${it.price ? money(costOf(it)) : '—'}</span></div>`).join('')}
+    <div class="mk-bacts"><button class="link" data-mkbuyedit="${b.id}">${edit ? 'Pronto' : 'Editar'}</button><button class="link" data-mkbuydel="${b.id}">Apagar esta compra</button></div></details>`;
+}
 function marketMonths(map){
   const by = new Map();
   for (const b of buysByDate()) (by.get(b.date.slice(0, 7)) || by.set(b.date.slice(0, 7), []).get(b.date.slice(0, 7))).push(b);
@@ -1716,9 +1774,8 @@ function marketMonths(map){
     const {now, before, n} = monthCompare(map, m);
     return `<div class="card mk-p"><div class="mk-pt"><b>${monthName(m)}</b><span>${money(buys.reduce((t, b) => t + b.total, 0))}</span></div>
       ${n ? `<small>Nos ${n} produtos que você já tinha comprado antes:</small>${diffTag(now, before, 'que antes')}` : ''}
-      ${buys.map(b => `<details><summary>${br(b.date)} · ${b.items.length} ${b.items.length > 1 ? 'itens' : 'item'} · ${money(b.total)}</summary>
-        ${b.items.map(it => `<div class="mk-line"><span>${numTxt(qtyOf(it), 0)} × ${esc(it.title)}</span><span>${it.price ? money(costOf(it)) : '—'}</span></div>`).join('')}
-        <button class="link" data-mkbuydel="${b.id}">Apagar esta compra</button></details>`).join('')}</div>`;
+      ${sectorBars(buys)}
+      ${buys.map(b => buyHtml(b)).join('')}</div>`;
   }).join('');
 }
 function marketView(){
@@ -1733,26 +1790,36 @@ function addMarket(text){ // vírgula separa vários itens; item que já existe 
     const old = data.market.find(x => plain(x.title) === plain(title)), last = lastBuy(map, title);
     if (cfg('hidden')?.keys.includes(plain(title))) setCfg('hidden', {keys:cfg('hidden').keys.filter(k => k !== plain(title))}); // adicionou de novo: volta às sugestões
     if (old){ if (old.done){ old.done = false; old.updated = Date.now(); } }
-    else data.market.push({id:uid(), title, done:false, qty:1, price:last?.price || 0, size:last?.size || 0, unit:last?.unit || '', o:Date.now() + data.market.length / 1000, updated:Date.now()});
+    else data.market.push({id:uid(), title, done:false, qty:1, price:last?.price || 0, size:last?.size || 0, unit:last?.unit || '', cat:last?.cat || '', o:Date.now() + data.market.length / 1000, updated:Date.now()});
   }
 }
 document.addEventListener('input', e => { // preço e quantidade: atualiza os valores sem redesenhar (não perde o teclado)
   const f = e.target.dataset?.mkf; if (!f) return;
   const row = e.target.closest('[data-mkrow]'), x = data.market.find(x => x.id === row.dataset.mkrow); if (!x) return;
+  if (f === 'cat'){ x.cat = e.target.value; x.updated = Date.now(); save(); return render(); }
   x[f] = f === 'unit' ? e.target.value : num(e.target.value) || (f === 'qty' ? 1 : 0); x.updated = Date.now();
   row.querySelector('em').textContent = perText(x);
   row.querySelector('.mk-v b').textContent = x.price ? money(costOf(x)) : '';
-  row.querySelector('.mk-cmp').innerHTML = compare(x, lastBuy(products(), x.title), 'que na última compra');
+  const map = products(); row.classList.toggle('hi', !!highPrice(map, x));
+  row.querySelector('.mk-cmp').innerHTML = compare(x, lastBuy(map, x.title), 'que na última compra') + highText(map, x);
   $('mkTotal').innerHTML = totalsText(); $('mkBudInfo').innerHTML = budgetText(); saveSoon();
+});
+document.addEventListener('input', e => { // corrigir uma compra já finalizada
+  const f = e.target.dataset?.mkb; if (!f) return;
+  const box = e.target.closest('[data-mkbuy]'), b = data.buys.find(x => x.id === box.dataset.mkbuy), it = b?.items[+e.target.dataset.i]; if (!it) return;
+  it[f] = num(e.target.value) || (f === 'qty' ? 1 : 0);
+  b.total = b.items.reduce((t, x) => t + costOf(x), 0); b.updated = Date.now();
+  box.querySelector('[data-mksum]').textContent = money(b.total); saveSoon();
 });
 document.addEventListener('input', e => {
   if (e.target.id !== 'mkBudget') return;
   setCfg('budget', {value:num(e.target.value)}); $('mkBudInfo').innerHTML = budgetText(); saveSoon();
 });
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel], [data-mktrim], [data-mkhide]'); if (!b) return;
+  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel], [data-mktrim], [data-mkhide], [data-mkbuyedit], [data-mkbuyrm]'); if (!b) return;
   const d = b.dataset;
-  if (d.mktab){ mkTab = d.mktab; mkTrim = false; return render(); }
+  if (d.mktab){ mkTab = d.mktab; mkTrim = false; mkEdit = ''; return render(); }
+  if (d.mkbuyedit){ flushSave(); mkEdit = mkEdit === d.mkbuyedit ? '' : d.mkbuyedit; return render(); } // redesenha: atualiza totais, setores e gráfico
   if ('mktrim' in d){ mkTrim = !mkTrim; return render(); }
   flushSave(); lastChange = 0; // cada toque é um passo do desfazer
   if (d.mk){ const x = data.market.find(x => x.id === d.mk); if (!x) return; x.done = !x.done; x.updated = Date.now(); }
@@ -1771,8 +1838,13 @@ document.addEventListener('click', async e => {
     const got = data.market.filter(x => x.done); if (!got.length) return;
     const total = got.reduce((t, x) => t + costOf(x), 0);
     if (!await ask(`Finalizar a compra de ${got.length} ${got.length > 1 ? 'itens' : 'item'} (${money(total)})?`, 'Finalizar')) return;
-    data.buys.push({id:uid(), date:iso(), o:Date.now(), total, items:got.map(x => ({title:x.title, qty:qtyOf(x), price:x.price || 0, size:x.size || 0, unit:x.unit || ''})), updated:Date.now()});
+    data.buys.push({id:uid(), date:iso(), o:Date.now(), total, items:got.map(x => ({title:x.title, qty:qtyOf(x), price:x.price || 0, size:x.size || 0, unit:x.unit || '', cat:sectorOf(x)})), updated:Date.now()});
     data.market = data.market.filter(x => !x.done);
+  }
+  else if (d.mkbuyrm){
+    const buy = data.buys.find(x => x.id === b.closest('[data-mkbuy]').dataset.mkbuy); if (!buy) return;
+    if (buy.items.length === 1){ if (!await ask('É o último item. Apagar a compra toda?', 'Apagar')) return; data.buys = data.buys.filter(x => x !== buy); }
+    else { buy.items.splice(+d.mkbuyrm, 1); buy.total = buy.items.reduce((t, x) => t + costOf(x), 0); buy.updated = Date.now(); }
   }
   else { if (!await ask('Apagar esta compra do histórico?', 'Apagar')) return; data.buys = data.buys.filter(x => x.id !== d.mkbuydel); }
   save(); render();
@@ -3118,7 +3190,7 @@ function render(){
   remN ? $('showSide').dataset.rem = remN : $('showSide').removeAttribute('data-rem');
   $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${sep}${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${sep}${nav('metas')}${nav('diario')}${nav('vida')}${sep}${nav('financas')}${nav('mercado')}${QUADROS_ON ? nav('quadros') : ''}${sep}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${sep}${nav('inicio')}${nav('notas')}${QUADROS_ON ? nav('quadros') : ''}${nav('calendario')}${nav('rotina')}${sep}${nav('metas')}${nav('diario')}${nav('vida')}${sep}${nav('financas')}${nav('mercado')}${sep}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date();
   $('hello').innerHTML = page === 'inicio' ? greeting(now) : `<b>${PAGES[page][0]}</b>`;
@@ -3609,7 +3681,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223232014'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223232549'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
