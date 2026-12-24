@@ -272,6 +272,11 @@
   .fmt svg{width:20px;height:20px}
   .fmt [data-bold] b{font-size:17px;font-weight:800}
   .tx b{font-weight:700}
+  tr.lift{position:relative;z-index:3;background:var(--card2);opacity:.92}
+  /* nota com =SOMA(: cada linha mostra seu nome (A1, A2...) na margem */
+  #blocks:has(.tx[data-sum]){counter-reset:ln}
+  #blocks:has(.tx[data-sum]) > .b{counter-increment:ln}
+  #blocks:has(.tx[data-sum]) > .b:not(.tbl,.img,.pg,.hr)::before{content:'A' counter(ln);position:absolute;right:100%;margin-right:2px;top:7px;font-size:9px;font-weight:600;color:var(--muted);opacity:.7;pointer-events:none}
   .tx[data-calc]::after{content:' ' attr(data-calc);color:var(--muted);font-weight:500;user-select:none;-webkit-user-select:none;pointer-events:none;white-space:pre}
 
   #noteMenu{width:min(320px,88vw);margin:auto;padding:10px}
@@ -2738,7 +2743,7 @@ const blockHtml0 = (b, i) => b.type === 'table'
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
-  <div class="tx" ${calcOf(b.text) ? `data-calc="${esc(calcOf(b.text))}"` : ''} contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
+  <div class="tx" ${(c => c ? `data-calc="${esc(c)}"` : '')(calcOf(b.text, note()?.blocks, i))}${REFS.test(b.text || '') ? ' data-sum' : ''} contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
 // alça de arrastar (⋮⋮) na margem esquerda de cada bloco: no PC aparece ao passar o mouse; no celular a margem esquerda do bloco já é a alça
 const BH = '<i class="bh" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></i>';
 const blockHtml = (b, i) => { const h = blockHtml0(b, i); return note()?.trashed ? h : h.replace(/^(<div[^>]*>)/, '$1' + BH); };
@@ -2776,22 +2781,44 @@ function calcExpr(src){ // + - * / ( ) e números no formato brasileiro (1.234,5
   const add = () => { let v = mul(); while (s[i] === '+' || s[i] === '-'){ const op = s[i++], r = mul(); v = op === '+' ? v + r : v - r; } return v; };
   const v = add(); return i === s.length && Number.isFinite(v) ? v : null;
 }
-function calcOf(text){
+const REFS = /=\s*(?:SOMA|SUM)\s*\(/i;
+// valor de uma linha da nota: o resultado da conta dela, ou o último número escrito nela
+function lineValue(blocks, i, seen){
+  const b = blocks[i]; if (!b?.text || ['table', 'page', 'img', 'hr'].includes(b.type) || seen.has(i)) return null;
+  const c = calcOf(b.text, blocks, i, seen), m = (c || b.text).match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g);
+  return m ? {v:parseFloat(m.at(-1).replace(/\./g, '').replace(',', '.')), money:/R\$/i.test(c || b.text)} : null;
+}
+function calcOf(text, blocks, self, seen = new Set()){
   if (!text || !/[=]/.test(text)) return '';
-  const money = /R\$/i.test(text), fmt = v => money ? 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : v.toLocaleString('pt-BR', {maximumFractionDigits:2});
+  let money = /R\$/i.test(text); const fmt = v => money ? 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) : v.toLocaleString('pt-BR', {maximumFractionDigits:2});
   const f = [...text.matchAll(/=\s*(?:SOMA|SUM)\s*\(/gi)].at(-1);
   if (f){ // acha o ")" que fecha o parêntese, mesmo com parênteses dentro
     let d = 1, j = f.index + f[0].length; const from = j;
     for (; j < text.length && d; j++){ if (text[j] === '(') d++; else if (text[j] === ')') d--; }
     if (!d){
-      const parts = text.slice(from, j - 1).split(';').map(x => calcExpr(x)), ok = parts.length && parts.every(v => v !== null);
-      if (ok) return '= ' + fmt(parts.reduce((a, b) => a + b, 0));
+      let inner = text.slice(from, j - 1), used = false;
+      if (blocks){ // A1, A2:A5 -> valores das linhas (linha sem número fica de fora, como no Excel)
+        seen = new Set(seen).add(self);
+        const get = n => { const r = lineValue(blocks, n - 1, seen); if (r?.money) money = true; return r ? String(r.v).replace('.', ',') : null; };
+        inner = inner.replace(/(A\d+(?::A\d+)?)\s*,\s*(?=A\d)/gi, '$1;')
+          .replace(/A(\d+)\s*:\s*A(\d+)/gi, (_, a, b) => { used = true; const l = []; for (let n = Math.min(+a, +b); n <= Math.min(Math.max(+a, +b), blocks.length); n++){ const v = get(n); if (v !== null) l.push(v); } return l.join(';') || '0'; })
+          .replace(/A(\d+)/gi, (_, a) => { used = true; return get(+a) ?? '0'; });
+      }
+      const parts = inner.split(';').map(x => calcExpr(x)), ok = parts.length && parts.every(v => v !== null);
+      if (ok && (blocks || !used)) return '= ' + fmt(parts.reduce((a, b) => a + b, 0));
     }
     return '';
   }
   const m = text.match(/([\d(R][\dR$\s.,+\-*/()x×]*)=\s*$/i); // "340 + 190 ="
   if (m && !/\d\/\d/.test(m[1]) && /[+\-*/x×]/.test(m[1].replace(/^[\s(-]+/, ''))){ const v = calcExpr(m[1]); if (v !== null) return fmt(v); } // "12/05 =" parece data, não conta
   return '';
+}
+function refreshCalcs(n){ // uma linha mudou: as somas que dependem dela também mudam
+  document.querySelectorAll('#blocks > .b > .tx').forEach(el => {
+    const i = +el.parentElement.dataset.i, text = n.blocks[i]?.text || '', c = calcOf(text, n.blocks, i);
+    if (c) el.dataset.calc = c; else delete el.dataset.calc;
+    el.toggleAttribute('data-sum', REFS.test(text));
+  });
 }
 const cellShow = (rows, t) => t.trim().startsWith('=') ? (evalFormula(rows, t) ?? '#ERRO') : t;
 let lastCell = null; // última célula tocada (para o botão "Linha título")
@@ -3021,7 +3048,7 @@ document.addEventListener('input', e => {
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
   if (text === '' || text === '\n'){ t.innerHTML = ''; text = ''; }
-  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } { const c = calcOf(text); if (c) t.dataset.calc = c; else delete t.dataset.calc; } typed();
+  b.text = text; { const bd = boldFrom(t); if (bd.length) b.bold = bd; else delete b.bold; } refreshCalcs(n); typed();
   if (b.type === 'p'){
     const m = text.match(/^(##?|[-*]|\[\s?\]|1\.|>)\s/);
     if (m){
@@ -3540,16 +3567,19 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks 
 // Foto e página também se movem segurando em qualquer ponto delas. Tocar numa página abre; para excluir, abrir a página e usar a lixeira do topo
 let bPress = null, bDrag = null, bSkip = false, bRaf = 0;
 const bStop = () => { if (!bPress) return; clearTimeout(bPress.t); bPress.el.classList.remove('press'); bPress = null; };
-const bOthers = () => [...document.querySelectorAll('#blocks > .b')].filter(x => x !== bDrag?.el);
+const isRow = el => el?.tagName === 'TR';
+const bOthers = () => [...(isRow(bDrag?.el) ? bDrag.el.parentElement.children : document.querySelectorAll('#blocks > .b'))].filter(x => x !== bDrag?.el);
 function bTarget(){ // em que posição (entre os outros blocos) o bloco arrastado ficaria
   const r = bDrag.el.getBoundingClientRect(), cy = r.top + r.height / 2;
-  return bOthers().filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
+  const k = bOthers().filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
+  return isRow(bDrag.el) ? Math.max(k, bDrag.min) : k; // nada passa acima da linha de título do topo
 }
 function bPlace(){
   const d = bDrag; if (!d) return;
   d.el.style.transform = `translateY(${d.last - d.y0 + (scrollY - d.s0)}px)`;
   const others = bOthers(), ref = others[bTarget()], last = others.at(-1), line = $('dropLine'); if (!line) return;
-  line.style.top = (ref ? ref.offsetTop : last ? last.offsetTop + last.offsetHeight : 0) + 'px';
+  const base = $('blocks').getBoundingClientRect().top;
+  line.style.top = (isRow(d.el) ? (ref ? ref.getBoundingClientRect().top : last.getBoundingClientRect().bottom) - base : ref ? ref.offsetTop : last ? last.offsetTop + last.offsetHeight : 0) + 'px';
 }
 function bTick(){ // perto da borda da tela, rola sozinho
   bRaf = 0; if (!bDrag) return;
@@ -3560,8 +3590,9 @@ function bTick(){ // perto da borda da tela, rola sozinho
 function bStart(el, y, now){
   const n = note(); if (!n || n.trashed || !el.isConnected) return;
   bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY, moved:false};
+  if (isRow(el)){ const bi = +el.closest('.b').dataset.i; bDrag.bi = bi; bDrag.i = el.sectionRowIndex; bDrag.min = (n.blocks[bi].heads || [0]).includes(0) ? 1 : 0; }
   if (document.activeElement?.closest?.('#blocks')) document.activeElement.blur(); getSelection()?.removeAllRanges(); // segurar o texto não deve selecionar nem abrir o teclado
-  bDrag.locked = [...document.querySelectorAll('#blocks .tx[contenteditable="plaintext-only"]')]; bDrag.locked.forEach(t => t.contentEditable = 'false'); // durante o arrasto nada é "escrevível": o teclado não abre
+  bDrag.locked = [...document.querySelectorAll('#blocks .tx[contenteditable="plaintext-only"], #blocks .tc[contenteditable="plaintext-only"]')]; bDrag.locked.forEach(t => t.contentEditable = 'false'); // durante o arrasto nada é "escrevível": o teclado não abre
   el.classList.add('lift'); $('blocks').classList.add('dragging'); bSkip = true; navigator.vibrate?.(12);
   $('blocks').insertAdjacentHTML('beforeend', '<i id="dropLine"></i>'); bPlace();
 }
@@ -3570,6 +3601,14 @@ function bDrop(cancel){
   d.locked?.forEach(t => { if (t.isConnected) t.contentEditable = 'plaintext-only'; });
   d.el.classList.remove('lift'); d.el.style.transform = ''; $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
   const n = note(); if (cancel || !n) return;
+  if (isRow(d.el)){
+    if (k === d.i) return;
+    flushSave(); lastChange = 0;
+    const tb = n.blocks[d.bi], heads = tb.heads || [0], flags = tb.rows.map((r, i) => heads.includes(i));
+    tb.rows.splice(k, 0, ...tb.rows.splice(d.i, 1)); flags.splice(k, 0, ...flags.splice(d.i, 1));
+    tb.heads = flags.flatMap((h, i) => h ? [i] : []);
+    $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); return;
+  }
   if (!d.moved && d.el.classList.contains('hr') && d.touch){ // tracinho: segurar parado no celular exclui; segurar e arrastar move
     n.blocks.splice(d.i, 1); if (!n.blocks.length) n.blocks.push(block());
     $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); return;
@@ -3720,8 +3759,16 @@ document.addEventListener('pointerdown', e => {
   bSkip = false;
   const el = e.target.closest?.('#blocks > .b'), n = note(); if (!el || !n || n.trashed || e.button || bDrag) return;
   const grip = !!e.target.closest('.bh'), touch = e.pointerType === 'touch';
-  if (touch && document.activeElement?.closest?.('#blocks .tx')) return; // digitando: não dá para arrastar (toque fora do texto para sair da digitação)
-  if (!grip && (e.target.closest('button, .tbl') || (!touch && !el.matches('.pg, .img')))) return; // no celular, pressionar qualquer bloco (menos tabela) já move
+  if (touch && document.activeElement?.closest?.('#blocks .tx, #blocks .tc')) return; // digitando: não dá para arrastar (toque fora do texto para sair da digitação)
+  const tr = !grip && e.target.closest('.tbl tr'); // na tabela, segurar move a linha (sem estar digitando nela)
+  if (tr){
+    const heads = n.blocks[+el.dataset.i]?.heads || [0];
+    if (e.target.closest('button') || el.contains(document.activeElement) || (tr.sectionRowIndex === 0 && heads.includes(0))) return;
+    bStop(); bPress = {el:tr, grip:false, touch, x:e.clientX, y:e.clientY, t:0};
+    bPress.t = setTimeout(() => { const {y, touch} = bPress; bStop(); bStart(tr, y); if (bDrag) bDrag.touch = touch; }, touch ? 350 : 400);
+    return;
+  }
+  if (!grip && (e.target.closest('button, .tbl') || (!touch && !el.matches('.pg, .img')))) return; // no celular, pressionar qualquer bloco já move
   bStop();
   bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
   if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => { const {y, touch} = bPress; bStop(); bStart(el, y); if (bDrag) bDrag.touch = touch; }, touch ? 350 : 400); }
@@ -3762,7 +3809,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261224003854'; // o carimbo é trocado a cada publicação
+const BUILD = '20261224051956'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
