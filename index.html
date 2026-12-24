@@ -494,6 +494,44 @@
   .y-goals{display:flex;align-items:center;justify-content:space-between;text-align:left;padding:16px 18px;width:100%}
   .y-goals b{font-size:16px}
   .y-goals span{color:var(--faint);font-size:20px}
+  .mk{padding:8px 0;border-bottom:1px solid var(--line)}
+  .mk:last-child{border-bottom:0}
+  .mk-top{display:flex;align-items:center}
+  .mk-t{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:4px 0;text-align:left;font-size:15px}
+  .mk-t i{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+  .mk-t i svg{width:14px;height:14px;fill:none;stroke:var(--on-accent);stroke-width:3}
+  .mk-t span{overflow-wrap:anywhere}
+  .mk.got i{background:var(--accent);border-color:var(--accent)}
+  .mk.got .mk-t span{color:var(--muted);text-decoration:line-through}
+  .mk-x{padding:6px 4px 6px 12px;color:var(--faint);font-size:20px;line-height:1}
+  .mk-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .mk-v{display:flex;align-items:center;gap:6px;padding:4px 0 0 34px;color:var(--muted);font-size:12px}
+  .mk-v input{width:52px;padding:5px 8px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:13px;text-align:center}
+  .mk-v input.pr{width:82px}
+  .mk-v b{margin-left:auto;color:var(--text);font-size:13px}
+  .mk-cmp{padding-left:34px}
+  .mk-d{display:block;font-size:12px;color:var(--muted);padding-top:3px}
+  .mk-d.up{color:#e5484d}
+  .mk-d.down{color:#2f9e5b}
+  .mk-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:14px 16px;margin-bottom:10px}
+  .mk-total>div{display:flex;flex-direction:column}
+  .mk-total .r{text-align:right}
+  .mk-total small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .mk-total b{font-size:21px;font-weight:700}
+  .mk-total p{width:100%;font-size:12px;color:var(--muted)}
+  .mk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+  .mk-chips button{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:13px}
+  .mk-end{display:flex;margin:0 auto 14px;padding:10px 24px;font-size:13px}
+  .mk-p{display:flex;flex-direction:column;gap:2px;padding:12px 16px;margin-bottom:10px}
+  .mk-pt{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700}
+  .mk-p>small{font-size:12px;color:var(--muted)}
+  .mk-months{display:flex;gap:14px;overflow-x:auto;padding-top:8px;font-size:13px}
+  .mk-months span{display:flex;flex-direction:column;white-space:nowrap}
+  .mk-months small{font-size:11px;color:var(--muted)}
+  .mk-p details{border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:13px}
+  .mk-p summary{cursor:pointer}
+  .mk-line{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:var(--muted)}
+  .mk-p details .link{margin:4px 0 0}
   .fin-page{width:100%;max-width:420px;margin:8vh auto 0}
   .fin-box{display:flex;flex-direction:column;gap:12px;padding:22px 20px;text-align:center}
   .fin-box h2{font-size:19px;font-weight:700}
@@ -806,6 +844,7 @@ const ICONS = {
   wallet:'<path d="M3 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h12M16 14h2"/>',
   moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>',
   board:'<rect x="3" y="3" width="7" height="6" rx="1.500"/><rect x="14" y="15" width="7" height="6" rx="1.500"/><path d="M10 6h7.500v9"/>',
+  cart:'<path d="M3 4h2l2.4 11h10.200L20 7H6M9 20h.010M17 20h.010"/>',
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.500 4.400 1.100 6.200L12 17.300l-5.600 2.900 1.100-6.200L3 9.600l6.200-.9z"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -817,7 +856,7 @@ const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>
 const TOPIC_DEFAULTS = [['Profissional',10],['Social',10],['Relacionamento',10],['Familiar',9],['Emocional',9],['Educacional',8],['Saúde',8],['Espiritual',8]];
 const QUADROS_ON = true; // Quadros (fluxograma): troque por false para esconder (os dados continuam guardados)
 const PAGES = {
-  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], rotina:['Rotina','clock'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
+  inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], rotina:['Rotina','clock'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], mercado:['Mercado','cart'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -856,7 +895,7 @@ async function loadData(){
   Object.assign(data, stored || {});
   data.name ||= 'Gabriel';
   const seedTopics = !Array.isArray(data.topics);
-  for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine']) data[k] ||= [];
+  for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine','market','buys']) data[k] ||= [];
   // áreas da vida (ids fixos: os aparelhos não duplicam); updated 0 deixa qualquer nota dada por você valer mais
   if (seedTopics) TOPIC_DEFAULTS.forEach(([name, score], o) => data.topics.push({id:'tp' + o, name, score, o, updated:0}));
   // versão antiga guardava o código só neste aparelho: passa para a lista que sincroniza
@@ -1318,7 +1357,7 @@ async function calendarClick(d){
 
 // ---------- Desfazer (Ctrl+Z e botão na barra) ----------
 // Guarda o conteúdo (notas, pastas, quadros, metas, eventos e diário) antes de cada mudança. Mudanças seguidas em menos de 1,5 s viram um passo só.
-const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media','routine'];
+const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media','routine','market','buys'];
 // o que muda a "forma" (linhas, tipo, negrito, itens) sempre vira um passo próprio, mesmo logo depois de digitar
 const shapeOf = json => { const d = JSON.parse(json); return JSON.stringify([d.notes.map(n => [n.id, n.pinned, n.trashed, n.folder, (n.blocks || []).map(b => [b.type, !!b.done, b.pri, b.bold])]), (d.goals || []).map(g => [g.id, g.days?.length]), CONTENT.map(k => d[k]?.length)]); };
 let redoStack = [];
@@ -1525,6 +1564,124 @@ document.addEventListener('visibilitychange', () => { // 15 s fora do app: tranc
   else if (nlOpen && nlHidden && Date.now() - nlHidden >= 15000){ flushSave(); nlOpen = null; render(); }
 });
 
+// ---------- Mercado (lista de compras) ----------
+// data.market = lista atual; data.buys = compras finalizadas, que formam o histórico de preços
+let mkTab = 'lista';
+const money = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const num = t => { t = String(t).replace(/[^\d.,]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const v = parseFloat(t); return v > 0 ? v : 0; };
+const numTxt = (v, dec) => v ? v.toLocaleString('pt-BR', {minimumFractionDigits:dec, maximumFractionDigits:dec || 3, useGrouping:false}) : '';
+const qtyOf = x => x.qty || 1, costOf = x => qtyOf(x) * (x.price || 0);
+const buysByDate = () => [...data.buys].sort((a, b) => a.date.localeCompare(b.date) || a.o - b.o);
+const monthName = m => new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('pt-BR', {month:'short', year:'2-digit'}).replace('.', '').replace(' de ', '/');
+function products(){ // cada produto com todas as compras com preço, da mais antiga à mais nova
+  const map = new Map();
+  for (const b of buysByDate()) for (const it of b.items){
+    const k = plain(it.title), p = map.get(k) || {key:k, title:it.title, times:0, log:[]};
+    p.title = it.title; p.times++; if (it.price) p.log.push({date:b.date, price:it.price, qty:qtyOf(it)}); map.set(k, p);
+  }
+  return map;
+}
+const lastPrice = (map, title) => map.get(plain(title))?.log.at(-1)?.price || 0;
+function diffTag(now, before, what){ // ▲ mais caro, ▼ mais barato
+  if (!now || !before) return '';
+  const d = now - before; if (Math.abs(d) < 0.005) return `<span class="mk-d">mesmo preço ${what}</span>`;
+  return `<span class="mk-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${money(Math.abs(d))} (${d > 0 ? '+' : '−'}${Math.abs(d / before * 100).toFixed(0)}%) ${what}</span>`;
+}
+function totalsText(){
+  const all = data.market.reduce((t, x) => t + costOf(x), 0), cart = data.market.filter(x => x.done).reduce((t, x) => t + costOf(x), 0);
+  const missing = data.market.filter(x => !x.price).length;
+  return `<div><small>Total estimado</small><b>${money(all)}</b></div><div class="r"><small>No carrinho</small><b>${money(cart)}</b></div>${missing ? `<p>${missing} ${missing > 1 ? 'itens' : 'item'} sem preço</p>` : ''}`;
+}
+function marketList(map){
+  const list = [...data.market].sort((a, b) => a.o - b.o), need = list.filter(x => !x.done), got = list.filter(x => x.done);
+  const row = x => `<div class="mk${x.done ? ' got' : ''}" data-mkrow="${x.id}">
+      <div class="mk-top"><button class="mk-t" data-mk="${x.id}" aria-pressed="${x.done}"><i>${x.done ? icon('check') : ''}</i><span>${esc(x.title)}</span></button><button class="mk-x" data-mkdel="${x.id}" title="Remover" aria-label="Remover ${esc(x.title)}">×</button></div>
+      <div class="mk-v"><input data-mkf="qty" inputmode="decimal" value="${numTxt(qtyOf(x), 0)}" aria-label="Quantidade de ${esc(x.title)}"><span>×</span><span>R$</span><input data-mkf="price" class="pr" inputmode="decimal" value="${numTxt(x.price, 2)}" placeholder="preço" aria-label="Preço de ${esc(x.title)}"><b>${x.price ? money(costOf(x)) : ''}</b></div>
+      <div class="mk-cmp">${diffTag(x.price, lastPrice(map, x.title), 'que na última compra')}</div></div>`;
+  const inList = new Set(list.map(x => plain(x.title)));
+  const usual = [...map.values()].filter(p => !inList.has(p.key)).sort((a, b) => b.times - a.times).slice(0, 12);
+  return `<form class="card bar" data-form="market">
+      <input name="title" placeholder="Adicionar item (ex.: arroz, leite)" aria-label="Adicionar item" autocomplete="off" enterkeyhint="done" required>
+      <button class="pill">Adicionar</button></form>
+    ${list.length ? `<div class="card mk-total" id="mkTotal">${totalsText()}</div>` : ''}
+    ${usual.length ? `<h2 class="v-h">Você costuma comprar</h2><div class="mk-chips">${usual.map(p => `<button data-mkadd="${esc(p.title)}">+ ${esc(p.title)}</button>`).join('')}</div>` : ''}
+    ${need.length ? `<h2 class="v-h">Falta comprar · ${need.length}</h2><div class="rows">${need.map(row).join('')}</div>` : ''}
+    ${got.length ? `<div class="mk-head"><h2 class="v-h">No carrinho · ${got.length}</h2></div><div class="rows">${got.map(row).join('')}</div><button class="pill mk-end" data-mkend>Finalizar compra</button>` : ''}
+    ${list.length ? '' : empty('Sua lista está vazia. Escreva o que precisa comprar.')}`;
+}
+function marketPrices(map){
+  const list = [...map.values()].sort((a, b) => b.times - a.times || a.title.localeCompare(b.title));
+  if (!list.length) return empty('Os preços aparecem aqui depois que você finalizar uma compra.');
+  return list.map(p => {
+    const months = [...new Map(p.log.map(l => [l.date.slice(0, 7), l.price]))]; // vale o último preço de cada mês
+    const [prev, cur] = [months.at(-2), months.at(-1)];
+    return `<div class="card mk-p"><div class="mk-pt"><b>${esc(p.title)}</b><span>${cur ? money(cur[1]) : 'sem preço'}</span></div>
+      <small>Comprado ${p.times} ${p.times > 1 ? 'vezes' : 'vez'}</small>
+      ${prev ? diffTag(cur[1], prev[1], 'que em ' + monthName(prev[0])) : ''}
+      ${months.length > 2 ? diffTag(cur[1], months[0][1], 'desde ' + monthName(months[0][0])) : ''}
+      ${months.length ? `<div class="mk-months">${months.slice(-6).map(([m, v]) => `<span><small>${monthName(m)}</small>${money(v)}</span>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+}
+function marketMonths(map){
+  const by = new Map();
+  for (const b of buysByDate()) (by.get(b.date.slice(0, 7)) || by.set(b.date.slice(0, 7), []).get(b.date.slice(0, 7))).push(b);
+  if (!by.size) return empty('Nenhuma compra finalizada ainda.');
+  return [...by].reverse().map(([m, buys]) => {
+    // quanto os MESMOS produtos custaram a mais (ou a menos) que no último mês em que foram comprados
+    let now = 0, before = 0, n = 0;
+    for (const p of map.values()){
+      const cur = p.log.filter(l => l.date.slice(0, 7) === m), old = p.log.filter(l => l.date.slice(0, 7) < m).at(-1);
+      if (!cur.length || !old) continue;
+      n++; for (const l of cur){ now += l.qty * l.price; before += l.qty * old.price; }
+    }
+    return `<div class="card mk-p"><div class="mk-pt"><b>${monthName(m)}</b><span>${money(buys.reduce((t, b) => t + b.total, 0))}</span></div>
+      ${n ? `<small>Nos ${n} produtos que você já tinha comprado antes:</small>${diffTag(now, before, 'que antes')}` : ''}
+      ${buys.map(b => `<details><summary>${br(b.date)} · ${b.items.length} ${b.items.length > 1 ? 'itens' : 'item'} · ${money(b.total)}</summary>
+        ${b.items.map(it => `<div class="mk-line"><span>${numTxt(qtyOf(it), 0)} × ${esc(it.title)}</span><span>${it.price ? money(costOf(it)) : '—'}</span></div>`).join('')}
+        <button class="link" data-mkbuydel="${b.id}">Apagar esta compra</button></details>`).join('')}</div>`;
+  }).join('');
+}
+function marketView(){
+  const map = products();
+  const tab = (id, name) => `<button class="tab ${mkTab === id ? 'on' : ''}" data-mktab="${id}">${name}</button>`;
+  return `<div class="chips">${tab('lista', 'Lista')}${tab('precos', 'Preços')}${tab('meses', 'Meses')}</div>
+    ${mkTab === 'precos' ? marketPrices(map) : mkTab === 'meses' ? marketMonths(map) : marketList(map)}`;
+}
+function addMarket(text){ // vírgula separa vários itens; item que já existe volta para "falta comprar"
+  const map = products();
+  for (const title of text.split(/[,;\n]/).map(t => t.trim()).filter(Boolean)){
+    const old = data.market.find(x => plain(x.title) === plain(title));
+    if (old){ if (old.done){ old.done = false; old.updated = Date.now(); } }
+    else data.market.push({id:uid(), title, done:false, qty:1, price:lastPrice(map, title), o:Date.now() + data.market.length / 1000, updated:Date.now()});
+  }
+}
+document.addEventListener('input', e => { // preço e quantidade: atualiza os valores sem redesenhar (não perde o teclado)
+  const f = e.target.dataset?.mkf; if (!f) return;
+  const row = e.target.closest('[data-mkrow]'), x = data.market.find(x => x.id === row.dataset.mkrow); if (!x) return;
+  x[f] = num(e.target.value) || (f === 'qty' ? 1 : 0); x.updated = Date.now();
+  row.querySelector('.mk-v b').textContent = x.price ? money(costOf(x)) : '';
+  row.querySelector('.mk-cmp').innerHTML = diffTag(x.price, lastPrice(products(), x.title), 'que na última compra');
+  $('mkTotal').innerHTML = totalsText(); saveSoon();
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel]'); if (!b) return;
+  const d = b.dataset;
+  if (d.mktab){ mkTab = d.mktab; return render(); }
+  flushSave(); lastChange = 0; // cada toque é um passo do desfazer
+  if (d.mk){ const x = data.market.find(x => x.id === d.mk); if (!x) return; x.done = !x.done; x.updated = Date.now(); }
+  else if (d.mkdel) data.market = data.market.filter(x => x.id !== d.mkdel);
+  else if (d.mkadd) addMarket(d.mkadd);
+  else if ('mkend' in d){
+    const got = data.market.filter(x => x.done); if (!got.length) return;
+    const total = got.reduce((t, x) => t + costOf(x), 0);
+    if (!await ask(`Finalizar a compra de ${got.length} ${got.length > 1 ? 'itens' : 'item'} (${money(total)})?`, 'Finalizar')) return;
+    data.buys.push({id:uid(), date:iso(), o:Date.now(), total, items:got.map(x => ({title:x.title, qty:qtyOf(x), price:x.price || 0})), updated:Date.now()});
+    data.market = data.market.filter(x => !x.done);
+  }
+  else { if (!await ask('Apagar esta compra do histórico?', 'Apagar')) return; data.buys = data.buys.filter(x => x.id !== d.mkbuydel); }
+  save(); render();
+});
+
 // ---------- Perfil ----------
 function profileView(){
   const u = account.user, name = u?.displayName || data.name;
@@ -1546,7 +1703,7 @@ function profileView(){
 const FONTS = {padrao:['Padrão'], aparelho:['Do aparelho']};
 const TSIZES = {p:'Pequeno (14)', m:'Médio (16)', g:'Grande (17)'}; // texto das notas
 // backup: um arquivo com tudo (notas, diário, metas, agenda, finanças...); restaurar troca o que há neste aparelho pelo conteúdo do arquivo
-const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine'];
+const BACKUP_LISTS = ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine','market','buys'];
 function downloadBackup(){
   const out = {app:'MENTE', version:1, saved:new Date().toISOString(), name:data.name, theme:data.theme, font:data.font};
   for (const k of BACKUP_LISTS) out[k] = data[k];
@@ -1877,6 +2034,7 @@ function views(){
   if (page === 'diario') return diaryView();
   if (page === 'financas') return finView();
   if (page === 'vida') return vidaView();
+  if (page === 'mercado') return marketView();
   if (page === 'rotina') return rotinaView();
   const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed && n.pinned).sort((a,b) => b.updated - a.updated);
   return `
@@ -2864,7 +3022,7 @@ function render(){
   remN ? $('showSide').dataset.rem = remN : $('showSide').removeAttribute('data-rem');
   $('showSide').title = $('showSide').ariaLabel = rem.length ? 'Funcionalidades — ' + rem.map(r => r.text).join('; ') : 'Funcionalidades';
   $('side').innerHTML = `<div class="brand"><b>MENTE</b><button class="icon-btn" data-collapse aria-label="Recolher menu">${icon('panel')}</button></div>
-    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${sep}${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${sep}${nav('metas')}${nav('diario')}${nav('vida')}${sep}${nav('financas')}${QUADROS_ON ? nav('quadros') : ''}${sep}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
+    <button class="nav" data-acc="search" title="Buscar em tudo" aria-label="Buscar em tudo">${icon('search')}<span class="label">Buscar</span></button>${sep}${nav('inicio')}${nav('notas')}${nav('calendario')}${nav('rotina')}${sep}${nav('metas')}${nav('diario')}${nav('vida')}${sep}${nav('financas')}${nav('mercado')}${QUADROS_ON ? nav('quadros') : ''}${sep}<button class="nav theme" data-acc="theme" title="${light ? 'Usar tema escuro' : 'Usar tema claro'}" aria-label="${light ? 'Usar tema escuro' : 'Usar tema claro'}">${icon(light ? 'moon' : 'sun')}<span class="label">${light ? 'Tema escuro' : 'Tema claro'}</span></button>${$('install').hidden ? '' : `<button class="nav" data-acc="install" title="Instalar app" aria-label="Instalar app">${icon('install')}<span class="label">Instalar</span></button>`}${nav('perfil')}
     `;
   const now = new Date();
   $('hello').innerHTML = page === 'inicio' ? greeting(now) : `<b>${PAGES[page][0]}</b>`;
@@ -2935,6 +3093,7 @@ document.addEventListener('submit', e => {
   const kind = e.target.dataset.form, f = new FormData(e.target);
   const title = (f.get('title') || '').trim();
   if (!title) return;
+  else if (kind === 'market'){ lastChange = 0; addMarket(title); }
   else if (kind === 'folder') data.folders.push({id:uid(), name:title});
   else if (kind === 'media') data.media.push({id:uid(), title, kind: ['series', 'movie'].includes(e.submitter?.value) ? e.submitter.value : 'book', status:0, updated:Date.now()});
   else if (kind === 'quick'){ // o que se escreve na "Nova nota" do Início vira texto da nota (título "Sem título") e a nota já abre
@@ -3354,7 +3513,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223022213'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223223208'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
