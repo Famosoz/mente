@@ -544,6 +544,11 @@
   .mk-total p{width:100%;font-size:12px;color:var(--muted)}
   .mk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
   .mk-chips button{padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:13px}
+  .mk-head.mid{align-items:center;margin:14px 0 8px;min-height:30px}
+  .mk-head.mid .v-h{margin:0}
+  .mk-trash{padding:6px;color:var(--muted);font-size:12px}
+  .mk-trash svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mk-chips button.del{border-color:#e5484d;color:#e5484d}
   .mk-end{display:flex;margin:0 auto 14px;padding:10px 24px;font-size:13px}
   .mk-p{display:flex;flex-direction:column;gap:2px;padding:12px 16px;margin-bottom:10px}
   .mk-pt{display:flex;justify-content:space-between;gap:12px;font-size:15px;font-weight:700}
@@ -1589,7 +1594,7 @@ document.addEventListener('visibilitychange', () => { // 15 s fora do app: tranc
 
 // ---------- Mercado (lista de compras) ----------
 // data.market = lista atual; data.buys = compras finalizadas, que formam o histórico de preços
-let mkTab = 'lista', mkFixOpen = false;
+let mkTab = 'lista', mkFixOpen = false, mkTrim = false;
 const money = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const num = t => { t = String(t).replace(/[^\d.,]/g, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); const v = parseFloat(t); return v > 0 ? v : 0; };
 const numTxt = (v, dec) => v ? v.toLocaleString('pt-BR', {minimumFractionDigits:dec, maximumFractionDigits:dec || 3, useGrouping:false}) : '';
@@ -1652,7 +1657,8 @@ function marketList(map){
       <div class="mk-v"><span>Embalagem</span><input data-mkf="size" inputmode="decimal" value="${numTxt(x.size, 0)}" placeholder="—" aria-label="Tamanho da embalagem de ${esc(x.title)}"><select data-mkf="unit" aria-label="Unidade da embalagem de ${esc(x.title)}">${['', 'g', 'kg', 'ml', 'L', 'un'].map(u => `<option value="${u}"${(x.unit || '') === u ? ' selected' : ''}>${u || '—'}</option>`).join('')}</select><em>${perText(x)}</em></div>
       <div class="mk-cmp">${compare(x, lastBuy(map, x.title), 'que na última compra')}</div></div>`;
   const inList = new Set(list.map(x => plain(x.title))), fixed = cfg('fixed')?.items || [];
-  const usual = [...map.values()].filter(p => !inList.has(p.key)).sort((a, b) => b.times - a.times).slice(0, 12);
+  const hidden = new Set(cfg('hidden')?.keys || []);
+  const usual = [...map.values()].filter(p => !inList.has(p.key) && !hidden.has(p.key)).sort((a, b) => b.times - a.times).slice(0, 12);
   return `<form class="card bar" data-form="market">
       <input name="title" placeholder="Adicionar item (ex.: arroz, leite)" aria-label="Adicionar item" autocomplete="off" enterkeyhint="done" required>
       <button class="pill">Adicionar</button></form>
@@ -1661,7 +1667,8 @@ function marketList(map){
       <details${mkFixOpen ? ' open' : ''}><summary>Ver itens</summary><div class="mk-chips">${fixed.map((f, i) => `<button data-mkfixdel="${i}" aria-label="Tirar ${esc(f.title)} da lista fixa">${numTxt(f.qty, 0)} × ${esc(f.title)} ×</button>`).join('')}</div></details></div>` : ''}
     ${list.length ? `<button class="link mk-save" data-mkfix="save">${fixed.length ? 'Trocar a lista fixa por esta' : 'Salvar esta lista como fixa'}</button>` : ''}
     ${list.length ? `<div class="card mk-total" id="mkTotal">${totalsText()}</div>` : ''}
-    ${usual.length ? `<h2 class="v-h">Você costuma comprar</h2><div class="mk-chips">${usual.map(p => `<button data-mkadd="${esc(p.title)}">+ ${esc(p.title)}</button>`).join('')}</div>` : ''}
+    ${usual.length ? `<div class="mk-head mid"><h2 class="v-h">Você costuma comprar</h2><button class="mk-trash${mkTrim ? ' on' : ''}" data-mktrim aria-pressed="${mkTrim}" title="Remover sugestões" aria-label="Remover sugestões">${mkTrim ? 'Pronto' : icon('trash')}</button></div>
+      <div class="mk-chips">${usual.map(p => mkTrim ? `<button class="del" data-mkhide="${esc(p.key)}" aria-label="Remover ${esc(p.title)} das sugestões">${esc(p.title)} ×</button>` : `<button data-mkadd="${esc(p.title)}">+ ${esc(p.title)}</button>`).join('')}</div>` : ''}
     ${need.length ? `<h2 class="v-h">Falta comprar · ${need.length}</h2><div class="rows">${need.map(row).join('')}</div>` : ''}
     ${got.length ? `<div class="mk-head"><h2 class="v-h">No carrinho · ${got.length}</h2></div><div class="rows">${got.map(row).join('')}</div><button class="pill mk-end" data-mkend>Finalizar compra</button>` : ''}
     ${list.length ? '' : empty('Sua lista está vazia. Escreva o que precisa comprar.')}`;
@@ -1724,6 +1731,7 @@ function addMarket(text){ // vírgula separa vários itens; item que já existe 
   const map = products();
   for (const title of text.split(/[,;\n]/).map(t => t.trim()).filter(Boolean)){
     const old = data.market.find(x => plain(x.title) === plain(title)), last = lastBuy(map, title);
+    if (cfg('hidden')?.keys.includes(plain(title))) setCfg('hidden', {keys:cfg('hidden').keys.filter(k => k !== plain(title))}); // adicionou de novo: volta às sugestões
     if (old){ if (old.done){ old.done = false; old.updated = Date.now(); } }
     else data.market.push({id:uid(), title, done:false, qty:1, price:last?.price || 0, size:last?.size || 0, unit:last?.unit || '', o:Date.now() + data.market.length / 1000, updated:Date.now()});
   }
@@ -1742,13 +1750,15 @@ document.addEventListener('input', e => {
   setCfg('budget', {value:num(e.target.value)}); $('mkBudInfo').innerHTML = budgetText(); saveSoon();
 });
 document.addEventListener('click', async e => {
-  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel]'); if (!b) return;
+  const b = e.target.closest?.('[data-mk], [data-mkdel], [data-mktab], [data-mkadd], [data-mkend], [data-mkbuydel], [data-mkfix], [data-mkfixdel], [data-mktrim], [data-mkhide]'); if (!b) return;
   const d = b.dataset;
-  if (d.mktab){ mkTab = d.mktab; return render(); }
+  if (d.mktab){ mkTab = d.mktab; mkTrim = false; return render(); }
+  if ('mktrim' in d){ mkTrim = !mkTrim; return render(); }
   flushSave(); lastChange = 0; // cada toque é um passo do desfazer
   if (d.mk){ const x = data.market.find(x => x.id === d.mk); if (!x) return; x.done = !x.done; x.updated = Date.now(); }
   else if (d.mkdel) data.market = data.market.filter(x => x.id !== d.mkdel);
   else if (d.mkadd) addMarket(d.mkadd);
+  else if (d.mkhide) setCfg('hidden', {keys:[...(cfg('hidden')?.keys || []), d.mkhide]});
   else if (d.mkfix === 'use'){
     for (const f of cfg('fixed')?.items || []){ addMarket(f.title); const x = data.market.find(x => plain(x.title) === plain(f.title)); if (x){ x.qty = f.qty; x.updated = Date.now(); } }
   }
@@ -3599,7 +3609,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261223223557'; // o carimbo é trocado a cada publicação
+const BUILD = '20261223232014'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
