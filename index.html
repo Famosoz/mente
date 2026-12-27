@@ -292,7 +292,7 @@
   #noteMenu button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px}
   #noteMenu button:hover{background:var(--card2)}
   #menuTrash{color:#e5484d}
-  #noteMenu button[hidden]{display:none}
+  #selbar:empty{display:none}
   #selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px;font-size:14px}
   #selbar b{margin-right:auto}
   #selbar .danger{color:#e5484d}
@@ -891,7 +891,6 @@
 </dialog>
 <dialog id="noteMenu">
   <b id="menuTitle"></b>
-  <button id="menuSel">Selecionar várias</button>
   <button id="menuTrash">Mover para a lixeira</button>
   <button id="menuCancel">Cancelar</button>
 </dialog>
@@ -2667,9 +2666,9 @@ function newNote(){
   data.notes.push(n); noteId = n.id; current = 0; render(); $('ntitle').focus();
 }
 
-let nsel = null; // notas marcadas no modo "Selecionar" (null = modo desligado)
+let nsel = null; // notas marcadas depois de segurar uma (null = modo desligado)
 function selBar(){
-  if (!nsel) return '<button class="link" data-nsel="on">Selecionar</button>';
+  if (!nsel) return ''; // entra no modo segurando uma nota
   const b = (a, t, c = '') => `<button class="link ${c}" data-nsel="${a}"${nsel.size || a === 'all' || a === 'off' ? '' : ' disabled'}>${t}</button>`;
   return `<b>${nsel.size} ${nsel.size === 1 ? 'selecionada' : 'selecionadas'}</b>${b('all', 'Todas')}${folder === 'trash' ? b('restore', 'Restaurar') + b('destroy', 'Excluir de vez', 'danger') : b('trash', 'Mover para a lixeira', 'danger')}${b('off', 'Cancelar')}`;
 }
@@ -2678,8 +2677,7 @@ document.addEventListener('click', async e => {
   const a = e.target.closest?.('[data-nsel]')?.dataset.nsel;
   if (a){
     e.stopPropagation();
-    if (a === 'on') nsel = new Set();
-    else if (a === 'off') nsel = null;
+    if (a === 'off') nsel = null;
     else if (a === 'all') document.querySelectorAll('#cards [data-note]').forEach(x => nsel.add(x.dataset.note));
     else {
       const ids = [...nsel], many = ids.length === 1 ? 'esta nota' : `estas ${ids.length} notas`;
@@ -2695,10 +2693,10 @@ document.addEventListener('click', async e => {
     }
     return drawSel();
   }
-  const card = nsel && e.target.closest?.('#cards .note, #cards .item'); if (!card) return;
+  const card = nsel && !held && e.target.closest?.('#cards .note, #cards .item'); if (!card) return; // (held: é o soltar do dedo que abriu o modo)
   e.stopPropagation(); e.preventDefault(); // no modo Selecionar, tocar na nota só marca
   const id = card.querySelector('[data-note]')?.dataset.note; if (!id) return;
-  nsel.has(id) ? nsel.delete(id) : nsel.add(id); drawSel();
+  nsel.has(id) ? nsel.delete(id) : nsel.add(id); if (!nsel.size) nsel = null; drawSel();
 }, true);
 function noteCards(){
   const q = noteQuery.toLowerCase();
@@ -3594,11 +3592,12 @@ const pressable = e => {
   const d = e.target.closest?.('.note, .item')?.querySelector('[data-note], [data-board]')?.dataset;
   if (!d) return null;
   const key = d.board ? {board:d.board} : {note:d.note}, x = findItem(key);
-  return x && !x.trashed ? key : null;
+  return x && (!x.trashed || (key.note && page === 'notas')) ? key : null;
 };
 function noteMenu(key){
   if ($('noteMenu').open) return;
-  menuKey = key; held = true; $('menuSel').hidden = !(key.note && page === 'notas');
+  menuKey = key; held = true;
+  if (key.note && page === 'notas'){ nsel = new Set([key.note]); navigator.vibrate?.(12); return drawSel(); } // na aba Notas, segurar já marca a nota
   $('menuTitle').textContent = findItem(key).title || (key.board ? 'Quadro sem nome' : 'Sem título');
   $('noteMenu').showModal();
 }
@@ -3613,12 +3612,11 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (holdAt && Math.hypot(e.clientX - holdAt[0], e.clientY - holdAt[1]) > 10) release(); });
 document.addEventListener('pointerup', release);
 document.addEventListener('pointercancel', release);
-document.addEventListener('contextmenu', e => { const key = pressable(e); if (key){ e.preventDefault(); release(); noteMenu(key); } });
+document.addEventListener('contextmenu', e => { if (nsel && e.target.closest?.('#cards')) return e.preventDefault(); const key = pressable(e); if (key){ e.preventDefault(); release(); noteMenu(key); } });
 // o toque que abriu o menu não deve abrir a nota nem acionar um botão do menu
 document.addEventListener('click', e => { if (held && e.detail){ held = false; e.stopPropagation(); e.preventDefault(); } }, true);
 $('menuCancel').onclick = () => $('noteMenu').close();
 $('noteMenu').onclick = e => { if (e.target === $('noteMenu')) $('noteMenu').close(); };
-$('menuSel').onclick = () => { $('noteMenu').close(); nsel = new Set([menuKey.note]); render(); };
 $('menuTrash').onclick = () => {
   const x = findItem(menuKey);
   if (x){ x.trashed = true; if (menuKey.board) x.updated = Date.now(); else x.pinned = false; save(); }
@@ -3739,7 +3737,15 @@ function bDrop(cancel){
 // PC: arrastar o mouse de uma linha até outra, Shift+clique, ou Ctrl+A duas vezes. Celular (teclado aberto): segurar e arrastar para outra linha, ou selecionar a linha toda e tocar em "Selecionar tudo".
 // Com os blocos marcados: Copiar (Ctrl+C), Apagar (Delete) ou Cancelar (Esc). Só mexe na tela: os dados dos blocos continuam como estão.
 let ms = null, msDown = null, msDrag = false, msTap = null;
-document.addEventListener('pointerup', e => { if (msTap && !bDrag && Math.hypot(e.clientX - msTap.x, e.clientY - msTap.y) < 10) msClear(); msTap = null; });
+let msNoClick = false; // o toque que mexeu na seleção não abre o teclado nem a página
+document.addEventListener('pointerup', e => {
+  const t = msTap; msTap = null; msNoClick = false;
+  if (!t || !ms || bDrag || Math.hypot(e.clientX - t.x, e.clientY - t.y) >= 10) return;
+  if (e.pointerType !== 'touch' || t.i === undefined) return msClear(); // fora das linhas (ou num botão): sai da seleção
+  const [a, z] = msRange(), i = t.i; msNoClick = true;
+  if (i < a) msSet(z, i); else if (i > z) msSet(a, i); else if (a === z) msClear(); else if (i === a) msSet(z, a + 1); else if (i === z) msSet(a, z - 1); else msSet(a, i);
+});
+document.addEventListener('touchend', e => { if (msNoClick){ e.preventDefault(); msNoClick = false; } }, {passive:false});
 document.addEventListener('pointercancel', () => { msTap = null; });
 document.addEventListener('mousedown', e => { if (ms && !e.shiftKey && e.target.closest?.('#blocks > .b.sel')) e.preventDefault(); });
 const msRange = () => ms ? [Math.min(ms.a, ms.b), Math.max(ms.a, ms.b)] : null;
@@ -3799,7 +3805,7 @@ document.addEventListener('pointerdown', e => {
   const prev = ms, b = e.target.closest?.('#blocks > .b'), n = note(); msTap = null;
   if (ms && !e.target.closest('#msbar, #mschip')){
     // na linha marcada dá para segurar e arrastar; no celular, rolar a tela não desfaz a seleção (só um toque simples fora)
-    if (!e.shiftKey && (e.pointerType === 'touch' || b?.classList.contains('sel'))){ msTap = {x:e.clientX, y:e.clientY}; return; }
+    if (!e.shiftKey && (e.pointerType === 'touch' || b?.classList.contains('sel'))){ msTap = {x:e.clientX, y:e.clientY, i:b && !e.target.closest('button') ? +b.dataset.i : undefined}; return; }
     msClear();
   }
   if (!b || !n || n.trashed || e.button) return;
@@ -3892,7 +3898,11 @@ document.addEventListener('pointerdown', e => {
   if (!grip && (e.target.closest('button, .tbl') || (!touch && !el.matches('.pg, .img')))) return; // no celular, pressionar qualquer bloco já move
   bStop();
   bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
-  if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => { const {y, touch} = bPress; bStop(); bStart(el, y); if (bDrag) bDrag.touch = touch; }, touch ? 350 : 400); }
+  if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => {
+    const {y, touch} = bPress; bStop();
+    if (touch && !el.matches('.pg, .img, .hr, .tbl') && el.isConnected) msSet(+el.dataset.i, +el.dataset.i);
+    bStart(el, y); if (bDrag) bDrag.touch = touch;
+  }, touch ? 350 : 400); }
 });
 document.addEventListener('pointermove', e => {
   if (bDrag){ bDrag.last = e.clientY; if (Math.abs(e.clientY - bDrag.y0) > 10) bDrag.moved = true; bPlace(); if (!bRaf) bRaf = requestAnimationFrame(bTick); return; }
@@ -3930,7 +3940,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261227140203'; // o carimbo é trocado a cada publicação
+const BUILD = '20261227140649'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
