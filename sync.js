@@ -88,18 +88,22 @@ async function startSync(){
       else console.warn('Sincronização:', e.code || e.message);
     };
     const sync = createSync(user.uid, (key, doc) => F.setDoc(F.doc(items, key), doc), fail);
-    const later = () => { clearTimeout(timer); timer = setTimeout(sync.push, 1500); };
+    const send = async () => { await persist(); sync.push(); }; // junta antes o que outra cópia do app gravou: nunca envia dado velho
+    const later = () => { clearTimeout(timer); timer = setTimeout(send, 1500); };
     let first = true;
-    const unsubscribe = F.onSnapshot(items, {includeMetadataChanges:true}, snap => {
+    const unsubscribe = F.onSnapshot(items, {includeMetadataChanges:true}, async snap => {
       // sem resposta do servidor ainda, não dá para saber o que já existe na nuvem
       if (first && snap.metadata.fromCache) return;
+      await persist();
+      const before = contentCopy(), count = () => Object.values(LISTS).reduce((n, k) => n + data[k].length, 0), had = count();
       let changed = false;
       snap.docChanges().forEach(c => { if (!c.doc.metadata.hasPendingWrites && c.type !== 'removed') changed = sync.incoming(c.doc.id, c.doc.data()) || changed; });
       if (first){ first = false; snap.docs.forEach(d => { changed = sync.incoming(d.id, d.data()) || changed; }); onSave = later; sync.push(); }
+      if (changed) keepCopy('antes de sincronizar', count() < had ? 0 : 120000, before); // o que a nuvem trocou ainda dá para buscar
       persist(); undoReset(); // o que veio da nuvem não entra no desfazer
       if (changed) refresh();
     }, fail);
-    const leave = () => { if (document.visibilityState === 'hidden' && !first) sync.push(); };
+    const leave = () => { if (document.visibilityState === 'hidden' && !first) send(); };
     document.addEventListener('visibilitychange', leave);
     stop = () => { unsubscribe(); clearTimeout(timer); document.removeEventListener('visibilitychange', leave); };
   });

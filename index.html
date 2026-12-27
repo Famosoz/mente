@@ -508,6 +508,8 @@
   .p-list button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;text-align:left}
   .p-list button+button{border-top:1px solid var(--line)}
   .p-list span{color:var(--muted);font-size:13px}
+  #copyDlg .copy-tip{color:var(--muted);font-size:13px;margin:6px 0 10px}
+  #copyDlg .p-list{max-height:45vh;overflow:auto;padding:0;margin-bottom:12px}
   .p-action{min-height:46px;width:100%;justify-content:center;font-size:13px}
   .p-out{background:var(--card);color:#e5484d;border:1px solid var(--line)}
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
@@ -885,6 +887,12 @@
   <div id="histList"></div>
   <div class="dlg-actions"><button type="button" class="pill" data-meta="histclose">Fechar</button></div>
 </dialog>
+<dialog id="copyDlg">
+  <h3>Cópias automáticas</h3>
+  <p class="copy-tip">Ficam só neste aparelho. Toque em uma para trazer de volta o que havia nela. Fotos excluídas não voltam.</p>
+  <div class="p-list" id="copyList"></div>
+  <form method="dialog"><button class="pill">Fechar</button></form>
+</dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
   <div class="dlg-actions"><button type="button" class="link" id="askNo" autofocus>Cancelar</button><button type="button" class="pill" id="askYes"></button></div>
@@ -984,10 +992,130 @@ function notSaved(e){
   console.warn('Não salvou:', e?.name || e);
   if (!warned){ warned = true; alert('Não consegui salvar neste aparelho. Libere espaço no celular.'); }
 }
+// O app pode estar aberto em dois lugares (ícone e aba do navegador). Uma cópia parada nunca grava por cima da mais nova:
+// compara o que ela tem, o que tinha quando leu (diskBase) e o que está gravado agora, e junta item por item
+let diskBase = '{}';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const hasIds = a => Array.isArray(a) && a.every(x => x && x.id !== undefined);
+function adopt(mine, theirs){ // passa o conteúdo novo para dentro do mesmo objeto (quem já aponta para ele continua valendo)
+  if (isObj(mine) && isObj(theirs)){
+    for (const k of Object.keys(mine)) if (!(k in theirs)) delete mine[k];
+    for (const k of Object.keys(theirs)) mine[k] = adopt(mine[k], theirs[k]);
+    return mine;
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)){
+    const old = new Map(hasIds(mine) && hasIds(theirs) ? mine.map(x => [x.id, x]) : []);
+    mine.splice(0, mine.length, ...theirs.map(x => old.has(x?.id) ? adopt(old.get(x.id), x) : x));
+    return mine;
+  }
+  return theirs;
+}
+function merge3(mine, base, theirs){
+  if (same(mine, theirs) || same(theirs, base)) return mine;
+  if (same(mine, base)) return theirs === undefined ? undefined : adopt(mine, theirs);
+  if (mine === undefined) return theirs; // apagado aqui, mas mudado lá: fica
+  if (hasIds(mine) && hasIds(theirs)){
+    const b = new Map((base || []).map(x => [x.id, x])), t = new Map(theirs.map(x => [x.id, x])), out = [];
+    for (const x of mine){ const v = merge3(x, b.get(x.id), t.get(x.id)); if (v !== undefined) out.push(v); t.delete(x.id); }
+    for (const [id, x] of t){ const v = merge3(undefined, b.get(id), x); if (v !== undefined) out.push(v); }
+    mine.splice(0, mine.length, ...out);
+    return mine;
+  }
+  if (isObj(mine) && isObj(theirs)){
+    if (mine.updated !== undefined || theirs.updated !== undefined) return (theirs.updated || 0) > (mine.updated || 0) ? adopt(mine, theirs) : mine;
+    for (const k of new Set([...Object.keys(mine), ...Object.keys(theirs)])){
+      const v = merge3(mine[k], base?.[k], theirs[k]);
+      if (v === undefined) delete mine[k]; else mine[k] = v;
+    }
+  }
+  return mine;
+}
+function absorb(disk){
+  const base = JSON.parse(diskBase), before = JSON.stringify(data);
+  for (const k of new Set([...Object.keys(data), ...Object.keys(disk)])){
+    if (k === 'rev') continue;
+    const v = merge3(data[k], base[k], disk[k]);
+    if (v === undefined) delete data[k]; else data[k] = v;
+  }
+  return before !== JSON.stringify(data);
+}
+function pulled(){ // chegou coisa de outra cópia do app
+  undoReset();
+  if (!document.activeElement?.matches?.('input, textarea, [contenteditable="plaintext-only"]')) render();
+}
+
+// Cópias automáticas neste aparelho: dá para trazer de volta o que sumiu nos últimos dias
+const COPY = 'copia:';
+const copyKeys = () => dataStore('readonly', t => t.getAllKeys(IDBKeyRange.bound(COPY, COPY + '\uffff')));
+const contentCopy = () => JSON.stringify(Object.fromEntries(BACKUP_LISTS.map(k => [k, data[k] || []])));
+let lastCopy = null, copyQueue = Promise.resolve();
+// gap: só faz outra se a última tiver mais que esse tempo; body é tirado na hora da chamada
+function keepCopy(why, gap = 0, body = loaded && contentCopy()){
+  if (!hasDb || !body) return copyQueue;
+  return copyQueue = copyQueue.then(async () => {
+    const keys = await copyKeys(), now = Date.now();
+    const last = lastCopy || (keys.length ? await dataStore('readonly', t => t.get(keys.at(-1))) : null);
+    if (last && (last.body === body || now - last.when < gap)) return;
+    const c = JSON.parse(body), notes = c.notes.filter(n => !n.trashed && !isBlank(n)).length;
+    if (!notes && !c.agenda.length && !c.goals.length && !c.diary.length && !c.market.length && !c.buys.length) return; // vazio não vale a pena
+    lastCopy = {when:now, why, notes, body};
+    await dataStore('readwrite', t => t.put(lastCopy, COPY + new Date(now).toISOString()));
+    // guarda as 20 mais recentes e, dos últimos 14 dias, a primeira e a última de cada um
+    const all = await copyKeys(), keep = new Set(all.slice(-20)), days = new Map();
+    for (const k of all){ const d = iso(new Date(k.slice(COPY.length))); if (!days.has(d)) days.set(d, []); days.get(d).push(k); }
+    for (const list of [...days.values()].slice(-14)){ keep.add(list[0]); keep.add(list.at(-1)); }
+    for (const k of all) if (!keep.has(k)) await dataStore('readwrite', t => t.delete(k));
+  }).catch(e => console.warn('Cópia:', e?.name || e));
+}
+// traz de volta o que havia na cópia; não apaga nada do que foi criado depois
+async function restoreCopy(key){
+  const c = await dataStore('readonly', t => t.get(key)); if (!c) return;
+  const when = new Date(c.when).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+  if (!await ask(`Trazer de volta o que havia em ${when}? O que você criou depois continua. O que foi mudado volta a ficar como estava.`, 'Trazer de volta')) return;
+  await keepCopy('antes de restaurar');
+  const old = JSON.parse(c.body), now = Date.now();
+  for (const k of BACKUP_LISTS){
+    if (k === 'locks' && data.locks.length) continue; // a senha atual não muda
+    const list = data[k] ||= [];
+    for (const x of old[k] || []){
+      const i = list.findIndex(y => y.id === x.id);
+      if (i >= 0 && same(list[i], x)) continue;
+      const item = {...x, updated:now}; // "agora" para valer também na nuvem
+      if (i >= 0) list[i] = item; else list.push(item);
+    }
+  }
+  noteId = null; save(); render();
+}
+async function openCopies(){
+  await keepCopy('agora', 60000);
+  const keys = (await copyKeys()).reverse(), rows = [];
+  for (const k of keys){
+    const c = await dataStore('readonly', t => t.get(k));
+    const when = new Date(c.when).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    rows.push(`<button type="button" data-copy="${esc(k)}">${esc(when)} <span>${c.notes} ${c.notes === 1 ? 'nota' : 'notas'}</span></button>`);
+  }
+  $('copyList').innerHTML = rows.join('') || empty('Ainda não há cópias.');
+  $('copyDlg').showModal();
+}
+
 // antes de terminar de ler, nada é gravado: assim uma tela ainda vazia não passa por cima dos dados
 function persist(){
   if (!loaded) return;
-  if (hasDb) return dataStore('readwrite', t => t.put(data, KEY)).catch(notSaved);
+  if (hasDb){
+    let changed = false;
+    // lê e grava na mesma transação: se outra cópia do app gravou depois, junta antes de gravar
+    return dataStore('readwrite', t => {
+      const req = t.get(KEY);
+      req.onsuccess = () => {
+        const disk = req.result;
+        if (disk && (disk.rev || 0) > (data.rev || 0)) changed = absorb(disk);
+        data.rev = Math.max(disk?.rev || 0, data.rev || 0) + 1;
+        t.put(data, KEY); diskBase = JSON.stringify(data);
+      };
+      return req;
+    }).then(() => { if (changed) pulled(); }).catch(notSaved);
+  }
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { notSaved(e); }
 }
 async function loadData(){
@@ -996,6 +1124,7 @@ async function loadData(){
   const first = !stored;
   if (first) try { stored = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   Object.assign(data, stored || {});
+  diskBase = JSON.stringify(stored || {});
   data.name ||= 'Gabriel';
   const seedTopics = !Array.isArray(data.topics);
   for (const k of ['notes','folders','boards','goals','agenda','diary','locks','topics','media','routine','market','buys','mkcfg']) data[k] ||= [];
@@ -1007,6 +1136,7 @@ async function loadData(){
   const migrated = !!oldLock;
   loaded = true; undoReset();
   if ((first && stored) || migrated) persist();
+  keepCopy('ao abrir');
   navigator.storage?.persist?.().catch(() => {}); // pede ao navegador para não apagar sozinho
 }
 const dataReady = loadData();
@@ -2001,7 +2131,7 @@ function profileView(){
       <span class="p-status ${u ? 'on' : ''}">${u ? 'Sincronização ligada' : 'Só neste aparelho'}</span></div>
     <div class="card p-stats">${stat(data.notes.filter(n => !n.fin && !n.year && !n.parent && !n.trashed && !isBlank(n)).length, 'Notas')}${QUADROS_ON ? stat(data.boards.filter(b => !b.trashed).length, 'Quadros') : ''}${stat(data.agenda.length, 'Eventos')}</div>
     <div class="card p-list"><button data-acc="theme">Tema <span>${data.theme === 'dark' ? 'Escuro' : 'Claro'}</span></button><button data-acc="font">Fonte <span>${FONTS[data.font]?.[0] || FONTS.padrao[0]}</span></button><button data-acc="tsize">Tamanho do texto <span>${TSIZES[data.tsize] || TSIZES.g}</span></button></div>
-    <div class="card p-list"><button data-acc="backup">Fazer backup <span>Baixar arquivo</span></button><button data-acc="restore">Restaurar backup <span>Abrir arquivo</span></button></div>
+    <div class="card p-list"><button data-acc="backup">Fazer backup <span>Baixar arquivo</span></button><button data-acc="restore">Restaurar backup <span>Abrir arquivo</span></button><button data-acc="copies">Cópias automáticas <span>Últimos dias</span></button></div>
     <input type="file" id="restoreFile" accept="application/json,.json" hidden>
     ${action}</div>`;
 }
@@ -2024,6 +2154,7 @@ async function restoreBackup(file){
   if (!b || b.app !== 'MENTE' || !Array.isArray(b.notes)) return alert('Esse arquivo não é um backup do MENTE.');
   const when = b.saved ? new Date(b.saved).toLocaleDateString('pt-BR') : 'data desconhecida';
   if (!await ask(`Trocar tudo o que está neste aparelho pelo backup de ${when}? Isso não dá para desfazer.`, 'Restaurar')) return;
+  await keepCopy('antes de restaurar backup');
   const now = Date.now();
   for (const k of BACKUP_LISTS) data[k] = (Array.isArray(b[k]) ? b[k] : []).map(x => ({...x, updated:now})); // "agora" para valer também na nuvem
   if (b.name) data.name = b.name;
@@ -2039,6 +2170,7 @@ async function accountClick(what){
   if (what === 'theme'){ data.theme = data.theme === 'dark' ? 'light' : 'dark'; save(); return render(); }
   if (what === 'backup') return downloadBackup();
   if (what === 'restore') return $('restoreFile').click();
+  if (what === 'copies') return openCopies();
   if (what === 'install') return $('install').click();
   if (what === 'search'){ setMenu(false); return openSearch(); }
   if (what === 'out' && await ask('Sair da conta? As notas continuam neste aparelho.', 'Sair')) account.signOut();
@@ -2055,6 +2187,13 @@ let saveTimer = null;
 const flushSave = () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; save(); };
 const saveSoon = () => { saveTimer ||= setTimeout(flushSave, 800); };
 addEventListener('pagehide', flushSave);
+$('copyList').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b){ $('copyDlg').close(); restoreCopy(b.dataset.copy); } });
+// ao voltar para o app, pega primeiro o que outra cópia dele tenha gravado; ao sair, guarda uma cópia (no máximo de meia em meia hora)
+const catchUp = () => { if (!document.hidden) persist(); };
+document.addEventListener('visibilitychange', catchUp);
+addEventListener('focus', catchUp);
+addEventListener('pageshow', catchUp);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepCopy('ao sair', 30 * 60000); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 document.addEventListener('focusout', flushSave);
 // busca sem ligar para acento nem maiúscula; devolve o trecho com o termo marcado, ou null
@@ -3954,7 +4093,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261227152028'; // o carimbo é trocado a cada publicação
+const BUILD = '20261227205250'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
