@@ -2814,7 +2814,8 @@ async function addPhoto(file){
   const at = Math.min(current, n.blocks.length - 1), here = n.blocks[at];
   const emptyLine = here.type === 'p' && !here.text;
   n.blocks.splice(emptyLine ? at : at + 1, emptyLine ? 1 : 0, {type:'img', img:id, text:'', done:false}, block());
-  redraw((emptyLine ? at : at + 1) + 1, 0);
+  current = (emptyLine ? at : at + 1) + 1; // a linha logo abaixo da foto (a próxima imagem entra ali)
+  redraw(current, 0);
   uploadPhotos();
 }
 
@@ -3243,6 +3244,19 @@ document.addEventListener('keydown', e => {
   } else if (e.key === 'ArrowDown' && a === b.text.length && step(1) !== null){
     e.preventDefault(); focusBlock(step(1), 0);
   }
+});
+
+// Ctrl+V com um print ou imagem copiada: vira foto na nota, abaixo da linha em que está o cursor (sem cursor, no fim)
+document.addEventListener('paste', async e => {
+  const n = note(), t = e.target, box = document.getElementById('blocks');
+  if (!n || n.trashed || !box?.getClientRects().length) return;
+  if (!box.contains(t) && t.closest?.('input, textarea, [contenteditable]') && t.id !== 'ntitle') return; // busca e outros campos
+  const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/'));
+  if (!files.length || e.clipboardData.getData('text/plain')) return; // se veio texto junto, cola o texto
+  e.preventDefault();
+  const line = box.contains(t) ? t.closest('[data-i]') : null;
+  current = line ? +line.dataset.i : n.blocks.length - 1;
+  for (const f of files){ if (note() !== n) return; await addPhoto(f); }
 });
 
 // colar várias linhas vira vários blocos
@@ -3940,7 +3954,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261227140649'; // o carimbo é trocado a cada publicação
+const BUILD = '20261227152028'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
