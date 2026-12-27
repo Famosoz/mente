@@ -891,7 +891,7 @@
   <h3>Cópias automáticas</h3>
   <p class="copy-tip">Ficam só neste aparelho. Toque em uma para trazer de volta o que havia nela. Fotos excluídas não voltam.</p>
   <div class="p-list" id="copyList"></div>
-  <form method="dialog"><button class="pill">Fechar</button></form>
+  <button type="button" class="pill" onclick="this.closest('dialog').close()">Fechar</button>
 </dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
@@ -4093,7 +4093,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261227205250'; // o carimbo é trocado a cada publicação
+const BUILD = '20261227205629'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
