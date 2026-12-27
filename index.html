@@ -271,6 +271,12 @@
   .fmt button:hover{background:var(--card2);color:var(--text)}
   .fmt svg{width:20px;height:20px}
   .fmt [data-bold] b{font-size:17px;font-weight:800}
+  .b.tg{flex-wrap:wrap;column-gap:6px}
+  .b.tg > .tga{flex:none;width:20px;height:1.5em;color:var(--muted);transition:transform .15s;user-select:none;-webkit-user-select:none}
+  .b.tg > .tga[aria-expanded=true]{transform:rotate(90deg)}
+  .b.tg > .tx{flex:1;min-width:0}
+  .tgb{flex-basis:100%;min-height:1.6em;padding:2px 0 2px 26px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0}
+  .tgb:empty::before{content:'Texto escondido';color:var(--muted);opacity:.6}
   .tx b{font-weight:700}
   tr.lift{position:relative;z-index:3;background:var(--card2);opacity:.92}
   /* nota com =SOMA(: cada linha mostra seu nome (A1, A2...) na margem */
@@ -286,6 +292,15 @@
   #noteMenu button{display:block;width:100%;text-align:left;padding:12px;border-radius:10px}
   #noteMenu button:hover{background:var(--card2)}
   #menuTrash{color:#e5484d}
+  #noteMenu button[hidden]{display:none}
+  #selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px;font-size:14px}
+  #selbar b{margin-right:auto}
+  #selbar .danger{color:#e5484d}
+  #selbar button:disabled{opacity:.4}
+  #cards.picking .picked{outline:2px solid var(--text);outline-offset:-2px;border-radius:14px}
+  #cards.picking .foot button,#cards.picking .item > button:not(.open){visibility:hidden}
+  #cards.picking .note .open::before,#cards.picking .item .open::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);margin-right:8px;display:inline-block;vertical-align:-3px}
+  #cards.picking .picked .open::before{content:'✓';background:var(--text);border-color:var(--text);color:var(--card);font-size:12px;font-weight:700;line-height:18px;text-align:center}
   .note,.item,.rows,.grid,.sec,#noteMenu{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 
   .app.reading #view.wide{height:100vh;height:100dvh;padding:0;gap:0}
@@ -530,6 +545,13 @@
   .mk-fix details{flex:1;min-width:120px;color:var(--muted);padding-top:6px}
   .mk-fix summary{cursor:pointer}
   .mk-fix details[open]{flex-basis:100%}
+  .mk-meal{display:grid;gap:4px}
+  .mk-meal small,.mk-day small{color:var(--muted)}
+  .mk-meal textarea{width:100%;field-sizing:content;min-height:40px;resize:vertical;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font:inherit}
+  .mk-day{display:flex;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+  .mk-day > b{flex:none;width:34px}
+  .mk-day.now > b{text-decoration:underline}
+  .mk-day p{overflow-wrap:anywhere;white-space:pre-wrap}
   .mk-fl{max-height:300px;overflow-y:auto;margin-top:8px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);font-size:14px}
   .mk-sg{border-bottom:1px solid var(--line)}
   .mk-sg:last-child{border-bottom:0}
@@ -869,6 +891,7 @@
 </dialog>
 <dialog id="noteMenu">
   <b id="menuTitle"></b>
+  <button id="menuSel">Selecionar várias</button>
   <button id="menuTrash">Mover para a lixeira</button>
   <button id="menuCancel">Cancelar</button>
 </dialog>
@@ -935,7 +958,7 @@ const ICONS = {
 };
 const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 const TOPIC_DEFAULTS = [['Profissional',10],['Social',10],['Relacionamento',10],['Familiar',9],['Emocional',9],['Educacional',8],['Saúde',8],['Espiritual',8]];
-const QUADROS_ON = true; // Quadros (fluxograma): troque por false para esconder (os dados continuam guardados)
+const QUADROS_ON = false; // Quadros (fluxograma): troque por false para esconder (os dados continuam guardados)
 const PAGES = {
   inicio:['Início','home'], notas:['Notas','note'], quadros:['Quadros','board'], calendario:['Calendário','calendar'], rotina:['Rotina','clock'], metas:['Metas','target'], diario:['Diário','book'], financas:['Finanças','wallet'], mercado:['Mercado','cart'], vida:['Vida Pessoal','heart'], perfil:['Perfil','user']
 };
@@ -1849,9 +1872,38 @@ function marketMonths(map){
 function marketView(){
   const map = products();
   const tab = (id, name) => `<button class="tab ${mkTab === id ? 'on' : ''}" data-mktab="${id}">${name}</button>`;
-  return `<div class="chips">${tab('lista', 'Lista')}${tab('precos', 'Preços')}${tab('meses', 'Meses')}</div>
-    ${mkTab === 'precos' ? marketPrices(map) : mkTab === 'meses' ? marketMonths(map) : marketList(map)}`;
+  return `<div class="chips">${tab('lista', 'Lista')}${tab('precos', 'Preços')}${tab('meses', 'Meses')}${tab('refeicoes', 'Refeições')}</div>
+    ${mkTab === 'refeicoes' ? mealsView() : mkTab === 'precos' ? marketPrices(map) : mkTab === 'meses' ? marketMonths(map) : marketList(map)}`;
 }
+// refeições: o que se come em cada dia da semana; vale para todas as semanas (é o padrão)
+const MEALS = [['cafe', 'Café da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar']];
+const WEEK = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'], today7 = () => (new Date().getDay() + 6) % 7;
+let mealDay = today7();
+const meals = () => cfg('meals')?.days || {};
+function mealsWeek(){
+  const d = meals(), rows = WEEK.map((w, i) => { const l = MEALS.filter(([k]) => d[i]?.[k]?.trim()); return l.length ? `<div class="mk-day${i === today7() ? ' now' : ''}"><b>${w}</b><div>${l.map(([k, name]) => `<p><small>${name}</small> ${esc(d[i][k])}</p>`).join('')}</div></div>` : ''; }).join('');
+  return rows ? `<div class="card mk-p"><b>Minha semana</b>${rows}</div>` : '';
+}
+function mealsView(){
+  const d = meals()[mealDay] || {};
+  return `<div class="chips">${WEEK.map((w, i) => `<button class="tab ${i === mealDay ? 'on' : ''}" data-mealday="${i}">${w}${i === today7() ? ' · hoje' : ''}</button>`).join('')}</div>
+    <div class="card mk-p">${MEALS.map(([k, name]) => `<label class="mk-meal"><small>${name}</small><textarea data-meal="${k}" rows="1" placeholder="O que vai comer">${esc(d[k] || '')}</textarea></label>`).join('')}
+      <button class="link" data-mealcopy>Repetir este dia na semana toda</button></div>
+    <div id="mealWeek">${mealsWeek()}</div>`;
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset?.meal; if (!k) return;
+  setCfg('meals', {days:{...meals(), [mealDay]:{...meals()[mealDay], [k]:e.target.value}}}); $('mealWeek').innerHTML = mealsWeek(); saveSoon();
+});
+document.addEventListener('click', async e => {
+  const t = e.target.closest?.('[data-mealday], [data-mealcopy]'); if (!t) return;
+  if (t.dataset.mealday !== undefined){ mealDay = +t.dataset.mealday; return render(); }
+  const d = meals(), from = d[mealDay] || {};
+  if (!MEALS.some(([k]) => from[k]?.trim())) return;
+  if (WEEK.some((w, i) => i !== mealDay && MEALS.some(([k]) => d[i]?.[k]?.trim())) && !await ask('Trocar os outros dias por este?', 'Trocar')) return;
+  flushSave(); lastChange = 0;
+  setCfg('meals', {days:Object.fromEntries(WEEK.map((w, i) => [i, {...from}]))}); save(); render();
+});
 function addMarket(text){ // vírgula separa vários itens; item que já existe volta para "falta comprar"
   const map = products();
   for (const title of text.split(/[,;\n]/).map(t => t.trim()).filter(Boolean)){
@@ -2584,11 +2636,11 @@ document.addEventListener('keydown', e => {
 // ---------- Notas ----------
 data.notes ||= []; data.folders ||= [];
 let noteId = null, folder = 'all', noteQuery = '', current = 0;
-const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['hr','Divisória'],['table','Tabela'],['page','Página']];
+const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['tg','Setinha (esconder texto)'],['hr','Divisória'],['table','Tabela'],['page','Página']];
 // botões da barra de baixo do editor que não aparecem (o bloco continua existindo: "- " ou "* " e o menu "/" criam)
 const TOOLBAR_HIDE = ['ul', 'ol'];
 const note = () => data.notes.find(n => n.id === noteId);
-const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.text).filter(t => t && t.trim()).join('\n');
+const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.body ? b.text + '\n' + b.body : b.text).filter(t => t && t.trim()).join('\n');
 const isBlank = n => !n.parent && !n.locked && !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table' && b.type !== 'page');
 const block = (type = 'p', text = '') => ({type, text, done:false});
 // subpáginas: uma nota com "parent"; na nota de cima fica uma linha (bloco "page") que abre ela
@@ -2608,13 +2660,46 @@ let backTo = null; // página de onde a nota foi aberta (ex.: Metas do ano)
 function leaveNote(){
   data.notes = data.notes.filter(n => !isBlank(n));
   if (noteId && backTo) page = backTo;
-  backTo = null; noteId = null; save();
+  backTo = null; noteId = null; nsel = null; save();
 }
 function newNote(){
   const n = {id:uid(), title:'', folder: data.folders.some(f => f.id === folder) ? folder : '', pinned:false, trashed:false, updated:Date.now(), blocks:[block()]};
   data.notes.push(n); noteId = n.id; current = 0; render(); $('ntitle').focus();
 }
 
+let nsel = null; // notas marcadas no modo "Selecionar" (null = modo desligado)
+function selBar(){
+  if (!nsel) return '<button class="link" data-nsel="on">Selecionar</button>';
+  const b = (a, t, c = '') => `<button class="link ${c}" data-nsel="${a}"${nsel.size || a === 'all' || a === 'off' ? '' : ' disabled'}>${t}</button>`;
+  return `<b>${nsel.size} ${nsel.size === 1 ? 'selecionada' : 'selecionadas'}</b>${b('all', 'Todas')}${folder === 'trash' ? b('restore', 'Restaurar') + b('destroy', 'Excluir de vez', 'danger') : b('trash', 'Mover para a lixeira', 'danger')}${b('off', 'Cancelar')}`;
+}
+const drawSel = () => { $('cards').className = nsel ? 'picking' : ''; $('cards').innerHTML = noteCards(); $('selbar').innerHTML = selBar(); };
+document.addEventListener('click', async e => {
+  const a = e.target.closest?.('[data-nsel]')?.dataset.nsel;
+  if (a){
+    e.stopPropagation();
+    if (a === 'on') nsel = new Set();
+    else if (a === 'off') nsel = null;
+    else if (a === 'all') document.querySelectorAll('#cards [data-note]').forEach(x => nsel.add(x.dataset.note));
+    else {
+      const ids = [...nsel], many = ids.length === 1 ? 'esta nota' : `estas ${ids.length} notas`;
+      if (a === 'destroy' && !await ask(`Excluir de vez ${many}? Não dá para desfazer.`, 'Excluir')) return;
+      flushSave(); lastChange = 0;
+      for (const id of ids){
+        if (a === 'destroy'){ destroyNotes(id); continue; }
+        const x = data.notes.find(n => n.id === id); if (!x) continue;
+        if (a === 'trash'){ x.trashed = true; x.pinned = false; } else { x.trashed = false; delete x.parent; }
+        x.updated = Date.now();
+      }
+      nsel = null; save();
+    }
+    return drawSel();
+  }
+  const card = nsel && e.target.closest?.('#cards .note, #cards .item'); if (!card) return;
+  e.stopPropagation(); e.preventDefault(); // no modo Selecionar, tocar na nota só marca
+  const id = card.querySelector('[data-note]')?.dataset.note; if (!id) return;
+  nsel.has(id) ? nsel.delete(id) : nsel.add(id); drawSel();
+}, true);
 function noteCards(){
   const q = noteQuery.toLowerCase();
   const list = data.notes
@@ -2632,7 +2717,7 @@ const pinBtn = n => { const label = n.pinned ? 'Desafixar' : 'Fixar';
 const trashBtn = n => n.trashed ? `<button data-destroy="${n.id}" class="del" title="Excluir de vez" aria-label="Excluir de vez">${icon('trash')}</button><button data-restore="${n.id}">Restaurar</button>` : '';
 
 function noteCard(n){
-  return `<div class="card note slim">
+  return `<div class="card note slim${nsel?.has(n.id) ? ' picked' : ''}">
     <button class="open" data-note="${n.id}">
       <b>${noteName(n)}</b></button>
     <div class="foot"><small>${br(iso(new Date(n.updated)))}</small>${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div></div>`;
@@ -2645,7 +2730,7 @@ function when(t){
     : d.toLocaleDateString('pt-BR', {day:'numeric', month:'short'});
 }
 function noteRow(n){
-  return `<div class="item">
+  return `<div class="item${nsel?.has(n.id) ? ' picked' : ''}">
     <button class="open" data-note="${n.id}"><span class="info"><b>${noteName(n)}</b><small>${when(n.updated)}</small></span></button>
     ${n.trashed ? '' : pinBtn(n)}${trashBtn(n)}</div>`;
 }
@@ -2671,7 +2756,8 @@ function notesView(){
       ${isFolder ? '<button class="link" data-rmfolder>Excluir pasta</button>' : ''}</div>
     <div class="tools"><input id="nq" placeholder="Buscar nas notas" value="${esc(noteQuery)}" autocomplete="off">
       ${viewBtn()}<button class="pill" data-newnote>+ Nova nota</button></div>
-    <div id="cards">${noteCards()}</div>`;
+    <div id="selbar">${selBar()}</div>
+    <div id="cards" class="${nsel ? 'picking' : ''}">${noteCards()}</div>`;
 }
 
 // ---- fotos: ficam no IndexedDB deste aparelho; com a conta conectada, também em usuarios/{uid}/fotos
@@ -2742,8 +2828,9 @@ const blockHtml0 = (b, i) => b.type === 'table'
   ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" alt="Foto ainda não baixada">${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
+  ${b.type === 'tg' ? `<button class="tga" data-tgl="${i}" aria-expanded="${!!b.open}" aria-label="${b.open ? 'Esconder' : 'Mostrar'} o texto">▸</button>` : ''}
   ${b.type === 'todo' ? `<button class="check" data-check="${i}" aria-label="Marcar">${b.done ? icon('check') : ''}</button>` : ''}
-  <div class="tx" ${(c => c ? `data-calc="${esc(c)}"` : '')(calcOf(b.text, note()?.blocks, i))}${REFS.test(b.text || '') ? ' data-sum' : ''} contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div></div>`;
+  <div class="tx" ${(c => c ? `data-calc="${esc(c)}"` : '')(calcOf(b.text, note()?.blocks, i))}${REFS.test(b.text || '') ? ' data-sum' : ''} contenteditable="${b.type === 'hr' || note().trashed ? 'false' : 'plaintext-only'}">${boldHtml(b.text, b.bold)}</div>${b.type === 'tg' && b.open ? `<div class="tgb" contenteditable="${note().trashed ? 'false' : 'plaintext-only'}" aria-label="Texto escondido">${esc(b.body || '')}</div>` : ''}</div>`;
 // alça de arrastar (⋮⋮) na margem esquerda de cada bloco: no PC aparece ao passar o mouse; no celular a margem esquerda do bloco já é a alça
 const BH = '<i class="bh" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></i>';
 const blockHtml = (b, i) => { const h = blockHtml0(b, i); return note()?.trashed ? h : h.replace(/^(<div[^>]*>)/, '$1' + BH); };
@@ -2813,6 +2900,11 @@ function calcOf(text, blocks, self, seen = new Set()){
   if (m && !/\d\/\d/.test(m[1]) && /[+\-*/x×]/.test(m[1].replace(/^[\s(-]+/, ''))){ const v = calcExpr(m[1]); if (v !== null) return fmt(v); } // "12/05 =" parece data, não conta
   return '';
 }
+document.addEventListener('click', e => { // abrir e fechar a setinha
+  const a = e.target.closest?.('[data-tgl]'), n = note(); if (!a || !n) return;
+  const b = n.blocks[+a.dataset.tgl]; if (!b) return;
+  b.open = !b.open; $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); if (!n.trashed) save();
+});
 function refreshCalcs(n){ // uma linha mudou: as somas que dependem dela também mudam
   document.querySelectorAll('#blocks > .b > .tx').forEach(el => {
     const i = +el.parentElement.dataset.i, text = n.blocks[i]?.text || '', c = calcOf(text, n.blocks, i);
@@ -2964,6 +3056,8 @@ function setType(i, type, text){
     note().blocks.splice(i, 1, ...(keep ? [{...b, text:keep}] : []), block('hr'), block());
     return redraw(i + (keep ? 2 : 1), 0);
   }
+  if (b.type === 'tg' && type !== 'tg' && b.body){ note().blocks.splice(i + 1, 0, block('p', b.body)); delete b.body; } // o texto escondido vira uma linha, não se perde
+  if (type === 'tg') b.open = true;
   b.type = type; b.done = false; if (text !== undefined){ b.text = text; delete b.bold; }
   redraw(i, text === '' ? 0 : undefined);
 }
@@ -2977,6 +3071,7 @@ const FMT = {
   ul:svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
   ol:svg('<path d="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 4h2"/>'),
   quote:svg('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>'),
+  tg:svg('<path d="m9 6 8 6-8 6z"/>'),
   hr:svg('<path d="M3 12h18M8 6h8M8 18h8"/>'),
   table:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M3 15h18M9 5v14M15 5v14"/>'),
   page:svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>')
@@ -3044,6 +3139,7 @@ document.addEventListener('input', e => {
     if (tb?.rows) t.closest('.tbl').querySelectorAll('.tc').forEach(el => { const raw = tb.rows[+el.dataset.r][+el.dataset.c]; if (el !== t && raw.trim().startsWith('=')) el.textContent = cellShow(tb.rows, raw); });
     return typed();
   }
+  if (t.classList.contains('tgb')){ const tg = n.blocks[+t.parentElement.dataset.i]; if (t.textContent === '\n') t.textContent = ''; if (tg){ tg.body = t.textContent; typed(); } return; }
   if (!t.classList.contains('tx')) return;
   const i = +t.parentElement.dataset.i, b = n.blocks[i];
   let text = t.textContent;
@@ -3069,6 +3165,7 @@ document.addEventListener('beforeinput', e => {
   e.preventDefault();
   const i = +t.parentElement.dataset.i, b = note().blocks[i];
   if ($('slash')) return $('slash').children[slashSel].click();
+  if (b.type === 'tg' && b.open) return t.parentElement.querySelector('.tgb')?.focus(); // setinha aberta: Enter desce para o texto escondido
   if (!b.text && !['p','h1','h2'].includes(b.type)) return setType(i, 'p');
   const [a, z] = caretOf(t);
   const rest = b.text.slice(z), ob = b.bold; b.text = b.text.slice(0, a);
@@ -3135,6 +3232,7 @@ document.addEventListener('keydown', e => {
     if (!b.text && !textual(blocks[i - 1]) && textual(below)){ blocks.splice(i, 1); return redraw(i, 0); }
     if (i === 0) return;
     const prev = blocks[i - 1];
+    if (b.type === 'tg' && b.body) return focusBlock(i - 1); // setinha com texto dentro não se junta com a linha de cima
     if (prev.type === 'img' || prev.type === 'table' || prev.type === 'page') return; // foto, tabela e página só saem pelos botões deles (a página, segurando o dedo)
     if (prev.type === 'hr') return; // o tracinho só sai segurando o dedo nele
     if (!prev.text && b.type !== 'p'){ blocks.splice(i - 1, 1); return redraw(i - 1, 0); } // linha vazia em cima de um título/citação: some a vazia e o título continua título
@@ -3150,7 +3248,7 @@ document.addEventListener('keydown', e => {
 });
 
 // colar várias linhas vira vários blocos
-const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','hr','table'];
+const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table'];
 document.addEventListener('paste', e => {
   const t = e.target;
   if (!t.classList?.contains('tx')) return;
@@ -3200,7 +3298,7 @@ document.addEventListener('click', async e => {
     if (n){ n.folder = d.fopt; touch(); el.closest('.fsel').querySelector('.fbtn span').textContent = data.folders.find(f => f.id === d.fopt)?.name || 'Sem pasta'; }
     return closeFolderMenu();
   }
-  if (d.folder){ folder = d.folder; render(); }
+  if (d.folder){ folder = d.folder; nsel = null; render(); }
   else if ('bold' in d) toggleBold();
   else if ('newnote' in d) newNote();
   else if ('view' in d){ data.view = data.view === 'list' ? 'grid' : 'list'; save(); render(); }
@@ -3492,6 +3590,7 @@ $('install').onclick = async () => {
 let holdTimer = null, holdAt = null, held = false, menuKey = null;
 const findItem = key => key.board ? data.boards.find(b => b.id === key.board) : data.notes.find(n => n.id === key.note);
 const pressable = e => {
+  if (nsel) return null;
   const d = e.target.closest?.('.note, .item')?.querySelector('[data-note], [data-board]')?.dataset;
   if (!d) return null;
   const key = d.board ? {board:d.board} : {note:d.note}, x = findItem(key);
@@ -3499,7 +3598,7 @@ const pressable = e => {
 };
 function noteMenu(key){
   if ($('noteMenu').open) return;
-  menuKey = key; held = true;
+  menuKey = key; held = true; $('menuSel').hidden = !(key.note && page === 'notas');
   $('menuTitle').textContent = findItem(key).title || (key.board ? 'Quadro sem nome' : 'Sem título');
   $('noteMenu').showModal();
 }
@@ -3519,6 +3618,7 @@ document.addEventListener('contextmenu', e => { const key = pressable(e); if (ke
 document.addEventListener('click', e => { if (held && e.detail){ held = false; e.stopPropagation(); e.preventDefault(); } }, true);
 $('menuCancel').onclick = () => $('noteMenu').close();
 $('noteMenu').onclick = e => { if (e.target === $('noteMenu')) $('noteMenu').close(); };
+$('menuSel').onclick = () => { $('noteMenu').close(); nsel = new Set([menuKey.note]); render(); };
 $('menuTrash').onclick = () => {
   const x = findItem(menuKey);
   if (x){ x.trashed = true; if (menuKey.board) x.updated = Date.now(); else x.pinned = false; save(); }
@@ -3568,7 +3668,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks 
 let bPress = null, bDrag = null, bSkip = false, bRaf = 0;
 const bStop = () => { if (!bPress) return; clearTimeout(bPress.t); bPress.el.classList.remove('press'); bPress = null; };
 const isRow = el => el?.tagName === 'TR';
-const bOthers = () => [...(isRow(bDrag?.el) ? bDrag.el.parentElement.children : document.querySelectorAll('#blocks > .b'))].filter(x => x !== bDrag?.el);
+const bOthers = () => [...(isRow(bDrag?.el) ? bDrag.el.parentElement.children : document.querySelectorAll('#blocks > .b'))].filter(x => x !== bDrag?.el && !bDrag?.group?.includes(x));
 function bTarget(){ // em que posição (entre os outros blocos) o bloco arrastado ficaria
   const r = bDrag.el.getBoundingClientRect(), cy = r.top + r.height / 2;
   const k = bOthers().filter(x => { const q = x.getBoundingClientRect(); return q.top + q.height / 2 < cy; }).length;
@@ -3576,7 +3676,7 @@ function bTarget(){ // em que posição (entre os outros blocos) o bloco arrasta
 }
 function bPlace(){
   const d = bDrag; if (!d) return;
-  d.el.style.transform = `translateY(${d.last - d.y0 + (scrollY - d.s0)}px)`;
+  (d.group || [d.el]).forEach(x => x.style.transform = `translateY(${d.last - d.y0 + (scrollY - d.s0)}px)`);
   const others = bOthers(), ref = others[bTarget()], last = others.at(-1), line = $('dropLine'); if (!line) return;
   const base = $('blocks').getBoundingClientRect().top;
   line.style.top = (isRow(d.el) ? (ref ? ref.getBoundingClientRect().top : last.getBoundingClientRect().bottom) - base : ref ? ref.offsetTop : last ? last.offsetTop + last.offsetHeight : 0) + 'px';
@@ -3593,14 +3693,21 @@ function bStart(el, y, now){
   if (isRow(el)){ const bi = +el.closest('.b').dataset.i; bDrag.bi = bi; bDrag.i = el.sectionRowIndex; bDrag.min = (n.blocks[bi].heads || [0]).includes(0) ? 1 : 0; }
   if (document.activeElement?.closest?.('#blocks')) document.activeElement.blur(); getSelection()?.removeAllRanges(); // segurar o texto não deve selecionar nem abrir o teclado
   bDrag.locked = [...document.querySelectorAll('#blocks .tx[contenteditable="plaintext-only"], #blocks .tc[contenteditable="plaintext-only"]')]; bDrag.locked.forEach(t => t.contentEditable = 'false'); // durante o arrasto nada é "escrevível": o teclado não abre
+  if (ms && !isRow(el) && el.classList.contains('sel')){ bDrag.group = [...document.querySelectorAll('#blocks > .b.sel')]; bDrag.range = msRange(); bDrag.group.forEach(x => x.classList.add('lift')); }
   el.classList.add('lift'); $('blocks').classList.add('dragging'); bSkip = true; navigator.vibrate?.(12);
   $('blocks').insertAdjacentHTML('beforeend', '<i id="dropLine"></i>'); bPlace();
 }
 function bDrop(cancel){
   const k = bTarget(), d = bDrag; bDrag = null; cancelAnimationFrame(bRaf); bRaf = 0;
   d.locked?.forEach(t => { if (t.isConnected) t.contentEditable = 'plaintext-only'; });
-  d.el.classList.remove('lift'); d.el.style.transform = ''; $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
+  (d.group || [d.el]).forEach(x => { x.classList.remove('lift'); x.style.transform = ''; }); $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
   const n = note(); if (cancel || !n) return;
+  if (d.group){ // as linhas marcadas vão juntas e continuam marcadas
+    const [a, z] = d.range; if (k === a) return;
+    flushSave(); lastChange = 0;
+    const moved = n.blocks.splice(a, z - a + 1); n.blocks.splice(k, 0, ...moved); current = k;
+    $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); ms = {a:k, b:k + moved.length - 1}; msPaint(); touch(); return;
+  }
   if (isRow(d.el)){
     if (k === d.i) return;
     flushSave(); lastChange = 0;
@@ -3631,7 +3738,10 @@ function bDrop(cancel){
 // ---- selecionar várias linhas de uma vez (como no Notion). Cada linha é um campo separado, então a seleção de blocos é própria do app:
 // PC: arrastar o mouse de uma linha até outra, Shift+clique, ou Ctrl+A duas vezes. Celular (teclado aberto): segurar e arrastar para outra linha, ou selecionar a linha toda e tocar em "Selecionar tudo".
 // Com os blocos marcados: Copiar (Ctrl+C), Apagar (Delete) ou Cancelar (Esc). Só mexe na tela: os dados dos blocos continuam como estão.
-let ms = null, msDown = null, msDrag = false;
+let ms = null, msDown = null, msDrag = false, msTap = null;
+document.addEventListener('pointerup', e => { if (msTap && !bDrag && Math.hypot(e.clientX - msTap.x, e.clientY - msTap.y) < 10) msClear(); msTap = null; });
+document.addEventListener('pointercancel', () => { msTap = null; });
+document.addEventListener('mousedown', e => { if (ms && !e.shiftKey && e.target.closest?.('#blocks > .b.sel')) e.preventDefault(); });
 const msRange = () => ms ? [Math.min(ms.a, ms.b), Math.max(ms.a, ms.b)] : null;
 const msBlockAt = y => { const bs = [...document.querySelectorAll('#blocks > .b')]; if (!bs.length) return -1; for (const b of bs) if (y < b.getBoundingClientRect().bottom) return +b.dataset.i; return +bs.at(-1).dataset.i; };
 const MS_COPYABLE = b => b.type !== 'page' && b.type !== 'img'; // página não entra; foto não vai junto (a mesma foto em dois lugares se apagaria junto)
@@ -3642,7 +3752,7 @@ function msText(){ // texto simples com marcadores (- , 1. , [ ] , # ), que tamb
     num = b.type === 'ol' ? num + 1 : 0;
     const t = b.text || '';
     return b.type === 'ul' ? '- ' + t : b.type === 'ol' ? num + '. ' + t : b.type === 'todo' ? (b.done ? '[x] ' : '[ ] ') + t : b.type === 'h1' ? '# ' + t : b.type === 'h2' ? '## ' + t
-      : b.type === 'quote' ? '> ' + t : b.type === 'hr' ? '---' : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : t;
+      : b.type === 'quote' ? '> ' + t : b.type === 'tg' ? t + (b.body ? '\n' + b.body : '') : b.type === 'hr' ? '---' : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : t;
   }).join('\n');
 }
 function msHtml(){ // leva os blocos de verdade escondidos no HTML: ao colar no MENTE voltam com o mesmo tipo, marcações e cores
@@ -3686,8 +3796,13 @@ async function msDelete(){
   $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch();
 }
 document.addEventListener('pointerdown', e => {
-  const prev = ms; if (ms && !e.target.closest('#msbar, #mschip')) msClear();
-  const b = e.target.closest?.('#blocks > .b'), n = note(); if (!b || !n || n.trashed || e.button) return;
+  const prev = ms, b = e.target.closest?.('#blocks > .b'), n = note(); msTap = null;
+  if (ms && !e.target.closest('#msbar, #mschip')){
+    // na linha marcada dá para segurar e arrastar; no celular, rolar a tela não desfaz a seleção (só um toque simples fora)
+    if (!e.shiftKey && (e.pointerType === 'touch' || b?.classList.contains('sel'))){ msTap = {x:e.clientX, y:e.clientY}; return; }
+    msClear();
+  }
+  if (!b || !n || n.trashed || e.button) return;
   const i = +b.dataset.i, focused = document.activeElement?.closest?.('#blocks .tx');
   if (e.pointerType === 'mouse'){
     if (e.shiftKey && (prev || focused)){ e.preventDefault(); msSet(prev ? prev.a : +focused.parentElement.dataset.i, i); return; }
@@ -3759,7 +3874,13 @@ document.addEventListener('pointerdown', e => {
   bSkip = false;
   const el = e.target.closest?.('#blocks > .b'), n = note(); if (!el || !n || n.trashed || e.button || bDrag) return;
   const grip = !!e.target.closest('.bh'), touch = e.pointerType === 'touch';
-  if (touch && document.activeElement?.closest?.('#blocks .tx, #blocks .tc')) return; // digitando: não dá para arrastar (toque fora do texto para sair da digitação)
+  if (touch && document.activeElement?.closest?.('#blocks .tx, #blocks .tc, #blocks .tgb')) return; // digitando: não dá para arrastar (toque fora do texto para sair da digitação)
+  if (ms){ // com linhas marcadas, segurar (ou puxar com o mouse) uma delas move todas juntas
+    if (!el.classList.contains('sel') || e.shiftKey || e.target.closest('button')) return;
+    bStop(); bPress = {el, grip:!touch, touch, x:e.clientX, y:e.clientY, t:0};
+    if (touch) bPress.t = setTimeout(() => { const {y} = bPress; bStop(); bStart(el, y); if (bDrag) bDrag.touch = true; }, 250);
+    return;
+  }
   const tr = !grip && e.target.closest('.tbl tr'); // na tabela, segurar move a linha (sem estar digitando nela)
   if (tr){
     const heads = n.blocks[+el.dataset.i]?.heads || [0];
@@ -3809,7 +3930,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261224051956'; // o carimbo é trocado a cada publicação
+const BUILD = '20261227140203'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
