@@ -3031,6 +3031,7 @@ async function uploadPhotos(){
     if (!x.sent) remotePhotos.put(x.id, x.src).then(() => photoPut({...x, sent:true})).catch(e => console.warn('Foto:', e.code || e.message));
 }
 // preenche as imagens da nota aberta
+const photoSrc = new Map(); // já carregadas: ao redesenhar a nota a foto entra na hora, sem a tela encolher e pular
 async function loadPhotos(){
   for (const img of document.querySelectorAll('img[data-img]:not([src])')){
     const id = img.dataset.img;
@@ -3039,7 +3040,7 @@ async function loadPhotos(){
       const src = await remotePhotos.get(id).catch(() => null);
       if (src){ x = {id, src, sent:true}; await photoPut(x).catch(() => {}); }
     }
-    if (x){ img.src = x.src; img.alt = 'Foto'; }
+    if (x){ photoSrc.set(id, x.src); img.src = x.src; img.alt = 'Foto'; }
   }
 }
 // reduz a foto para caber na nuvem (menos de 1 MB por documento)
@@ -3074,7 +3075,7 @@ const blockHtml0 = (b, i) => b.type === 'table'
   : b.type === 'page'
   ? (s => `<div class="b pg" data-i="${i}" data-sub="${b.page}">${PGICON}<span class="pgt">${esc(s ? s.title || 'Sem título' : 'Página indisponível')}</span></div>`)(data.notes.find(x => x.id === b.page))
   : b.type === 'img'
-  ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" alt="Foto ainda não baixada">${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
+  ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" ${photoSrc.has(b.img) ? `src="${photoSrc.get(b.img)}" alt="Foto"` : 'alt="Foto ainda não baixada"'}>${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'tg' ? `<button class="tga" data-tgl="${i}" aria-expanded="${!!b.open}" aria-label="${b.open ? 'Esconder' : 'Mostrar'} o texto">▸</button>` : ''}
@@ -4226,7 +4227,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228131756'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228132240'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
