@@ -9,6 +9,10 @@ const FIREBASE = {
 };
 const LISTS = {n:'notes', f:'folders', b:'boards', g:'goals', e:'agenda', d:'diary', l:'locks', t:'topics', m:'media', r:'routine', c:'market', p:'buys', k:'mkcfg'};
 
+const pipe = (blob, stream) => new Response(blob.stream().pipeThrough(stream));
+const pack = async text => new Uint8Array(await pipe(new Blob([text]), new CompressionStream('gzip')).arrayBuffer());
+const unpack = blob => pipe(blob, new DecompressionStream('gzip')).text();
+
 // write(chave, documento) devolve uma promessa que termina quando a nuvem confirma
 function createSync(uid, write, onError = () => {}){
   if (data.sync?.uid !== uid) data.sync = {uid, sent:{}};
@@ -69,7 +73,7 @@ async function startSync(){
   };
 
   A.onAuthStateChanged(auth, user => {
-    stop(); onSave = () => {}; remotePhotos = null;
+    stop(); onSave = () => {}; remotePhotos = null; remoteCopies = null;
     avatar.title = user ? 'Sincronizando como ' + user.email : 'Perfil';
     account = {ready:true, user, signIn, signOut:() => A.signOut(auth)};
     if (page === 'perfil') render();
@@ -81,6 +85,27 @@ async function startSync(){
       get: async id => (await F.getDoc(photo(id))).data()?.src,
       del: id => F.deleteDoc(photo(id))
     };
+    // cópias na nuvem: o resumo fica em "copias" e o conteúdo (compactado, em pedaços) em "copiasDados"
+    const meta = id => F.doc(db, 'usuarios', user.uid, 'copias', id);
+    const part = (id, i) => F.doc(db, 'usuarios', user.uid, 'copiasDados', id + '_' + i);
+    const list = async () => (await F.getDocsFromServer(F.collection(db, 'usuarios', user.uid, 'copias'))).docs.map(d => ({id:d.id, ...d.data()}));
+    remoteCopies = {
+      list,
+      put: async (id, info, body) => {
+        const bytes = await pack(body), size = 900000, parts = Math.ceil(bytes.length / size);
+        for (let i = 0; i < parts; i++) await F.setDoc(part(id, i), {b:F.Bytes.fromUint8Array(bytes.slice(i * size, (i + 1) * size))});
+        await F.setDoc(meta(id), {...info, parts}); // o resumo vai por último: cópia pela metade não aparece
+        const all = (await list()).sort((a, b) => a.id < b.id ? -1 : 1), keep = copiesToKeep(all.map(c => c.id));
+        for (const c of all) if (!keep.has(c.id)){ await F.deleteDoc(meta(c.id)); for (let i = 0; i < c.parts; i++) await F.deleteDoc(part(c.id, i)); }
+      },
+      get: async id => {
+        const info = (await F.getDoc(meta(id))).data(); if (!info) return null;
+        const chunks = [];
+        for (let i = 0; i < info.parts; i++) chunks.push((await F.getDoc(part(id, i))).data().b.toUint8Array());
+        return {...info, body:await unpack(new Blob(chunks))};
+      }
+    };
+    cloudCopyLast();
     uploadPhotos(); loadPhotos();
     const items = F.collection(db, 'usuarios', user.uid, 'itens');
     const fail = e => {

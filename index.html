@@ -509,7 +509,12 @@
   .p-list button+button{border-top:1px solid var(--line)}
   .p-list span{color:var(--muted);font-size:13px}
   #copyDlg .copy-tip{color:var(--muted);font-size:13px;margin:6px 0 10px}
-  #copyDlg .p-list{max-height:45vh;overflow:auto;padding:0;margin-bottom:12px}
+  #copyDlg .p-list{max-height:50vh;overflow:auto;padding:0;margin-bottom:12px}
+  #copyList summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
+  #copyList details+details{border-top:1px solid var(--line)}
+  #copyList pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;color:var(--muted);margin:0 0 10px}
+  #copyList details .pill{width:auto;min-height:0;justify-content:center;margin-bottom:12px}
+  .copy-foot{display:flex;align-items:center;justify-content:flex-end;gap:14px} .copy-foot #copyBack{margin-right:auto}
   .p-action{min-height:46px;width:100%;justify-content:center;font-size:13px}
   .p-out{background:var(--card);color:#e5484d;border:1px solid var(--line)}
   [data-page=perfil] header .pill,[data-page=perfil] #avatar{display:none}
@@ -889,9 +894,9 @@
 </dialog>
 <dialog id="copyDlg">
   <h3>Cópias automáticas</h3>
-  <p class="copy-tip">Ficam só neste aparelho. Toque em uma para trazer de volta o que havia nela. Fotos excluídas não voltam.</p>
+  <p class="copy-tip" id="copyTip"></p>
   <div class="p-list" id="copyList"></div>
-  <button type="button" class="pill" onclick="this.closest('dialog').close()">Fechar</button>
+  <div class="copy-foot"><button type="button" class="link" id="copyBack" hidden>← Voltar</button><button type="button" class="link" id="copyAll" hidden>Trazer tudo</button><button type="button" class="pill" onclick="this.closest('dialog').close()">Fechar</button></div>
 </dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
@@ -1045,11 +1050,19 @@ function pulled(){ // chegou coisa de outra cópia do app
   if (!document.activeElement?.matches?.('input, textarea, [contenteditable="plaintext-only"]')) render();
 }
 
-// Cópias automáticas neste aparelho: dá para trazer de volta o que sumiu nos últimos dias
+// Cópias automáticas: ficam neste aparelho e, com a conta ligada, também na nuvem
 const COPY = 'copia:';
 const copyKeys = () => dataStore('readonly', t => t.getAllKeys(IDBKeyRange.bound(COPY, COPY + '\uffff')));
 const contentCopy = () => JSON.stringify(Object.fromEntries(BACKUP_LISTS.map(k => [k, data[k] || []])));
 let lastCopy = null, copyQueue = Promise.resolve();
+let remoteCopies = null; // o sync.js liga quando há conta
+// das cópias (ids em ordem de data) ficam as 20 mais recentes e, dos últimos 14 dias, a primeira e a última de cada um
+function copiesToKeep(ids){
+  const keep = new Set(ids.slice(-20)), days = new Map();
+  for (const id of ids){ const d = iso(new Date(id)); if (!days.has(d)) days.set(d, []); days.get(d).push(id); }
+  for (const list of [...days.values()].slice(-14)){ keep.add(list[0]); keep.add(list.at(-1)); }
+  return keep;
+}
 // gap: só faz outra se a última tiver mais que esse tempo; body é tirado na hora da chamada
 function keepCopy(why, gap = 0, body = loaded && contentCopy()){
   if (!hasDb || !body) return copyQueue;
@@ -1061,42 +1074,114 @@ function keepCopy(why, gap = 0, body = loaded && contentCopy()){
     if (!notes && !c.agenda.length && !c.goals.length && !c.diary.length && !c.market.length && !c.buys.length) return; // vazio não vale a pena
     lastCopy = {when:now, why, notes, body};
     await dataStore('readwrite', t => t.put(lastCopy, COPY + new Date(now).toISOString()));
-    // guarda as 20 mais recentes e, dos últimos 14 dias, a primeira e a última de cada um
-    const all = await copyKeys(), keep = new Set(all.slice(-20)), days = new Map();
-    for (const k of all){ const d = iso(new Date(k.slice(COPY.length))); if (!days.has(d)) days.set(d, []); days.get(d).push(k); }
-    for (const list of [...days.values()].slice(-14)){ keep.add(list[0]); keep.add(list.at(-1)); }
-    for (const k of all) if (!keep.has(k)) await dataStore('readwrite', t => t.delete(k));
+    const ids = (await copyKeys()).map(k => k.slice(COPY.length)), keep = copiesToKeep(ids);
+    for (const id of ids) if (!keep.has(id)) await dataStore('readwrite', t => t.delete(COPY + id));
+    cloudCopy(lastCopy);
   }).catch(e => console.warn('Cópia:', e?.name || e));
 }
-// traz de volta o que havia na cópia; não apaga nada do que foi criado depois
-async function restoreCopy(key){
-  const c = await dataStore('readonly', t => t.get(key)); if (!c) return;
-  const when = new Date(c.when).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-  if (!await ask(`Trazer de volta o que havia em ${when}? O que você criou depois continua. O que foi mudado volta a ficar como estava.`, 'Trazer de volta')) return;
+// na nuvem vai no máximo uma por hora (e sempre as feitas antes de algo ser trocado); nunca uma passa por cima da outra
+let cloudQueue = Promise.resolve();
+function cloudCopy(c){
+  if (!remoteCopies || !c) return cloudQueue;
+  const to = remoteCopies;
+  return cloudQueue = cloudQueue.then(async () => {
+    const sent = +localStorage.getItem('mente-copia-nuvem') || 0;
+    if (c.when <= sent || (c.when - sent < 3600000 && !c.why.startsWith('antes'))) return;
+    await to.put(new Date(c.when).toISOString(), {when:c.when, notes:c.notes}, c.body);
+    localStorage.setItem('mente-copia-nuvem', c.when);
+  }).catch(e => console.warn('Cópia na nuvem:', e?.code || e?.message || e));
+}
+async function cloudCopyLast(){ // ao ligar a conta: manda a mais recente, se ainda não foi
+  await dataReady; await copyQueue;
+  const keys = await copyKeys(); if (keys.length) cloudCopy(await dataStore('readonly', t => t.get(keys.at(-1))));
+}
+const limit = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('demorou')), ms))]);
+async function readCopy(id){
+  const c = await dataStore('readonly', t => t.get(COPY + id));
+  if (c || !remoteCopies) return c;
+  return limit(remoteCopies.get(id), 15000).catch(() => null);
+}
+const whenText = (t, extra) => new Date(t).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', ...extra});
+// põe de volta itens da cópia; "agora" para valer também na nuvem
+function bringItem(k, x){
+  const list = data[k] ||= [], i = list.findIndex(y => y.id === x.id);
+  if (i >= 0 && same(list[i], x)) return;
+  const item = {...x, updated:Date.now()};
+  if (i >= 0) list[i] = item; else list.push(item);
+}
+// traz tudo de volta; não apaga nada do que foi criado depois
+async function restoreCopy(id){
+  const c = await readCopy(id); if (!c) return alert('Não consegui abrir essa cópia. Confira a internet.');
+  if (!await ask(`Trazer de volta tudo o que havia em ${whenText(c.when)}? O que você criou depois continua. O que foi mudado volta a ficar como estava.`, 'Trazer de volta')) return;
   await keepCopy('antes de restaurar');
-  const old = JSON.parse(c.body), now = Date.now();
+  const old = JSON.parse(c.body);
   for (const k of BACKUP_LISTS){
     if (k === 'locks' && data.locks.length) continue; // a senha atual não muda
-    const list = data[k] ||= [];
-    for (const x of old[k] || []){
-      const i = list.findIndex(y => y.id === x.id);
-      if (i >= 0 && same(list[i], x)) continue;
-      const item = {...x, updated:now}; // "agora" para valer também na nuvem
-      if (i >= 0) list[i] = item; else list.push(item);
-    }
+    for (const x of old[k] || []) bringItem(k, x);
   }
   noteId = null; save(); render();
 }
+// traz uma nota só. Se ela ainda existe diferente, a antiga entra ao lado, sem passar por cima
+async function restoreNote(id, noteIdInCopy){
+  const c = await readCopy(id); if (!c) return;
+  const notes = JSON.parse(c.body).notes || [], old = notes.find(n => n.id === noteIdInCopy); if (!old) return;
+  await keepCopy('antes de restaurar');
+  const now = Date.now(), cur = data.notes.find(n => n.id === old.id);
+  if (cur){ // foto e subpágina ficam só na original: na cópia, apagar uma apagaria a da outra
+    const blocks = old.blocks.filter(b => b.type !== 'img' && b.type !== 'page').map(b => ({...b}));
+    data.notes.push({...old, id:uid(), title:`${old.title || 'Sem título'} (de ${whenText(c.when)})`, parent:undefined, blocks:blocks.length ? blocks : [block()], trashed:false, updated:now});
+  } else {
+    const bring = (n, seen = new Set()) => { // a nota e as páginas de dentro que sumiram
+      if (!n || seen.has(n.id) || data.notes.some(x => x.id === n.id)) return; seen.add(n.id);
+      data.notes.push({...n, trashed:false, updated:now});
+      for (const b of n.blocks) if (b.type === 'page') bring(notes.find(x => x.id === b.page), seen);
+    };
+    bring(old);
+    const it = data.notes.find(n => n.id === old.id), parent = it.parent && data.notes.find(n => n.id === it.parent);
+    if (it.parent && !parent?.blocks.some(b => b.type === 'page' && b.page === it.id)) delete it.parent; // sem a linha na nota de cima, ela ficaria invisível
+  }
+  save(); render();
+}
+// lista das cópias; tocando em uma, o que há dentro dela
 async function openCopies(){
   await keepCopy('agora', 60000);
-  const keys = (await copyKeys()).reverse(), rows = [];
-  for (const k of keys){
-    const c = await dataStore('readonly', t => t.get(k));
-    const when = new Date(c.when).toLocaleString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-    rows.push(`<button type="button" data-copy="${esc(k)}">${esc(when)} <span>${c.notes} ${c.notes === 1 ? 'nota' : 'notas'}</span></button>`);
-  }
-  $('copyList').innerHTML = rows.join('') || empty('Ainda não há cópias.');
-  $('copyDlg').showModal();
+  if (!$('copyDlg').open) $('copyDlg').showModal();
+  const local = new Map();
+  for (const k of await copyKeys()) local.set(k.slice(COPY.length), await dataStore('readonly', t => t.get(k)));
+  const draw = (cloud, note) => {
+    const ids = [...new Set([...local.keys(), ...cloud.keys()])].sort().reverse();
+    $('copyTip').textContent = note;
+    $('copyList').innerHTML = ids.map(id => {
+      const c = local.get(id) || cloud.get(id), where = !local.has(id) ? ' · só na nuvem' : cloud.has(id) ? ' · na nuvem' : '';
+      return `<button type="button" data-copy="${esc(id)}">${esc(whenText(c.when, {weekday:'short'}))} <span>${c.notes} ${c.notes === 1 ? 'nota' : 'notas'}${where}</span></button>`;
+    }).join('') || empty('Ainda não há cópias.');
+  };
+  $('copyBack').hidden = $('copyAll').hidden = true;
+  const base = 'Toque em uma para ver o que há dentro. Fotos excluídas não voltam.';
+  draw(new Map(), base + (remoteCopies ? ' Buscando as da nuvem…' : ' Entre com o Google para guardar também na nuvem.'));
+  if (!remoteCopies) return;
+  try {
+    const cloud = new Map((await limit(remoteCopies.list(), 8000)).map(c => [c.id, c]));
+    if ($('copyDlg').open && $('copyAll').hidden) draw(cloud, base);
+  } catch (e) { if ($('copyAll').hidden) $('copyTip').textContent = base + ' Sem internet: mostrando só as deste aparelho.'; }
+}
+async function showCopy(id){
+  const c = await readCopy(id); if (!c) return alert('Não consegui abrir essa cópia. Confira a internet.');
+  const old = JSON.parse(c.body), shape = n => JSON.stringify([n.title, n.blocks, !!n.trashed]);
+  const rows = (old.notes || []).filter(n => !isBlank(n) && !n.trashed).map(n => {
+    const cur = data.notes.find(x => x.id === n.id);
+    const state = !cur ? 0 : cur.trashed ? 1 : shape(cur) !== shape(n) ? 2 : 3;
+    return {n, state};
+  }).sort((a, b) => a.state - b.state || b.n.updated - a.n.updated);
+  $('copyAll').hidden = $('copyBack').hidden = false; $('copyAll').dataset.id = id;
+  $('copyTip').textContent = `Cópia de ${whenText(c.when)}. Toque em uma nota para ver.`;
+  $('copyList').innerHTML = rows.map(({n, state}) => {
+    const hidden = n.locked || n.fin; // protegidas: não mostra o conteúdo aqui
+    const title = n.fin ? 'Nota de Finanças' : n.title || (hidden ? 'Nota protegida' : noteText(n).split('\n')[0] || 'Sem título');
+    return `<details><summary>${esc(title.slice(0, 60))} <span>${['sumiu', 'na lixeira', 'mudou', 'igual'][state]}</span></summary>
+      <pre>${hidden ? 'Protegida: o conteúdo não aparece aqui.' : esc(noteText(n).slice(0, 1500) || '(sem texto)')}</pre>
+      ${state === 3 ? '' : `<button type="button" class="pill" data-cnote="${esc(n.id)}" data-id="${esc(id)}">${state === 0 ? 'Trazer esta nota' : 'Trazer como outra nota'}</button>`}</details>`;
+  }).join('') || empty('Essa cópia não tem notas.');
 }
 
 // antes de terminar de ler, nada é gravado: assim uma tela ainda vazia não passa por cima dos dados
@@ -2187,7 +2272,13 @@ let saveTimer = null;
 const flushSave = () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; save(); };
 const saveSoon = () => { saveTimer ||= setTimeout(flushSave, 800); };
 addEventListener('pagehide', flushSave);
-$('copyList').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b){ $('copyDlg').close(); restoreCopy(b.dataset.copy); } });
+$('copyList').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'), one = e.target.closest('[data-cnote]');
+  if (b) showCopy(b.dataset.copy);
+  else if (one){ $('copyDlg').close(); restoreNote(one.dataset.id, one.dataset.cnote); }
+});
+$('copyBack').onclick = openCopies;
+$('copyAll').onclick = e => { $('copyDlg').close(); restoreCopy(e.target.dataset.id); };
 // ao voltar para o app, pega primeiro o que outra cópia dele tenha gravado; ao sair, guarda uma cópia (no máximo de meia em meia hora)
 const catchUp = () => { if (!document.hidden) persist(); };
 document.addEventListener('visibilitychange', catchUp);
@@ -4109,7 +4200,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228120136'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228130214'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
