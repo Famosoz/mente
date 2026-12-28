@@ -272,7 +272,7 @@
   .fmt svg{width:20px;height:20px}
   .fmt [data-bold] b{font-size:17px;font-weight:800}
   .b.tg{flex-wrap:wrap;column-gap:6px}
-  .b.tg > .tga{flex:none;width:20px;height:1.5em;color:var(--muted);transition:transform .15s;user-select:none;-webkit-user-select:none}
+  .b.tg > .tga{flex:none;width:20px;height:1.5em;color:var(--muted);transition:transform .15s;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
   .b.tg > .tga[aria-expanded=true]{transform:rotate(90deg)}
   .b.tg > .tx{flex:1;min-width:0}
   .tgb{flex-basis:100%;min-height:1.6em;padding:2px 0 2px 26px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0}
@@ -3041,8 +3041,15 @@ function calcOf(text, blocks, self, seen = new Set()){
 document.addEventListener('click', e => { // abrir e fechar a setinha
   const a = e.target.closest?.('[data-tgl]'), n = note(); if (!a || !n) return;
   const b = n.blocks[+a.dataset.tgl]; if (!b) return;
-  b.open = !b.open; $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); if (!n.trashed) save();
+  b.open = !b.open;
+  // mexe só nesta linha (redesenhar a nota inteira fazia a tela piscar e a seta não girava)
+  a.setAttribute('aria-expanded', b.open); a.setAttribute('aria-label', (b.open ? 'Esconder' : 'Mostrar') + ' o texto');
+  const row = a.closest('.b'), body = row.querySelector('.tgb');
+  if (!b.open) body?.remove();
+  else if (!body) row.insertAdjacentHTML('beforeend', `<div class="tgb" contenteditable="${n.trashed ? 'false' : 'plaintext-only'}" aria-label="Texto escondido">${esc(b.body || '')}</div>`);
+  if (!n.trashed) save();
 });
+document.addEventListener('mousedown', e => { if (e.target.closest?.('[data-tgl]')) e.preventDefault(); }); // tocar na seta não fecha o teclado
 function refreshCalcs(n){ // uma linha mudou: as somas que dependem dela também mudam
   document.querySelectorAll('#blocks > .b > .tx').forEach(el => {
     const i = +el.parentElement.dataset.i, text = n.blocks[i]?.text || '', c = calcOf(text, n.blocks, i);
@@ -3853,6 +3860,8 @@ function bDrop(cancel){
   d.locked?.forEach(t => { if (t.isConnected) t.contentEditable = 'plaintext-only'; });
   (d.group || [d.el]).forEach(x => { x.classList.remove('lift'); x.style.transform = ''; }); $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
   const n = note(); if (cancel || !n) return;
+  if (d.pick && !d.moved){ msSet(d.i, d.i); $('blocks').classList.remove('msing'); return; } // segurou e soltou parado: aí sim marca
+  if (d.pick && k === d.i) return;
   if (d.group){ // as linhas marcadas vão juntas e continuam marcadas
     const [a, z] = d.range; if (k === a) return;
     flushSave(); lastChange = 0;
@@ -4010,6 +4019,14 @@ document.addEventListener('keydown', async e => {
     if (full && n && n.blocks.length > 1){ e.preventDefault(); msSet(0, n.blocks.length - 1); }
   }
 });
+// celular: dois toques rápidos não marcam palavra (só segurando); o segundo toque apenas leva o cursor para onde tocou
+document.addEventListener('mousedown', e => {
+  if (e.detail < 2 || !matchMedia('(pointer:coarse)').matches) return;
+  const el = e.target.closest?.('#blocks [contenteditable="plaintext-only"]'); if (!el) return;
+  e.preventDefault();
+  const r = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+  if (r && el === document.activeElement && el.contains(r.startContainer)) getSelection().setBaseAndExtent(r.startContainer, r.startOffset, r.startContainer, r.startOffset);
+});
 document.addEventListener('selectionchange', () => { // celular: linha toda selecionada → oferece "Selecionar tudo"
   const sel = getSelection(), an = sel.anchorNode, el = (an?.nodeType === 1 ? an : an?.parentElement)?.closest?.('#blocks .tx'), n = note(), chip = $('mschip');
   const show = !ms && el && !sel.isCollapsed && matchMedia('(pointer:coarse)').matches && n?.blocks.length > 1;
@@ -4053,8 +4070,7 @@ document.addEventListener('pointerdown', e => {
   bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
   if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => {
     const {y, touch} = bPress; bStop();
-    if (touch && !el.matches('.pg, .img, .hr, .tbl') && el.isConnected) msSet(+el.dataset.i, +el.dataset.i);
-    bStart(el, y); if (bDrag) bDrag.touch = touch;
+    bStart(el, y); if (bDrag){ bDrag.touch = touch; bDrag.pick = touch && !el.matches('.pg, .img, .hr, .tbl'); } // a linha só é marcada se soltar sem ter movido
   }, touch ? 350 : 400); }
 });
 document.addEventListener('pointermove', e => {
@@ -4093,7 +4109,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261227205629'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228120136'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
