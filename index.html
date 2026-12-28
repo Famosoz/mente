@@ -3465,6 +3465,12 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Tab' && e.shiftKey){ e.preventDefault(); if (c > 0) focusCell(bi, r, c - 1); else if (r > 0) focusCell(bi, r - 1, cols - 1); }
     return;
   }
+  if (t.classList?.contains('tgb')){ // texto escondido: Backspace no começo sobe para o fim da linha da setinha
+    const sel = getSelection(); if (e.key !== 'Backspace' || !sel.isCollapsed) return;
+    const before = sel.getRangeAt(0).cloneRange(); before.setStart(t, 0);
+    if (!before.toString().replace(/\n/g, '')){ e.preventDefault(); focusBlock(+t.parentElement.dataset.i); }
+    return;
+  }
   if (!t.classList?.contains('tx')) return;
   const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
   const menu = $('slash');
@@ -4220,7 +4226,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228131321'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228131756'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
