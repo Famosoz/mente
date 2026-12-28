@@ -509,7 +509,7 @@
   .p-list button+button{border-top:1px solid var(--line)}
   .p-list span{color:var(--muted);font-size:13px}
   #copyDlg .copy-tip{color:var(--muted);font-size:13px;margin:6px 0 10px}
-  #copyDlg .p-list{max-height:50vh;overflow:auto;padding:0;margin-bottom:12px}
+  #copyDlg .p-list{height:50vh;overflow:auto;padding:0;margin-bottom:12px}
   #copyList summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
   #copyList details+details{border-top:1px solid var(--line)}
   #copyList [data-day] button{padding-left:14px;border-top:1px solid var(--line)}
@@ -1164,17 +1164,29 @@ async function openCopies(){
       return `<details data-day="${day}"${open.has(day) ? ' open' : ''}><summary>${esc(name)} <span>${list.length} ${list.length === 1 ? 'cópia' : 'cópias'}</span></summary>${rows}</details>`;
     }).join('') || empty('Ainda não há cópias.');
   };
-  $('copyBack').hidden = $('copyAll').hidden = true;
+  $('copyBack').hidden = $('copyAll').hidden = true; copyList = null;
   const base = 'Toque em uma para ver o que há dentro. Fotos excluídas não voltam.';
-  draw(new Map(), base + (remoteCopies ? ' Buscando as da nuvem…' : ' Entre com o Google para guardar também na nuvem.'));
-  if (!remoteCopies) return;
-  try {
-    const cloud = new Map((await limit(remoteCopies.list(), 8000)).map(c => [c.id, c]));
-    if ($('copyDlg').open && $('copyAll').hidden) draw(cloud, base);
-  } catch (e) { if ($('copyAll').hidden) $('copyTip').textContent = base + ' Sem internet: mostrando só as deste aparelho.'; }
+  if (!remoteCopies) return draw(new Map(), base + ' Entre com o Google para guardar também na nuvem.');
+  // desenha uma vez só, já com as da nuvem, para os números não mudarem na frente
+  const fetched = limit(remoteCopies.list(), 8000).then(l => cloudSeen = new Map(l.map(c => [c.id, c])));
+  if (cloudSeen) draw(cloudSeen, base);
+  else {
+    $('copyTip').textContent = base; $('copyList').innerHTML = empty('Carregando…');
+    await limit(fetched, 2500).catch(() => {});
+    if ($('copyAll').hidden) draw(cloudSeen || new Map(), cloudSeen ? base : base + ' Sem internet: mostrando só as deste aparelho.');
+  }
+  fetched.then(cloud => { if ($('copyDlg').open && $('copyAll').hidden) draw(cloud, base); }).catch(() => {});
+}
+let cloudSeen = null, copyList = null; // o que já veio da nuvem; a lista de dias como estava antes de entrar em uma cópia
+function backToCopies(){
+  if (!copyList) return openCopies();
+  $('copyBack').hidden = $('copyAll').hidden = true;
+  $('copyTip').textContent = copyList.tip; $('copyList').replaceChildren(...copyList.nodes); $('copyList').scrollTop = copyList.scroll;
+  copyList = null;
 }
 async function showCopy(id){
   const c = await readCopy(id); if (!c) return alert('Não consegui abrir essa cópia. Confira a internet.');
+  if ($('copyAll').hidden) copyList = {nodes:[...$('copyList').childNodes], tip:$('copyTip').textContent, scroll:$('copyList').scrollTop};
   const old = JSON.parse(c.body), shape = n => JSON.stringify([n.title, n.blocks, !!n.trashed]);
   const rows = (old.notes || []).filter(n => !isBlank(n) && !n.trashed).map(n => {
     const cur = data.notes.find(x => x.id === n.id);
@@ -2285,7 +2297,7 @@ $('copyList').addEventListener('click', e => {
   if (b) showCopy(b.dataset.copy);
   else if (one){ $('copyDlg').close(); restoreNote(one.dataset.id, one.dataset.cnote); }
 });
-$('copyBack').onclick = () => { $('copyList').innerHTML = ''; openCopies(); };
+$('copyBack').onclick = backToCopies;
 $('copyAll').onclick = e => { $('copyDlg').close(); restoreCopy(e.target.dataset.id); };
 // ao voltar para o app, pega primeiro o que outra cópia dele tenha gravado; ao sair, guarda uma cópia (no máximo de meia em meia hora)
 const catchUp = () => { if (!document.hidden) persist(); };
@@ -4208,7 +4220,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228130706'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228131321'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
