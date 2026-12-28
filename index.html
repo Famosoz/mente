@@ -512,6 +512,7 @@
   #copyDlg .p-list{max-height:50vh;overflow:auto;padding:0;margin-bottom:12px}
   #copyList summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
   #copyList details+details{border-top:1px solid var(--line)}
+  #copyList [data-day] button{padding-left:14px;border-top:1px solid var(--line)}
   #copyList pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;color:var(--muted);margin:0 0 10px}
   #copyList details .pill{width:auto;min-height:0;justify-content:center;margin-bottom:12px}
   .copy-foot{display:flex;align-items:center;justify-content:flex-end;gap:14px} .copy-foot #copyBack{margin-right:auto}
@@ -1151,9 +1152,16 @@ async function openCopies(){
   const draw = (cloud, note) => {
     const ids = [...new Set([...local.keys(), ...cloud.keys()])].sort().reverse();
     $('copyTip').textContent = note;
-    $('copyList').innerHTML = ids.map(id => {
-      const c = local.get(id) || cloud.get(id), where = !local.has(id) ? ' · só na nuvem' : cloud.has(id) ? ' · na nuvem' : '';
-      return `<button type="button" data-copy="${esc(id)}">${esc(whenText(c.when, {weekday:'short'}))} <span>${c.notes} ${c.notes === 1 ? 'nota' : 'notas'}${where}</span></button>`;
+    // uma linha por dia; tocando, os horários daquele dia (o que estava aberto continua aberto)
+    const open = new Set([...$('copyList').querySelectorAll('details[data-day][open]')].map(d => d.dataset.day)), days = new Map();
+    for (const id of ids){ const d = iso(new Date(id)); if (!days.has(d)) days.set(d, []); days.get(d).push(id); }
+    $('copyList').innerHTML = [...days].map(([day, list]) => {
+      const name = day === iso() ? 'Hoje' : day === plusDays(-1) ? 'Ontem' : new Date(list[0]).toLocaleDateString('pt-BR', {weekday:'short', day:'2-digit', month:'2-digit'});
+      const rows = list.map(id => {
+        const c = local.get(id) || cloud.get(id), where = !local.has(id) ? ' · só na nuvem' : cloud.has(id) ? ' · na nuvem' : '';
+        return `<button type="button" data-copy="${esc(id)}">${esc(new Date(c.when).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}))} <span>${c.notes} ${c.notes === 1 ? 'nota' : 'notas'}${where}</span></button>`;
+      }).join('');
+      return `<details data-day="${day}"${open.has(day) ? ' open' : ''}><summary>${esc(name)} <span>${list.length} ${list.length === 1 ? 'cópia' : 'cópias'}</span></summary>${rows}</details>`;
     }).join('') || empty('Ainda não há cópias.');
   };
   $('copyBack').hidden = $('copyAll').hidden = true;
@@ -2277,7 +2285,7 @@ $('copyList').addEventListener('click', e => {
   if (b) showCopy(b.dataset.copy);
   else if (one){ $('copyDlg').close(); restoreNote(one.dataset.id, one.dataset.cnote); }
 });
-$('copyBack').onclick = openCopies;
+$('copyBack').onclick = () => { $('copyList').innerHTML = ''; openCopies(); };
 $('copyAll').onclick = e => { $('copyDlg').close(); restoreCopy(e.target.dataset.id); };
 // ao voltar para o app, pega primeiro o que outra cópia dele tenha gravado; ao sair, guarda uma cópia (no máximo de meia em meia hora)
 const catchUp = () => { if (!document.hidden) persist(); };
@@ -4200,7 +4208,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228130214'; // o carimbo é trocado a cada publicação
+const BUILD = '20261228130706'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
