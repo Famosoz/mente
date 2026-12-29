@@ -186,7 +186,8 @@
   #msbar #msn{color:var(--muted);margin-right:4px}
   #msbar button,#mschip button{border:0;background:transparent;color:var(--text);padding:7px 9px;border-radius:999px;font:inherit;cursor:pointer}
   #msbar button:hover,#mschip button:hover{background:color-mix(in srgb,var(--muted) 22%,transparent)}
-  #msbar button[data-ms=del]{color:#e5484d}
+  #msbar button[data-ms=del]{color:#e5484d;margin-left:14px}
+  #msbar{padding-left:6px!important}
   #dropLine{position:absolute;left:0;right:0;height:3px;margin-top:-2px;background:#2383e2;border-radius:2px;pointer-events:none;z-index:4}
   .b.img img{-webkit-user-drag:none;user-drag:none}
   .b{display:flex;align-items:flex-start;gap:10px;position:relative;padding:3px 0}
@@ -3290,6 +3291,13 @@ function focusBlock(i, pos){
   setCaret(el, pos ?? el.textContent.length);
 }
 function redraw(i, pos){ $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); focusBlock(i, pos); }
+// redesenha sem abrir o teclado: o cursor só volta para o texto se já estava nele
+function redrawKeep(){
+  const f = document.activeElement?.closest?.('#blocks .tx'), i = f && +f.parentElement.dataset.i, pos = f && caretOf(f)[0];
+  $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); if (f) focusBlock(i, pos);
+}
+// tocar na bolinha ou no quadradinho não tira o cursor de onde está (o teclado não fecha nem abre)
+document.addEventListener('mousedown', e => { if (e.target.closest?.('#blocks .pri, #blocks .check')) e.preventDefault(); });
 
 function setType(i, type, text){
   const b = note().blocks[i]; if (!b || b.type === 'img' || b.type === 'table') return;
@@ -3342,13 +3350,12 @@ const SORT = svg('<path d="M4 6h16M4 12h11M4 18h6"/>');
 // sem prioridade → alta → média → baixa → alta... (em loop); segurar a bolinha tira a prioridade
 function cyclePriority(i){
   const b = note()?.blocks[i]; if (!b || ['hr','img','table','page'].includes(b.type)) return;
-  const el = txAt(i), pos = el === document.activeElement ? caretOf(el)[0] : undefined;
   b.pri = (b.pri || 0) % 3 + 1;
-  redraw(i, pos);
+  redrawKeep();
 }
 function clearPriority(i){
   const b = note()?.blocks[i]; if (!b || !b.pri) return;
-  b.pri = 0; redraw(i);
+  b.pri = 0; redrawKeep();
 }
 let priHold = null, priHeld = false;
 document.addEventListener('pointerdown', e => {
@@ -3610,7 +3617,7 @@ document.addEventListener('click', async e => {
   else if (d.rmimg){
     if (!await ask('Remover esta foto? Não dá para desfazer.', 'Remover')) return;
     const [gone] = n.blocks.splice(+d.rmimg, 1); photoDel(gone.img).catch(() => {}); remotePhotos?.del(gone.img).catch(() => {}); if (!n.blocks.length) n.blocks.push(block()); $('blocks').innerHTML = n.blocks.map(blockHtml).join(''); touch(); }
-  else if (d.check){ const b = n.blocks[d.check]; b.done = !b.done; redraw(+d.check); }
+  else if (d.check){ const b = n.blocks[d.check]; b.done = !b.done; redrawKeep(); }
   else if (d.type){
     const slash = 'slash' in d;
     closeSlash(); setType(current, d.type, slash ? '' : undefined);
@@ -3978,8 +3985,8 @@ function bDrop(cancel){
   d.locked?.forEach(t => { if (t.isConnected) t.contentEditable = 'plaintext-only'; });
   (d.group || [d.el]).forEach(x => { x.classList.remove('lift'); x.style.transform = ''; }); $('blocks').classList.remove('dragging'); $('dropLine')?.remove();
   const n = note(); if (cancel || !n) return;
-  if (d.pick && !d.moved){ msSet(d.i, d.i); $('blocks').classList.remove('msing'); return; } // segurou e soltou parado: aí sim marca
-  if (d.pick && k === d.i) return;
+  if (d.touch) msNoClick = true; // soltar depois de segurar não vira toque: o teclado não abre
+  if (d.touch && !d.moved && !d.el.classList.contains('hr') && !d.group) return; // segurou e soltou parado: não marca nada
   if (d.group){ // as linhas marcadas vão juntas e continuam marcadas
     const [a, z] = d.range; if (k === a) return;
     flushSave(); lastChange = 0;
@@ -4056,7 +4063,7 @@ function msPaint(){
   $('mschip')?.remove();
   let bar = $('msbar');
   if (!r){ bar?.remove(); return; }
-  if (!bar){ document.body.insertAdjacentHTML('beforeend', '<div id="msbar" role="toolbar" aria-label="Linhas selecionadas"><span id="msn"></span><button type="button" data-ms="up" aria-label="Incluir a linha de cima">↑</button><button type="button" data-ms="down" aria-label="Incluir a linha de baixo">↓</button><button type="button" data-ms="all">Tudo</button><button type="button" data-ms="copy">Copiar</button><button type="button" data-ms="del">Apagar</button><button type="button" data-ms="x" aria-label="Cancelar seleção">✕</button></div>'); bar = $('msbar'); }
+  if (!bar){ document.body.insertAdjacentHTML('beforeend', '<div id="msbar" role="toolbar" aria-label="Linhas selecionadas"><button type="button" data-ms="x" aria-label="Cancelar seleção">✕</button><span id="msn"></span><button type="button" data-ms="up" aria-label="Incluir a linha de cima">↑</button><button type="button" data-ms="down" aria-label="Incluir a linha de baixo">↓</button><button type="button" data-ms="all">Tudo</button><button type="button" data-ms="copy">Copiar</button><button type="button" data-ms="del">Apagar</button></div>'); bar = $('msbar'); }
   const cnt = rows.filter(b => b.classList.contains('sel') && !b.classList.contains('pg')).length; // páginas passam direto, não contam
   $('msn').textContent = cnt + (cnt === 1 ? ' linha' : ' linhas');
 }
@@ -4188,7 +4195,7 @@ document.addEventListener('pointerdown', e => {
   bPress = {el, grip, touch, x:e.clientX, y:e.clientY, t:0};
   if (!grip){ if (el.matches('.pg, .img')) el.classList.add('press'); bPress.t = setTimeout(() => {
     const {y, touch} = bPress; bStop();
-    bStart(el, y); if (bDrag){ bDrag.touch = touch; bDrag.pick = touch && !el.matches('.pg, .img, .hr, .tbl'); } // a linha só é marcada se soltar sem ter movido
+    bStart(el, y); if (bDrag){ bDrag.touch = touch; }
   }, touch ? 350 : 400); }
 });
 document.addEventListener('pointermove', e => {
@@ -4227,7 +4234,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261228132240'; // o carimbo é trocado a cada publicação
+const BUILD = '20261229122408'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
