@@ -3627,7 +3627,7 @@ document.addEventListener('click', async e => {
       const par = !n.trashed && n.parent && data.notes.find(x => x.id === n.parent);
       if (par){ noteId = par.id; current = 0; } // numa página, voltar leva à nota de cima
       else { if (backTo === 'inicio') backTo = null; leaveNote(); }
-    } // o botão do app leva a Notas; o voltar do celular leva a quem abriu
+    } // nota aberta pelo Início: voltar (do app ou do celular) leva à lista de Notas
     else if (d.act === 'pin'){ n.pinned = !n.pinned; save(); }
     else if (d.act === 'nlock'){
       if (n.locked){ if (!await ask('Tirar a senha desta nota?', 'Tirar senha')) return; delete n.locked; nlOpen = null; }
@@ -3922,7 +3922,7 @@ addEventListener('popstate', e => {
   const n = e.state?.n || 0;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   if (level() >= 2){
-    if (note()){ if (n < 2) leaveNote(); else while (note()?.parent && level() > n) noteId = note().parent; } // voltar do celular: de página para a nota de cima
+    if (note()){ if (n < 2){ if (backTo === 'inicio') backTo = null; leaveNote(); } else while (note()?.parent && level() > n) noteId = note().parent; } // voltar do celular: de página para a nota de cima
     boardId = null;
   }
   if (n === 0) page = 'inicio';
@@ -4234,7 +4234,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261229122408'; // o carimbo é trocado a cada publicação
+const BUILD = '20261229123306'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
