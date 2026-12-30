@@ -267,7 +267,7 @@
   .app.reading #view{max-width:none;padding:0}
   .app.reading .editor{border:0;border-radius:0;min-height:100vh;min-height:100dvh;padding:18px max(16px, calc((100% - 820px) / 2)) 90px}
 
-  .fmt{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .fmt{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px 14px calc(6px + env(safe-area-inset-bottom))} /* folga nas bordas: nenhum botão fica embaixo da barra de rolagem */
   .fmt button{flex:1;max-width:56px;height:42px;display:grid;place-items:center;border-radius:10px;font-weight:700;font-size:15px;color:var(--muted)}
   .fmt button:hover{background:var(--card2);color:var(--text)}
   .fmt svg{width:20px;height:20px}
@@ -873,7 +873,7 @@
   ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 50%,transparent);border-radius:6px}
   ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
   @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
-  @media (pointer:coarse){ html{scrollbar-width:none} html::-webkit-scrollbar{display:none} } /* no celular a barra da página passava por cima dos botões de baixo */
+  html{scrollbar-width:none} html::-webkit-scrollbar{display:none} /* a barra da página passava por cima dos botões de baixo (a página rola normalmente) */
 
   /* fonte do app inteiro (Perfil → Fonte): padrão ou a do aparelho (no Samsung é a fonte do próprio celular) */
   :root[data-font=aparelho] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
@@ -4320,7 +4320,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261230003518'; // o carimbo é trocado a cada publicação
+const BUILD = '20261230004534'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
