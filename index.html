@@ -2911,7 +2911,7 @@ data.notes ||= []; data.folders ||= [];
 let noteId = null, folder = 'all', noteQuery = '', current = 0;
 const TYPES = [['p','Texto'],['h1','Título'],['h2','Subtítulo'],['todo','Caixa de marcar'],['ul','Lista'],['ol','Lista numerada'],['quote','Citação'],['tg','Setinha (esconder texto)'],['hr','Divisória'],['table','Tabela'],['page','Página']];
 // botões da barra de baixo do editor que não aparecem (o bloco continua existindo: "- " ou "* " e o menu "/" criam)
-const TOOLBAR_HIDE = ['ul', 'ol'];
+const TOOLBAR_HIDE = ['ul', 'ol', 'quote'];
 const note = () => data.notes.find(n => n.id === noteId);
 const noteText = n => n.blocks.map(b => b.type === 'table' ? b.rows.flat().join(' ') : b.body ? b.text + '\n' + b.body : b.text).filter(t => t && t.trim()).join('\n');
 const isBlank = n => !n.parent && !n.locked && !n.title.trim() && n.blocks.every(b => !b.text.trim() && b.type !== 'hr' && b.type !== 'img' && b.type !== 'table' && b.type !== 'page');
@@ -4330,7 +4330,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261230005313'; // o carimbo é trocado a cada publicação
+const BUILD = '20261230011905'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
