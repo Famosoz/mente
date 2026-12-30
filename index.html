@@ -873,6 +873,7 @@
   ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 50%,transparent);border-radius:6px}
   ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
   @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}}
+  @media (pointer:coarse){ html{scrollbar-width:none} html::-webkit-scrollbar{display:none} } /* no celular a barra da página passava por cima dos botões de baixo */
 
   /* fonte do app inteiro (Perfil → Fonte): padrão ou a do aparelho (no Samsung é a fonte do próprio celular) */
   :root[data-font=aparelho] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
@@ -4319,7 +4320,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261230002944'; // o carimbo é trocado a cada publicação
+const BUILD = '20261230003518'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
