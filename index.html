@@ -750,6 +750,12 @@
   .app[data-page=rotina] #view>*{flex:none}
   .app[data-page=inicio] #view>.d-home{flex:1 0 auto}
   .d-home .d-text{flex:1}
+  /* na nota quem rola é a área acima da barra de formatação: a barra de rolagem acaba antes dos botões, sem passar por eles */
+  .app.reading:has(.fmt){height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .app.reading:has(.fmt) main{height:100%}
+  .app.reading:has(.fmt) #view{height:calc(100% - 55px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior-y:contain}
+  .app.reading:has(.fmt) #view>*{flex:none}
+  .app.reading:has(.fmt) .editor{min-height:100%;padding-bottom:40px}
   .d-home .d-text{overscroll-behavior:none;scrollbar-width:none;-ms-overflow-style:none} /* sem barra de rolagem à mostra no diário do Início (o texto continua rolando) */
   .d-home .d-text::-webkit-scrollbar{display:none}
   /* telas baixas: aperta o Início para caber mais */
@@ -2923,6 +2929,7 @@ function destroyNotes(id){ // exclui de vez a nota e tudo que tem dentro dela
 function touch(){ const n = note(); if (n) n.updated = Date.now(); save(); }
 // ao digitar, guarda depois de uma pausa (0,8 s) e não a cada letra; sair da nota, esconder o app ou tocar fora salvam na hora
 function typed(){ const n = note(); if (n) n.updated = Date.now(); saveSoon(); }
+let shownNote = null; // nota desenhada agora: ao abrir outra, a rolagem começa do topo
 let backTo = null; // página de onde a nota foi aberta (ex.: Metas do ano)
 function leaveNote(){
   data.notes = data.notes.filter(n => !isBlank(n));
@@ -3717,6 +3724,7 @@ function render(){
   if (finOpen && page !== 'financas' && !(page === 'notas' && backTo === 'financas' && note()?.fin)){ finOpen = false; finMode = ''; finMsg = ''; finKey = null; }
   $('app').dataset.page = page;
   $('view').innerHTML = views();
+  { const key = page === 'notas' && note() ? noteId : null; if (key !== shownNote){ shownNote = key; if (key) $('view').scrollTop = 0; } }
   queueMicrotask(syncBack);
   drawGoals();
   drawBig();
@@ -3973,6 +3981,8 @@ document.addEventListener('contextmenu', e => { if (e.target.closest?.('#blocks 
 // arrastar blocos, como no Notion: segure a alça ⋮⋮ (PC) ou a margem esquerda do bloco (celular) e arraste; uma linha azul mostra onde ele vai ficar.
 // Foto e página também se movem segurando em qualquer ponto delas. Tocar numa página abre; para excluir, abrir a página e usar a lixeira do topo
 let bPress = null, bDrag = null, bSkip = false, bRaf = 0;
+// quem rola: na nota é a área acima dos botões; nas outras telas, a página
+const scroller = () => { const v = $('view'); return getComputedStyle(v).overflowY === 'auto' ? v : document.scrollingElement; };
 const bStop = () => { if (!bPress) return; clearTimeout(bPress.t); bPress.el.classList.remove('press'); bPress = null; };
 const isRow = el => el?.tagName === 'TR';
 const bOthers = () => [...(isRow(bDrag?.el) ? bDrag.el.parentElement.children : document.querySelectorAll('#blocks > .b'))].filter(x => x !== bDrag?.el && !bDrag?.group?.includes(x));
@@ -3983,7 +3993,7 @@ function bTarget(){ // em que posição (entre os outros blocos) o bloco arrasta
 }
 function bPlace(){
   const d = bDrag; if (!d) return;
-  (d.group || [d.el]).forEach(x => x.style.transform = `translateY(${d.last - d.y0 + (scrollY - d.s0)}px)`);
+  (d.group || [d.el]).forEach(x => x.style.transform = `translateY(${d.last - d.y0 + (scroller().scrollTop - d.s0)}px)`);
   const others = bOthers(), ref = others[bTarget()], last = others.at(-1), line = $('dropLine'); if (!line) return;
   const base = $('blocks').getBoundingClientRect().top;
   line.style.top = (isRow(d.el) ? (ref ? ref.getBoundingClientRect().top : last.getBoundingClientRect().bottom) - base : ref ? ref.offsetTop : last ? last.offsetTop + last.offsetHeight : 0) + 'px';
@@ -3992,11 +4002,11 @@ function bTick(){ // perto da borda da tela, rola sozinho
   bRaf = 0; if (!bDrag) return;
   const y = bDrag.last, vh = innerHeight; let dy = 0;
   if (y < 80) dy = -Math.ceil((80 - y) / 5); else if (y > vh - 80) dy = Math.ceil((y - (vh - 80)) / 5);
-  if (dy){ scrollBy(0, dy); bPlace(); bRaf = requestAnimationFrame(bTick); }
+  if (dy){ scroller().scrollBy(0, dy); bPlace(); bRaf = requestAnimationFrame(bTick); }
 }
 function bStart(el, y, now){
   const n = note(); if (!n || n.trashed || !el.isConnected) return;
-  bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scrollY, moved:false};
+  bDrag = {el, i:+el.dataset.i, y0:y, last:now ?? y, s0:scroller().scrollTop, moved:false};
   if (isRow(el)){ const bi = +el.closest('.b').dataset.i; bDrag.bi = bi; bDrag.i = el.sectionRowIndex; bDrag.min = (n.blocks[bi].heads || [0]).includes(0) ? 1 : 0; }
   if (document.activeElement?.closest?.('#blocks')) document.activeElement.blur(); getSelection()?.removeAllRanges(); // segurar o texto não deve selecionar nem abrir o teclado
   bDrag.locked = [...document.querySelectorAll('#blocks .tx[contenteditable="plaintext-only"], #blocks .tc[contenteditable="plaintext-only"]')]; bDrag.locked.forEach(t => t.contentEditable = 'false'); // durante o arrasto nada é "escrevível": o teclado não abre
@@ -4188,7 +4198,7 @@ function caretClear(){
   const el = document.activeElement, bar = document.querySelector('.fmt'), sel = getSelection();
   if (!bar || !el?.matches?.('#blocks [contenteditable]') || !sel.rangeCount || !sel.isCollapsed || !matchMedia('(pointer:coarse)').matches) return;
   const r = sel.getRangeAt(0).getClientRects()[0] || el.getBoundingClientRect(), over = r.bottom - (bar.getBoundingClientRect().top - 36);
-  if (over > 0) scrollBy(0, over);
+  if (over > 0) scroller().scrollBy(0, over);
 }
 const caretSoon = () => requestAnimationFrame(caretClear);
 document.addEventListener('input', caretSoon);
@@ -4237,7 +4247,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest?.('#blocks .b.pg'); if (!el) return;
   if (bSkip){ bSkip = false; return; }
   const sub = data.notes.find(x => x.id === el.dataset.sub); if (!sub) return;
-  noteId = sub.id; current = 0; render(); scrollTo(0, 0);
+  noteId = sub.id; current = 0; render(); scroller().scrollTo(0, 0);
 });
 
 $('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f); };
@@ -4320,7 +4330,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261230004534'; // o carimbo é trocado a cada publicação
+const BUILD = '20261230005313'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
