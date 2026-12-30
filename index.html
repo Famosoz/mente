@@ -181,10 +181,10 @@
   .b.sel.hr .tx{background:#3367d6}
   .b.sel.img img,.b.sel.tbl table{outline:2px solid #3367d6;outline-offset:2px}
   #blocks.msing,#blocks.msing *{user-select:none;-webkit-user-select:none}
-  #msbar,#mschip{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:2px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 22px #0003;font-size:13px;white-space:nowrap}
-  #mschip{padding:4px}
+  #msbar,#mschip,#imgbar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:2px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 14px;box-shadow:0 6px 22px #0003;font-size:13px;white-space:nowrap}
+  #mschip,#imgbar{padding:4px}
   #msbar #msn{color:var(--muted);margin-right:4px}
-  #msbar button,#mschip button{border:0;background:transparent;color:var(--text);padding:7px 9px;border-radius:999px;font:inherit;cursor:pointer}
+  #msbar button,#mschip button,#imgbar button{border:0;background:transparent;color:var(--text);padding:7px 9px;border-radius:999px;font:inherit;cursor:pointer}
   #msbar button:hover,#mschip button:hover{background:color-mix(in srgb,var(--muted) 22%,transparent)}
   #msbar button[data-ms=del]{color:#e5484d;margin-left:14px}
   #msbar{padding-left:6px!important}
@@ -331,6 +331,18 @@
   .tbl-danger .link{font-size:12px;margin:0;color:#c9282d}
   .b.img{display:block;padding:8px 0}
   .b.img img{display:block;max-width:100%;max-height:70vh;border-radius:12px;min-height:40px;color:var(--faint)}
+  .ph{display:block;position:relative;overflow:hidden;border-radius:12px;max-width:100%;min-height:40px}
+  .b.img .ph img{position:absolute;max-width:none;max-height:none;min-height:0;height:auto;border-radius:0}
+  .b.sel.img .ph{outline:2px solid #3367d6;outline-offset:2px}
+  #imgbar button.on{background:color-mix(in srgb,var(--muted) 22%,transparent);font-weight:600}
+  #cropBox{position:relative;display:block;width:max-content;max-width:100%;margin:0 auto 12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+  #cropImg{display:block;max-width:100%;max-height:60vh;-webkit-user-drag:none}
+  #cropSel{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px #000a;cursor:move}
+  #cropSel i{position:absolute;width:36px;height:36px;border:0 solid #fff;filter:drop-shadow(0 0 2px #000c)}
+  #cropSel [data-c=nw]{left:-2px;top:-2px;border-width:5px 0 0 5px;cursor:nwse-resize}
+  #cropSel [data-c=ne]{right:-2px;top:-2px;border-width:5px 5px 0 0;cursor:nesw-resize}
+  #cropSel [data-c=sw]{left:-2px;bottom:-2px;border-width:0 0 5px 5px;cursor:nesw-resize}
+  #cropSel [data-c=se]{right:-2px;bottom:-2px;border-width:0 5px 5px 0;cursor:nwse-resize}
   .b.img button{position:absolute;top:14px;left:6px;width:30px;height:30px;border-radius:50%;background:#000a;color:#fff;font-size:18px}
 
   .duo{display:grid;grid-template-columns:repeat(2,minmax(0,340px));column-gap:10px;align-items:stretch}
@@ -899,6 +911,10 @@
   <p class="copy-tip" id="copyTip"></p>
   <div class="p-list" id="copyList"></div>
   <div class="copy-foot"><button type="button" class="link" id="copyBack" hidden>← Voltar</button><button type="button" class="link" id="copyAll" hidden>Trazer tudo</button><button type="button" class="pill" onclick="this.closest('dialog').close()">Fechar</button></div>
+</dialog>
+<dialog id="cropDlg">
+  <div id="cropBox"><img id="cropImg" alt="Foto para cortar"><div id="cropSel"><i data-c="nw"></i><i data-c="ne"></i><i data-c="sw"></i><i data-c="se"></i></div></div>
+  <div class="dlg-actions"><button type="button" class="link" id="cropFull">Foto inteira</button><button type="button" class="link" id="cropNo">Cancelar</button><button type="button" class="pill" id="cropYes">Cortar</button></div>
 </dialog>
 <dialog id="askDlg">
   <p id="askText"></p>
@@ -1698,7 +1714,7 @@ async function calendarClick(d){
 // Guarda o conteúdo (notas, pastas, quadros, metas, eventos e diário) antes de cada mudança. Mudanças seguidas em menos de 1,5 s viram um passo só.
 const CONTENT = ['notes','folders','boards','goals','agenda','diary','topics','media','routine','market','buys','mkcfg'];
 // o que muda a "forma" (linhas, tipo, negrito, itens) sempre vira um passo próprio, mesmo logo depois de digitar
-const shapeOf = json => { const d = JSON.parse(json); return JSON.stringify([d.notes.map(n => [n.id, n.pinned, n.trashed, n.folder, (n.blocks || []).map(b => [b.type, !!b.done, b.pri, b.bold])]), (d.goals || []).map(g => [g.id, g.days?.length]), CONTENT.map(k => d[k]?.length)]); };
+const shapeOf = json => { const d = JSON.parse(json); return JSON.stringify([d.notes.map(n => [n.id, n.pinned, n.trashed, n.folder, (n.blocks || []).map(b => [b.type, !!b.done, b.pri, b.bold, b.w, b.crop])]), (d.goals || []).map(g => [g.id, g.days?.length]), CONTENT.map(k => d[k]?.length)]); };
 let redoStack = [];
 const contentJson = () => JSON.stringify(Object.fromEntries(CONTENT.map(k => [k, data[k] || []])));
 let undoStack = [], lastJson = null, lastChange = 0;
@@ -3071,12 +3087,19 @@ async function addPhoto(file){
   uploadPhotos();
 }
 
+// foto com tamanho (w, em % da linha) e corte (crop, em frações da foto); a foto original nunca é alterada
+function photoHtml(b){
+  const src = `data-img="${b.img}" ${photoSrc.has(b.img) ? `src="${photoSrc.get(b.img)}" alt="Foto"` : 'alt="Foto ainda não baixada"'}`, c = b.crop;
+  if (!c) return `<img ${src}${b.w ? ` style="width:${+b.w}%;max-height:none"` : ''}>`;
+  const pc = v => +(v * 100).toFixed(3) + '%';
+  return `<span class="ph" style="width:${b.w ? +b.w + '%' : `min(100%, ${(70 * c.r).toFixed(2)}vh)`};aspect-ratio:${+c.r}"><img ${src} style="width:${pc(1 / c.w)};left:-${pc(c.x / c.w)};top:-${pc(c.y / c.h)}"></span>`;
+}
 const blockHtml0 = (b, i) => b.type === 'table'
   ? tableHtml(b, i)
   : b.type === 'page'
   ? (s => `<div class="b pg" data-i="${i}" data-sub="${b.page}">${PGICON}<span class="pgt">${esc(s ? s.title || 'Sem título' : 'Página indisponível')}</span></div>`)(data.notes.find(x => x.id === b.page))
   : b.type === 'img'
-  ? `<div class="b img" data-i="${i}"><img data-img="${b.img}" ${photoSrc.has(b.img) ? `src="${photoSrc.get(b.img)}" alt="Foto"` : 'alt="Foto ainda não baixada"'}>${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
+  ? `<div class="b img" data-i="${i}">${photoHtml(b)}${note().trashed ? '' : `<button data-rmimg="${i}" aria-label="Remover foto" title="Remover foto">×</button>`}</div>`
   : `<div class="b ${b.type}${b.done ? ' done' : ''}" data-i="${i}">
   ${b.pri ? `<button class="pri p${b.pri}" data-flag="${i}" title="Prioridade ${PRI[b.pri]}" aria-label="Prioridade ${PRI[b.pri]}"></button>` : ''}
   ${b.type === 'tg' ? `<button class="tga" data-tgl="${i}" aria-expanded="${!!b.open}" aria-label="${b.open ? 'Esconder' : 'Mostrar'} o texto">▸</button>` : ''}
@@ -4220,6 +4243,68 @@ $('photoInput').onchange = e => { const f = e.target.files[0]; e.target.value = 
 // sempre que um bloco de foto aparece na tela, carrega a imagem
 new MutationObserver(loadPhotos).observe($('view'), {childList:true, subtree:true});
 
+// ---- tocar numa foto da nota: tamanho e corte
+{
+  const SIZES = [['Pequena', 35], ['Média', 60], ['Grande', 0]];
+  let sel = null, box = null, grab = null; // sel = bloco da foto escolhida; box = corte em andamento
+  const close = () => { $('imgbar')?.remove(); sel = null; };
+  const paint = () => $('imgbar')?.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('on', +x.dataset.w === (sel.w || 0)));
+  const apply = () => { flushSave(); lastChange = 0; $('blocks').innerHTML = note().blocks.map(blockHtml).join(''); touch(); };
+  document.addEventListener('click', e => {
+    const bar = e.target.closest?.('#imgbar button');
+    if (bar){
+      if (!note()?.blocks.includes(sel)) return close();
+      if ('w' in bar.dataset){ flushSave(); lastChange = 0; const w = +bar.dataset.w; if (w) sel.w = w; else delete sel.w; apply(); return paint(); }
+      if ('cut' in bar.dataset) openCrop();
+      return close();
+    }
+    const img = e.target.closest?.('#blocks .b.img img, #blocks .b.img .ph'), n = note();
+    if (!img || !n || n.trashed || bSkip || ms) return;
+    sel = n.blocks[+img.closest('.b').dataset.i];
+    if (!photoSrc.has(sel?.img)) return close();
+    if (!$('imgbar')) document.body.insertAdjacentHTML('beforeend', `<div id="imgbar" role="toolbar" aria-label="Foto">${SIZES.map(([t, w]) => `<button type="button" data-w="${w}">${t}</button>`).join('')}<button type="button" data-cut>Cortar</button><button type="button" aria-label="Fechar">✕</button></div>`);
+    paint();
+  });
+  document.addEventListener('pointerdown', e => { if (sel && !e.target.closest?.('#imgbar, #blocks .b.img img, #blocks .b.img .ph')) close(); });
+  new MutationObserver(() => { if (sel && !note()?.blocks.includes(sel)) close(); }).observe($('view'), {childList:true, subtree:true}); // saiu da nota: o menu some
+
+  const draw = () => Object.assign($('cropSel').style, {left:box.x * 100 + '%', top:box.y * 100 + '%', width:box.w * 100 + '%', height:box.h * 100 + '%'});
+  let target = null;
+  function openCrop(){
+    target = sel; const c = target.crop;
+    box = c ? {x:c.x, y:c.y, w:c.w, h:c.h} : {x:0, y:0, w:1, h:1};
+    $('cropImg').src = photoSrc.get(target.img); draw(); $('cropDlg').showModal();
+  }
+  $('cropBox').addEventListener('pointerdown', e => {
+    const corner = e.target.dataset?.c; if (!corner && e.target.id !== 'cropSel') return;
+    e.preventDefault(); grab = {corner, x:e.clientX, y:e.clientY, box:{...box}}; try { $('cropBox').setPointerCapture(e.pointerId); } catch {}
+  });
+  $('cropBox').addEventListener('pointermove', e => {
+    if (!grab) return;
+    const r = $('cropImg').getBoundingClientRect(), dx = (e.clientX - grab.x) / r.width, dy = (e.clientY - grab.y) / r.height, o = grab.box, MIN = .1;
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+    if (!grab.corner){ box.x = clamp(o.x + dx, 0, 1 - o.w); box.y = clamp(o.y + dy, 0, 1 - o.h); }
+    else {
+      let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+      if (grab.corner.includes('w')) x1 = clamp(x1 + dx, 0, x2 - MIN); else x2 = clamp(x2 + dx, x1 + MIN, 1);
+      if (grab.corner.includes('n')) y1 = clamp(y1 + dy, 0, y2 - MIN); else y2 = clamp(y2 + dy, y1 + MIN, 1);
+      box = {x:x1, y:y1, w:x2 - x1, h:y2 - y1};
+    }
+    draw();
+  });
+  ['pointerup', 'pointercancel'].forEach(t => $('cropBox').addEventListener(t, () => { grab = null; }));
+  $('cropFull').onclick = () => { box = {x:0, y:0, w:1, h:1}; draw(); };
+  $('cropNo').onclick = () => $('cropDlg').close();
+  $('cropYes').onclick = () => {
+    const img = $('cropImg'); $('cropDlg').close();
+    if (!note()?.blocks.includes(target) || !img.naturalWidth) return;
+    flushSave(); lastChange = 0;
+    if (box.w > .995 && box.h > .995) delete target.crop;
+    else target.crop = {...box, r:+(box.w * img.naturalWidth / (box.h * img.naturalHeight)).toFixed(4)};
+    apply();
+  };
+}
+
 // vira o dia sozinho à meia-noite (e ao voltar para o app no dia seguinte)
 let shownDay = dayNum();
 function newDay(){
@@ -4234,7 +4319,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261229123306'; // o carimbo é trocado a cada publicação
+const BUILD = '20261230002944'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
