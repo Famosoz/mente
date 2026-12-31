@@ -3714,12 +3714,15 @@ function render(){
   $('app').classList.toggle('reading', (page === 'notas' && !!note()) || (page === 'quadros' && !!board()));
   // sair de Finanças (para qualquer outra função) bloqueia de novo; só a nota aberta a partir de Finanças mantém aberto
   if (finOpen && page !== 'financas' && !(page === 'notas' && backTo === 'financas' && note()?.fin)){ finOpen = false; finMode = ''; finMsg = ''; finKey = null; }
+  // em Metas, redesenhar (ao marcar um dia) esvazia os cartões por um instante e a página voltava ao topo: guarda onde estava
+  const keepY = page === 'metas' && $('app').dataset.page === 'metas' ? document.scrollingElement.scrollTop : null;
   $('app').dataset.page = page;
   $('view').innerHTML = views();
   { const key = page === 'notas' && note() ? noteId : null; if (key !== shownNote){ shownNote = key; if (key) $('view').scrollTop = 0; } }
   queueMicrotask(syncBack);
   drawGoals();
   drawBig();
+  if (keepY !== null) document.scrollingElement.scrollTop = keepY;
   fitHome();
   if (page === 'rotina') rtFit();
   const onBoard = page === 'quadros' && !!board();
@@ -3747,7 +3750,7 @@ document.addEventListener('click', e => {
     const focused = document.activeElement === b, mark = b.classList.contains('g-check') ? '.g-check' : '.g-day';
     toggleGoalDay(d.goal, +d.day);
     page === 'metas' ? render() : drawGoals();
-    if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus();
+    if (focused) $('view').querySelector(`[data-card="${d.goal}"]:not([inert]) ${mark}[data-day="${d.day}"]`)?.focus({preventScroll:true});
     return;
   }
   if ('undo' in d) return undoAction();
@@ -4323,7 +4326,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261231125644'; // o carimbo é trocado a cada publicação
+const BUILD = '20261231125821'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
