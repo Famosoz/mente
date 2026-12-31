@@ -674,8 +674,12 @@
   .gbig{display:flex;flex-direction:column;gap:10px;padding:14px 16px;font-variant-numeric:tabular-nums;user-select:none;-webkit-user-select:none}
   .gbig .g-name{font-size:17px}
   .gbig .g-stats{flex-direction:row;gap:14px;margin-top:2px}
-  .g-cur{width:100%;max-width:300px;margin:0 auto}
-  .g-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .g-slides{display:flex;gap:12px;width:100%;max-width:300px;margin:0 auto;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+  .g-slides::-webkit-scrollbar{display:none}
+  .g-slide{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+  .g-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .g-label button{padding:2px 12px;font-size:18px;line-height:1.2}
+  .g-label button:disabled{opacity:.25}
   .g-bar{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
   .g-bar i{display:block;height:100%;background:var(--g)}
   .g-totals{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:8px}
@@ -1480,13 +1484,23 @@ function vidaView(){
 
 // ---------- aba Metas ----------
 let editGoal = null, goalColor = '#3b82f6';
-// só o mês atual: na virada do mês os quadradinhos começam em branco (os dias marcados continuam guardados no histórico e nos totais)
-function gMonth(goal, st){
-  const first = monthFirst(st.today), now = dayDate(st.today);
-  const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
-  const name = now.toLocaleDateString('pt-BR', {month:'long', timeZone:'UTC'}).replace(/^./, c => c.toUpperCase());
-  return `<div class="g-cur"><div class="g-label" aria-hidden="true">${name}</div>
-    <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, first + i, true)).join('')}</div></div>`;
+// um mês por tela, os últimos 12 (deslizar para o lado ou usar as setas); abre no mês atual, que começa em branco na virada
+var gMonthAt = new Map(); // meta -> quantos meses para trás está à mostra (0 = mês atual)
+function gMonths(goal, st){
+  const now = dayDate(st.today), y = now.getUTCFullYear(), m = now.getUTCMonth();
+  const slide = back => {
+    const first = Date.UTC(y, m - back, 1) / 864e5, len = new Date(Date.UTC(y, m - back + 1, 0)).getUTCDate();
+    const name = dayDate(first).toLocaleDateString('pt-BR', {month:'long', year:'numeric', timeZone:'UTC'}).replace(/^./, c => c.toUpperCase());
+    return `<div class="g-slide"><div class="g-label">
+      <button data-gmon="-1" aria-label="Mês anterior" ${back === 11 ? 'disabled' : ''}>‹</button><span>${name}</span><button data-gmon="1" aria-label="Próximo mês" ${back === 0 ? 'disabled' : ''}>›</button></div>
+      <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, first + i, true)).join('')}</div></div>`;
+  };
+  return `<div class="g-slides">${Array.from({length:12}, (_,i) => slide(11 - i)).join('')}</div>`;
+}
+function placeMonths(card, id){
+  const track = card.querySelector('.g-slides'), step = () => track.clientWidth + 12;
+  track.scrollLeft = (11 - (gMonthAt.get(id) || 0)) * step();
+  track.onscroll = () => { if (track.clientWidth) gMonthAt.set(id, 11 - Math.round(track.scrollLeft / step())); };
 }
 const yearNote = y => data.notes.find(n => n.year === y && !n.trashed);
 function yearCard(y){
@@ -1515,10 +1529,11 @@ function drawBig(){
     card.innerHTML = `<div class="g-top"><div><span class="g-name">${esc(goal.name)}</span>
         <div class="g-stats">${gTrophy(st)}${gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`)}</div></div>
         <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
-      ${gMonth(goal, st)}
+      ${gMonths(goal, st)}
       <div class="g-bar" role="img" aria-label="${pct}% dos dias deste mês"><i style="width:${pct}%"></i></div>
       <div class="g-foot"><span>${pct}% dos dias deste mês</span><span class="g-links"><button class="link" data-meta="hist" data-id="${goal.id}">Histórico</button><button class="link" data-meta="edit" data-id="${goal.id}">Editar</button></span></div>
       <div class="g-totals"><div><b>${st.month}</b>Este mês</div><div><b>${st.total}</b>Total</div><div><b>${st.record}</b>Recorde</div></div>`;
+    placeMonths(card, goal.id);
   });
 }
 function paintGoalColors(){
@@ -3673,6 +3688,7 @@ function refreshGreeting(){
 setInterval(refreshGreeting, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshGreeting(); });
 function render(){
+  if (page !== 'metas') gMonthAt?.clear(); // ao sair de Metas, volta a abrir no mês atual
   { const n = page === 'notas' ? note() : null; if (nlOpen && lockOf(n)?.id !== nlOpen){ nlOpen = null; } if (!n || !lockOf(n)){ nlMode = ''; nlKey = null; } } // saiu da nota: tranca de novo
   const light = data.theme !== 'dark';
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
@@ -3735,6 +3751,7 @@ document.addEventListener('click', e => {
     return;
   }
   if ('undo' in d) return undoAction();
+  if (d.gmon){ const t = b.closest('.g-slides'); return t.scrollBy({left:d.gmon * (t.clientWidth + 12), behavior:'smooth'}); }
   if (d.newday) return openEvent(null, d.newday); // tocar num dia do mini calendário já cria um evento
   if (d.fin || d.finnote) return finClick(d);
   if (d.yearnote) return openYearNote(+d.yearnote);
@@ -4306,7 +4323,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261231125456'; // o carimbo é trocado a cada publicação
+const BUILD = '20261231125644'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
