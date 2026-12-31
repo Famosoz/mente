@@ -302,6 +302,7 @@
   #cards.picking .foot button,#cards.picking .item > button:not(.open){visibility:hidden}
   #cards.picking .note .open::before,#cards.picking .item .open::before{content:'';flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);margin-right:8px;display:inline-block;vertical-align:-3px}
   #cards.picking .picked .open::before{content:'✓';background:var(--text);border-color:var(--text);color:var(--card);font-size:12px;font-weight:700;line-height:18px;text-align:center}
+  .notes4 .note.lift{z-index:5;box-shadow:0 10px 26px #0004;cursor:grabbing}
   .note,.item,.rows,.grid,.sec,#noteMenu{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 
   .app.reading #view.wide{height:100vh;height:100dvh;padding:0;gap:0}
@@ -1416,13 +1417,17 @@ function markGoalDot(){
   $('view').querySelectorAll('[data-dot]').forEach(b => { const on = +b.dataset.dot === goalAt; b.classList.toggle('on', on); b.setAttribute('aria-current', on); });
 }
 const goalCard = (g, copy) => `<section class="card goal" data-card="${g.id}" style="--g:${g.color};--on-g:${g.on}" aria-label="${esc(g.name)}" ${copy ? 'inert' : ''}></section>`;
+// no Início vem primeiro a meta que está ganhando no mês: mais dias marcados neste mês; no empate, a maior ofensiva e depois o total
+function homeGoals(){
+  return goalList().map(g => ({g, st:goalStats(goalDays(g.id), goalHist(g.id))})).sort((a, b) => b.st.month - a.st.month || b.st.streak - a.st.streak || b.st.total - a.st.total).map(x => x.g);
+}
 function goalsView(){
-  const list = goalList();
+  const list = homeGoals();
   if (!list.length) return '<button class="card goal-none" data-go="metas">Nenhuma meta.<br>Criar uma</button>';
   goalAt %= list.length;
   return `<div class="goals" aria-label="Metas">${list.map(g => goalCard(g)).join('')}</div>`;
 }
-const dotsView = () => `<div class="g-dots">${goalList().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
+const dotsView = () => `<div class="g-dots">${homeGoals().map((g,i) => `<button data-dot="${i}" style="--g:${g.color}" aria-label="Ver meta ${esc(g.name)}"></button>`).join('')}</div>`;
 
 // esconde notas recentes, da última para a primeira, até o Início caber na tela
 let fitLock = false; // enquanto o campo de nova nota é recriado com o teclado aberto, não esconde cartões
@@ -2608,7 +2613,9 @@ function views(){
   if (page === 'vida') return vidaView();
   if (page === 'mercado') return marketView();
   if (page === 'rotina') return rotinaView();
-  const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed && n.pinned).sort((a,b) => b.updated - a.updated);
+  // fixadas na ordem que a pessoa arrumou (n.pinPos, que vai junto na sincronização); as fixadas depois entram no fim
+  const pos = n => n.pinPos ?? 1e9;
+  const recent = data.notes.filter(n => !n.fin && !n.year && !n.trashed && n.pinned).sort((a,b) => pos(a) - pos(b) || b.updated - a.updated);
   return `
     <form class="card bar" data-form="quick">
       <input name="title" placeholder="Nova nota" aria-label="Nova nota" autocomplete="off" required>
@@ -3716,6 +3723,7 @@ function render(){
   if (finOpen && page !== 'financas' && !(page === 'notas' && backTo === 'financas' && note()?.fin)){ finOpen = false; finMode = ''; finMsg = ''; finKey = null; }
   // em Metas, redesenhar (ao marcar um dia) esvazia os cartões por um instante e a página voltava ao topo: guarda onde estava
   const keepY = page === 'metas' && $('app').dataset.page === 'metas' ? document.scrollingElement.scrollTop : null;
+  if (page === 'inicio' && $('app').dataset.page !== 'inicio') goalAt = 0; // ao chegar no Início, mostra a primeira
   $('app').dataset.page = page;
   $('view').innerHTML = views();
   { const key = page === 'notas' && note() ? noteId : null; if (key !== shownNote){ shownNote = key; if (key) $('view').scrollTop = 0; } }
@@ -3901,7 +3909,7 @@ $('install').onclick = async () => {
 let holdTimer = null, holdAt = null, held = false, menuKey = null;
 const findItem = key => key.board ? data.boards.find(b => b.id === key.board) : data.notes.find(n => n.id === key.note);
 const pressable = e => {
-  if (nsel) return null;
+  if (nsel || e.target.closest?.('.notes4')) return null; // as fixadas do Início têm o próprio segurar (arrastar), logo abaixo
   const d = e.target.closest?.('.note, .item')?.querySelector('[data-note], [data-board]')?.dataset;
   if (!d) return null;
   const key = d.board ? {board:d.board} : {note:d.note}, x = findItem(key);
@@ -3935,6 +3943,53 @@ $('menuTrash').onclick = () => {
   if (x){ x.trashed = true; if (menuKey.board) x.updated = Date.now(); else x.pinned = false; save(); }
   $('noteMenu').close(); render();
 };
+
+// Início: segurar uma nota fixada e arrastar muda a posição; segurar e soltar sem mexer abre o menu. No computador é só arrastar.
+let pinDrag = null;
+const pinCard = e => e.target.closest?.('button:not(.open)') ? null : e.target.closest?.('.notes4 .note');
+function pinLift(d){ d.on = true; held = true; d.el.classList.add('lift'); navigator.vibrate?.(12); }
+function pinStop(){ const d = pinDrag; if (!d) return; clearTimeout(d.timer); d.el.classList.remove('lift'); d.el.style.transform = ''; pinDrag = null; }
+document.addEventListener('pointerdown', e => {
+  pinStop();
+  const el = pinCard(e); if (!el || e.button > 0) return;
+  const r = el.getBoundingClientRect();
+  const d = pinDrag = {el, x:e.clientX, y:e.clientY, gx:e.clientX - r.left, gy:e.clientY - r.top, pid:e.pointerId, touch:e.pointerType !== 'mouse', on:false, moved:false};
+  if (d.touch) d.timer = setTimeout(() => pinLift(d), 350);
+});
+document.addEventListener('pointermove', e => {
+  const d = pinDrag; if (!d || e.pointerId !== d.pid) return;
+  if (!d.moved){
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < (d.touch ? 8 : 5)) return;
+    if (d.touch && !d.on) return pinStop(); // mexeu antes de segurar: é a tela rolando
+    d.moved = true; if (!d.on) pinLift(d);
+  }
+  const cards = [...d.el.parentElement.children];
+  const over = cards.find(c => { if (c === d.el) return false; const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  if (over){ // quem muda de lugar são as outras; a que está na mão não sai da página
+    const from = cards.indexOf(d.el), to = cards.indexOf(over);
+    if (to > from) d.el.before(...cards.slice(from + 1, to + 1)); else d.el.after(...cards.slice(to, from));
+  }
+  d.el.style.transform = '';
+  const r = d.el.getBoundingClientRect();
+  d.el.style.transform = `translate(${e.clientX - d.gx - r.left}px, ${e.clientY - d.gy - r.top}px)`;
+});
+const pinEnd = e => {
+  const d = pinDrag; if (!d || e.pointerId !== d.pid) return;
+  const ids = [...d.el.parentElement?.children || []].map(c => c.querySelector('[data-note]')?.dataset.note);
+  const id = d.el.querySelector('[data-note]')?.dataset.note;
+  pinStop();
+  if (!d.on) return;
+  if (d.moved){ ids.forEach((x, i) => { const n = data.notes.find(n => n.id === x); if (n) n.pinPos = i; }); save(); render(); } // sem mexer em "updated": mudar de lugar não é editar a nota
+  else if (e.type === 'pointerup') noteMenu({note:id});
+};
+document.addEventListener('pointerup', pinEnd);
+document.addEventListener('pointercancel', pinEnd);
+document.addEventListener('touchmove', e => { if (pinDrag?.on) e.preventDefault(); }, {passive:false}); // arrastando, a tela não rola junto
+document.addEventListener('contextmenu', e => {
+  const el = pinCard(e); if (!el) return;
+  e.preventDefault(); if (!pinDrag?.touch) noteMenu({note:el.querySelector('[data-note]').dataset.note}); // botão direito do mouse
+});
+document.addEventListener('dragstart', e => { if (e.target.closest?.('.notes4')) e.preventDefault(); });
 
 // botão "voltar" do celular (a variável "history" acima é o desfazer dos quadros; aqui é window.history)
 let moving = false;
@@ -4326,7 +4381,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261231125821'; // o carimbo é trocado a cada publicação
+const BUILD = '20261231130322'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
