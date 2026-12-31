@@ -3963,15 +3963,20 @@ document.addEventListener('pointermove', e => {
     if (d.touch && !d.on) return pinStop(); // mexeu antes de segurar: é a tela rolando
     d.moved = true; if (!d.on) pinLift(d);
   }
-  const cards = [...d.el.parentElement.children];
-  const over = cards.find(c => { if (c === d.el) return false; const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  // o cartão fica preso onde as fixadas estão: puxar para longe só o leva até a borda (e ao lugar daquela ponta)
+  d.el.style.transform = '';
+  const cards = [...d.el.parentElement.children], rs = cards.map(c => c.getBoundingClientRect()), w = d.el.offsetWidth, h = d.el.offsetHeight;
+  const left = Math.max(Math.min(...rs.map(r => r.left)), Math.min(Math.max(...rs.map(r => r.right)) - w, e.clientX - d.gx));
+  const top = Math.max(Math.min(...rs.map(r => r.top)), Math.min(Math.max(...rs.map(r => r.bottom)) - h, e.clientY - d.gy));
+  const cx = left + w / 2, cy = top + h / 2;
+  const over = cards.find(c => { if (c === d.el) return false; const r = c.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; });
   if (over){ // quem muda de lugar são as outras; a que está na mão não sai da página
     const from = cards.indexOf(d.el), to = cards.indexOf(over);
     if (to > from) d.el.before(...cards.slice(from + 1, to + 1)); else d.el.after(...cards.slice(to, from));
   }
   d.el.style.transform = '';
   const r = d.el.getBoundingClientRect();
-  d.el.style.transform = `translate(${e.clientX - d.gx - r.left}px, ${e.clientY - d.gy - r.top}px)`;
+  d.el.style.transform = `translate(${left - r.left}px, ${top - r.top}px)`;
 });
 const pinEnd = e => {
   const d = pinDrag; if (!d || e.pointerId !== d.pid) return;
@@ -4381,7 +4386,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20261231130322'; // o carimbo é trocado a cada publicação
+const BUILD = '20261231130720'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
