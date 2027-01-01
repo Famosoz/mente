@@ -323,6 +323,7 @@
   .pri{width:18px;height:calc(var(--tx) * 1.5);flex:none;display:grid;place-items:center}
   .pri::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
   .p1{--c:#e5484d}.p2{--c:#f5b800}.p3{--c:#30a46c}
+  .ul:has(> .pri)::before{display:none} /* com prioridade, a bolinha colorida já é o marcador da lista */
   .h1 .pri{height:calc(var(--h1) * 1.5);margin-top:10px}.h2 .pri{height:calc(var(--h2) * 1.5);margin-top:6px}
 
   .b.tbl{display:block;padding:8px 0}
@@ -4419,7 +4420,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270101050841'; // o carimbo é trocado a cada publicação
+const BUILD = '20270101051010'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
