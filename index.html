@@ -857,7 +857,7 @@
     .cal-day{padding:6px 7px;gap:3px;border-left:1px solid var(--line)}
     .cal-day:nth-child(7n+1){border-left:0}
     .cal-num{align-self:flex-start;width:28px;height:28px;font-size:13px}
-    .cal-ev{font-size:12px;line-height:16px;letter-spacing:0;max-height:16px;-webkit-line-clamp:1}
+    .cal-ev{font-size:12px;line-height:16px;letter-spacing:0;max-height:16px;-webkit-line-clamp:1;text-align:left;padding:0 4px}
     .cal-more{font-size:11px;text-align:left;padding-left:4px}
     .cal-hol{font-size:12px;line-height:16px;letter-spacing:0;text-align:left;padding-left:4px}
   }
@@ -4419,7 +4419,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270101033222'; // o carimbo é trocado a cada publicação
+const BUILD = '20270101045820'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
