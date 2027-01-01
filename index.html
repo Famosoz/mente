@@ -1386,7 +1386,7 @@ const plural = (n, one, many) => n === 1 ? one : many;
 
 const gStat = (svg, n, label) => `<span class="g-stat ${n ? 'hot' : ''}" role="img" aria-label="${label}">${svg}<span aria-hidden="true">${n}</span></span>`;
 const gFlame = st => gStat(G_FLAME, st.streak, `Ofensiva: ${st.streak} ${plural(st.streak, 'dia seguido', 'dias seguidos')}`);
-const gTrophy = st => gStat(G_TROPHY, st.total, `Total: ${st.total} ${plural(st.total, 'vez marcada', 'vezes marcadas')}`); // o troféu conta quantas vezes marcou
+const gTrophy = st => gStat(G_TROPHY, st.total, `Total: ${st.total} ${plural(st.total, 'vez marcada', 'vezes marcadas')}`); // o troféu conta quantas vezes marcou (no Início, só as do mês atual)
 
 const dayLabels = new Map(), dayFmt = new Intl.DateTimeFormat('pt-BR', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 const dayLabel = d => { let t = dayLabels.get(d); if (t === undefined) dayLabels.set(d, t = dayFmt.format(dayDate(d))); return t; };
@@ -1402,7 +1402,7 @@ function drawGoal(card){
   const len = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
   const tick = (card.clientWidth - 40) / 7 >= 24; // o ✓ só cabe em quadrado grande
   card.innerHTML = `<span class="g-name">${esc(goal.name)}</span>
-    <div class="g-top"><div class="g-stats">${gTrophy(st)}${gFlame(st)}</div>
+    <div class="g-top"><div class="g-stats">${gStat(G_TROPHY, st.month, `Neste mês: ${st.month} ${plural(st.month, 'vez marcada', 'vezes marcadas')}`)}${gFlame(st)}</div>
       <button class="g-check ${done ? 'on' : ''}" data-goal="${goal.id}" data-day="${st.today}" aria-pressed="${done}" aria-label="${done ? 'Desmarcar' : 'Marcar'} hoje, ${esc(goal.name)}">${G_CHECK}</button></div>
     <div class="g-month">${Array.from({length:len}, (_,i) => gDay(goal, st, start + i, tick)).join('').replace(/<button class="g-day ([^"]*)" data-goal="[^"]*" data-day="[^"]*" (disabled)? ?aria-pressed="[^"]*"/g, (_, on, off) => `<span class="g-day ${on}${off ? ' off' : ''}" role="img"`).replaceAll('</button>', '</span>')}</div>`;
 }
@@ -4419,7 +4419,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270101033017'; // o carimbo é trocado a cada publicação
+const BUILD = '20270101033222'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
