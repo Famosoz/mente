@@ -3593,10 +3593,13 @@ document.addEventListener('paste', async e => {
 // colar várias linhas vira vários blocos
 const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table','img'];
 const clipNorm = t => (t || '').replace(/\r/g, '').trim();
+const clipKey = t => clipNorm(t).split('\n').map(l => l.trim()).filter(Boolean).join('\n');
+// quando o teclado converte a cópia, toda quebra de linha vem dobrada
+const unspace = t => { const x = clipNorm(t); return /[^\n]\n(?!\n)/.test(x) ? x : x.replace(/\n+/g, m => '\n'.repeat(Math.max(1, m.length >> 1))); };
 // blocos copiados do MENTE: vêm escondidos no HTML; se o aparelho colar só o texto puro (teclado do celular), vale a última cópia feita aqui com o mesmo texto
 // último recurso: só chegou o texto (outro aparelho, teclado, app no meio do caminho): os marcadores viram blocos de novo
 function textBlocks(text){
-  const lines = clipNorm(text).split('\n'); if (lines.length < 2) return null;
+  const lines = unspace(text).split('\n'); if (lines.length < 2) return null;
   const out = []; let marked = false;
   for (let i = 0; i < lines.length; i++){
     const l = lines[i];
@@ -3619,7 +3622,7 @@ function clipBlocks(dt){
   try {
     const mm = (dt.getData('text/html') || '').match(/data-mente="([^"]+)"/);
     let arr = mm && JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
-    if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipNorm(last.t) && clipNorm(last.t) === clipNorm(dt.getData('text/plain'))) arr = last.b; }
+    if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipKey(last.t) && clipKey(last.t) === clipKey(dt.getData('text/plain'))) arr = last.b; }
     if (!arr) arr = textBlocks(dt.getData('text/plain'));
     const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
     return add.length ? add : null;
@@ -3640,7 +3643,7 @@ function ownPhotos(add){
 }
 // coloca os blocos colados na linha i: ocupa a linha se ela estiver vazia, senão entra embaixo
 function insertBlocks(i, add){
-  const blocks = note().blocks, b = blocks[i], empty = !b.text && b.type === 'p';
+  const blocks = note().blocks, b = blocks[i], empty = !b.text && !['hr', 'table', 'page', 'img'].includes(b.type);
   ownPhotos(add);
   if (empty) blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
   const k = lastText(add);
@@ -4275,7 +4278,7 @@ function putClip(data, t, h, blocks){
 }
 function clipHtml(blocks, t){
   const a = ` data-mente="${btoa(unescape(encodeURIComponent(JSON.stringify(blocks))))}"`;
-  return `<div${a}>` + t.split('\n').map((l, i) => `<p${i ? '' : a}>${esc(l) || '<br>'}</p>`).join('') + '</div>';
+  return `<div${a}>` + t.split('\n').map((l, i) => `<div${i ? '' : a}>${esc(l) || '<br>'}</div>`).join('') + '</div>';
 }
 function onCopy(e){
   if (ms){ e.preventDefault(); putClip(e.clipboardData, msText(), msHtml(), msBlocks()); if (e.type === 'cut') msDelete(); return; }
@@ -4293,13 +4296,22 @@ function onCopy(e){
 }
 document.addEventListener('copy', onCopy);
 document.addEventListener('cut', onCopy);
-// teclado do celular que "digita" o que está copiado (sem evento de colar): se for a última cópia feita aqui, volta com a estrutura
+// teclado do celular que "digita" o que está copiado (sem passar pelo colar): junta tudo o que entrou de uma vez e monta os blocos
+let burst = null;
 document.addEventListener('beforeinput', e => {
-  const t = e.target;
-  if (!e.cancelable || !t.classList?.contains('tx') || !['insertText', 'insertReplacementText', 'insertFromPaste'].includes(e.inputType)) return;
-  const text = e.data ?? e.dataTransfer?.getData('text/plain'); if (!text || text.length < 3) return;
-  const add = clipBlocks({getData:k => k === 'text/plain' ? text : ''}); if (!add) return;
-  e.preventDefault(); insertBlocks(+t.parentElement.dataset.i, add);
+  const t = e.target, n = note(); if (!n || n.trashed || !t.classList?.contains('tx')) return;
+  if (!burst){
+    const b = burst = {n, i:+t.parentElement.dataset.i, before:JSON.stringify(n.blocks), parts:[]};
+    setTimeout(() => { // depois de todos os eventos dessa mesma entrada
+      burst = null;
+      const chunk = b.parts.join('');
+      if (note() !== b.n || chunk.length < 8 || !clipNorm(chunk).includes('\n')) return; // digitação normal
+      const add = clipBlocks({getData:k => k === 'text/plain' ? chunk : ''}); if (!add) return;
+      b.n.blocks = JSON.parse(b.before);
+      insertBlocks(b.i, add);
+    }, 0);
+  }
+  burst.parts.push(['insertLineBreak', 'insertParagraph'].includes(e.inputType) ? '\n' : e.inputType?.startsWith('insert') ? e.data ?? e.dataTransfer?.getData('text/plain') ?? '' : '');
 }, true);
 async function msCopy(){
   const t = msText(), h = msHtml();
@@ -4525,7 +4537,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270102013343'; // o carimbo é trocado a cada publicação
+const BUILD = '20270102014013'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
