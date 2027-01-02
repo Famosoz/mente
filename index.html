@@ -3592,22 +3592,49 @@ document.addEventListener('paste', async e => {
 
 // colar várias linhas vira vários blocos
 const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table'];
+const clipNorm = t => (t || '').replace(/\r/g, '').trim();
+// blocos copiados do MENTE: vêm escondidos no HTML; se o aparelho colar só o texto puro (teclado do celular), vale a última cópia feita aqui com o mesmo texto
+function clipBlocks(dt){
+  try {
+    const mm = (dt.getData('text/html') || '').match(/data-mente="([^"]+)"/);
+    let arr = mm && JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
+    if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipNorm(last.t) === clipNorm(dt.getData('text/plain'))) arr = last.b; }
+    const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
+    return add.length ? add : null;
+  } catch { return null; }
+}
+const lastText = arr => { let k = arr.length - 1; while (k > 0 && ['hr','table'].includes(arr[k].type)) k--; return k; };
+// colado no título ou na "Nova nota" do Início: o texto vai para o corpo da nota, com a estrutura, e não tudo numa linha só
+document.addEventListener('paste', e => {
+  const t = e.target, quick = !!t.closest?.('[data-form="quick"]');
+  if (t.id !== 'ntitle' && !quick) return;
+  if (!quick && (!note() || note().trashed)) return;
+  let add = clipBlocks(e.clipboardData);
+  if (!add){
+    const lines = clipNorm(e.clipboardData.getData('text/plain')).split('\n');
+    if (lines.length < 2) return; // uma palavra ou frase: cola no próprio campo, como sempre
+    add = lines.map(l => block('p', l));
+  }
+  e.preventDefault();
+  if (quick){
+    const n = {id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:add};
+    data.notes.push(n); backTo = 'inicio'; noteId = n.id; page = 'notas'; t.value = '';
+  } else {
+    const blocks = note().blocks, only = blocks.length === 1 && blocks[0].type === 'p' && !blocks[0].text;
+    blocks.splice(0, only ? 1 : 0, ...add);
+  }
+  current = lastText(add); touch(); render();
+});
 document.addEventListener('paste', e => {
   const t = e.target;
   if (!t.classList?.contains('tx')) return;
-  const mm = (e.clipboardData.getData('text/html') || '').match(/data-mente="([^"]+)"/); // blocos copiados do MENTE: voltam como eram
-  if (mm){
-    try {
-      const arr = JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
-      const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
-      if (add.length){
-        e.preventDefault();
-        const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
-        if (!b.text && b.type === 'p') blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
-        let k = add.length - 1; while (k > 0 && ['hr','table'].includes(add[k].type)) k--;
-        return redraw(i + (!b.text && b.type === 'p' ? 0 : 1) + k, add[k].text.length);
-      }
-    } catch {}
+  const add = clipBlocks(e.clipboardData);
+  if (add){
+    e.preventDefault();
+    const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
+    if (!b.text && b.type === 'p') blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
+    const k = lastText(add);
+    return redraw(i + (!b.text && b.type === 'p' ? 0 : 1) + k, add[k].text.length);
   }
   const lines = e.clipboardData.getData('text/plain').replace(/\r/g,'').split('\n');
   if (lines.length < 2) return;
@@ -4199,6 +4226,7 @@ function msSet(a, b){
 }
 async function msCopy(){
   const t = msText(), h = msHtml();
+  try { localStorage.setItem('mente-copia', JSON.stringify({t, b:msBlocks()})); } catch {}
   try { await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([t], {type:'text/plain'}), 'text/html': new Blob([h], {type:'text/html'})})]); }
   catch { try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); } }
 }
@@ -4420,7 +4448,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270101051010'; // o carimbo é trocado a cada publicação
+const BUILD = '20270102012745'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
