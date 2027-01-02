@@ -3594,11 +3594,33 @@ document.addEventListener('paste', async e => {
 const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table','img'];
 const clipNorm = t => (t || '').replace(/\r/g, '').trim();
 // blocos copiados do MENTE: vêm escondidos no HTML; se o aparelho colar só o texto puro (teclado do celular), vale a última cópia feita aqui com o mesmo texto
+// último recurso: só chegou o texto (outro aparelho, teclado, app no meio do caminho): os marcadores viram blocos de novo
+function textBlocks(text){
+  const lines = clipNorm(text).split('\n'); if (lines.length < 2) return null;
+  const out = []; let marked = false;
+  for (let i = 0; i < lines.length; i++){
+    const l = lines[i];
+    if (l.includes('\t')){ // linhas seguidas com tabulação: tabela
+      const rows = [l.split('\t')]; while (lines[i + 1]?.includes('\t')) rows.push(lines[++i].split('\t'));
+      const w = Math.max(...rows.map(r => r.length)); rows.forEach(r => { while (r.length < w) r.push(''); });
+      out.push({...block('table'), rows}); marked = true; continue;
+    }
+    if (l.trim() === '---'){ out.push(block('hr')); marked = true; continue; }
+    const m = l.match(/^( *)(- |• |\d+\. |\[[ xX]\] |## |# |> )(.*)$/);
+    if (!m){ out.push(block('p', l)); continue; }
+    const k = m[2], type = k === '# ' ? 'h1' : k === '## ' ? 'h2' : k === '> ' ? 'quote' : k[0] === '[' ? 'todo' : /\d/.test(k) ? 'ol' : 'ul';
+    const b = block(type, m[3]); if (k[1] === 'x' || k[1] === 'X') b.done = true;
+    if (LISTY.includes(type) && m[1].length >= 4) b.lv = Math.min(3, Math.floor(m[1].length / 4));
+    out.push(b); marked = true;
+  }
+  return marked ? out : null;
+}
 function clipBlocks(dt){
   try {
     const mm = (dt.getData('text/html') || '').match(/data-mente="([^"]+)"/);
     let arr = mm && JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
     if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipNorm(last.t) && clipNorm(last.t) === clipNorm(dt.getData('text/plain'))) arr = last.b; }
+    if (!arr) arr = textBlocks(dt.getData('text/plain'));
     const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
     return add.length ? add : null;
   } catch { return null; }
@@ -4225,10 +4247,7 @@ function msText(){ // texto simples com marcadores (- , 1. , [ ] , # ), que tamb
       : b.type === 'quote' ? '> ' + t : b.type === 'tg' ? t + (b.body ? '\n' + b.body : '') : b.type === 'hr' ? '---' : b.type === 'table' ? (b.rows || []).map(row => row.join('\t')).join('\n') : t;
   }).join('\n');
 }
-function msHtml(){ // leva os blocos de verdade escondidos no HTML: ao colar no MENTE voltam com o mesmo tipo, marcações e cores
-  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(msBlocks()))));
-  return `<span data-mente="${b64}"></span>` + msText().split('\n').map(l => `<p>${esc(l)}</p>`).join('');
-}
+function msHtml(){ return clipHtml(msBlocks(), msText()); } // leva os blocos de verdade escondidos no HTML: ao colar no MENTE voltam com o mesmo tipo, marcações e cores
 function msPaint(){
   const r = msRange();
   const rows = [...document.querySelectorAll('#blocks > .b')];
@@ -4254,7 +4273,10 @@ function putClip(data, t, h, blocks){
   data.setData('text/plain', t); data.setData('text/html', h);
   try { localStorage.setItem('mente-copia', JSON.stringify({t, b:blocks})); } catch {}
 }
-const clipHtml = (blocks, t) => `<span data-mente="${btoa(unescape(encodeURIComponent(JSON.stringify(blocks))))}"></span>` + t.split('\n').map(l => `<p>${esc(l)}</p>`).join('');
+function clipHtml(blocks, t){
+  const a = ` data-mente="${btoa(unescape(encodeURIComponent(JSON.stringify(blocks))))}"`;
+  return `<div${a}>` + t.split('\n').map((l, i) => `<p${i ? '' : a}>${esc(l) || '<br>'}</p>`).join('') + '</div>';
+}
 function onCopy(e){
   if (ms){ e.preventDefault(); putClip(e.clipboardData, msText(), msHtml(), msBlocks()); if (e.type === 'cut') msDelete(); return; }
   const sel = getSelection(), el = sel.anchorNode?.parentElement?.closest('#blocks .tx') || sel.anchorNode?.closest?.('#blocks .tx');
@@ -4503,7 +4525,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270102013053'; // o carimbo é trocado a cada publicação
+const BUILD = '20270102013343'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
