@@ -3591,19 +3591,40 @@ document.addEventListener('paste', async e => {
 });
 
 // colar várias linhas vira vários blocos
-const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table'];
+const PASTE_TYPES = ['p','h1','h2','todo','ul','ol','quote','tg','hr','table','img'];
 const clipNorm = t => (t || '').replace(/\r/g, '').trim();
 // blocos copiados do MENTE: vêm escondidos no HTML; se o aparelho colar só o texto puro (teclado do celular), vale a última cópia feita aqui com o mesmo texto
 function clipBlocks(dt){
   try {
     const mm = (dt.getData('text/html') || '').match(/data-mente="([^"]+)"/);
     let arr = mm && JSON.parse(decodeURIComponent(escape(atob(mm[1]))));
-    if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipNorm(last.t) === clipNorm(dt.getData('text/plain'))) arr = last.b; }
+    if (!arr){ const last = JSON.parse(localStorage.getItem('mente-copia') || 'null'); if (last && clipNorm(last.t) && clipNorm(last.t) === clipNorm(dt.getData('text/plain'))) arr = last.b; }
     const add = (Array.isArray(arr) ? arr : []).filter(x => x && PASTE_TYPES.includes(x.type)).map(x => { const c = JSON.parse(JSON.stringify(x)); c.text = String(c.text ?? ''); c.done = !!c.done; return c; });
     return add.length ? add : null;
   } catch { return null; }
 }
-const lastText = arr => { let k = arr.length - 1; while (k > 0 && ['hr','table'].includes(arr[k].type)) k--; return k; };
+function ownPhotos(add){
+  for (const b of add){
+    if (b.type !== 'img' || !b.img) continue;
+    const old = b.img, id = b.img = uid(), seen = photoSrc.get(old);
+    if (seen) photoSrc.set(id, seen);
+    (async () => {
+      const src = seen || (await photoGet(old).catch(() => null))?.src || await remotePhotos?.get(old).catch(() => null);
+      if (!src) return;
+      await photoPut({id, src, sent:false}); uploadPhotos(); loadPhotos();
+    })().catch(e => console.warn('Foto:', e.message));
+  }
+  return add;
+}
+// coloca os blocos colados na linha i: ocupa a linha se ela estiver vazia, senão entra embaixo
+function insertBlocks(i, add){
+  const blocks = note().blocks, b = blocks[i], empty = !b.text && b.type === 'p';
+  ownPhotos(add);
+  if (empty) blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
+  const k = lastText(add);
+  redraw(i + (empty ? 0 : 1) + k, add[k].text.length);
+}
+const lastText = arr => { let k = arr.length - 1; while (k > 0 && ['hr','table','img'].includes(arr[k].type)) k--; return k; };
 // colado no título ou na "Nova nota" do Início: o texto vai para o corpo da nota, com a estrutura, e não tudo numa linha só
 document.addEventListener('paste', e => {
   const t = e.target, quick = !!t.closest?.('[data-form="quick"]');
@@ -3617,11 +3638,11 @@ document.addEventListener('paste', e => {
   }
   e.preventDefault();
   if (quick){
-    const n = {id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:add};
+    const n = {id:uid(), title:'', folder:'', pinned:false, trashed:false, updated:Date.now(), blocks:ownPhotos(add)};
     data.notes.push(n); backTo = 'inicio'; noteId = n.id; page = 'notas'; t.value = '';
   } else {
     const blocks = note().blocks, only = blocks.length === 1 && blocks[0].type === 'p' && !blocks[0].text;
-    blocks.splice(0, only ? 1 : 0, ...add);
+    blocks.splice(0, only ? 1 : 0, ...ownPhotos(add));
   }
   current = lastText(add); touch(); render();
 });
@@ -3631,10 +3652,15 @@ document.addEventListener('paste', e => {
   const add = clipBlocks(e.clipboardData);
   if (add){
     e.preventDefault();
-    const i = +t.parentElement.dataset.i, blocks = note().blocks, b = blocks[i];
-    if (!b.text && b.type === 'p') blocks.splice(i, 1, ...add); else blocks.splice(i + 1, 0, ...add);
-    const k = lastText(add);
-    return redraw(i + (!b.text && b.type === 'p' ? 0 : 1) + k, add[k].text.length);
+    const i = +t.parentElement.dataset.i, b = note().blocks[i], one = add[0];
+    if (add.length === 1 && one.type === 'p' && !one.pri && b.text){ // um trecho com negrito entra no meio da linha, sem criar outra
+      const [x, z] = caretOf(t), len = one.text.length;
+      const bold = [...cutBold(b.bold, 0, x), ...shiftBold(one.bold, x), ...shiftBold(cutBold(b.bold, z, Infinity), x + len)];
+      b.text = b.text.slice(0, x) + one.text + b.text.slice(z);
+      if (bold.length) b.bold = bold; else delete b.bold;
+      return redraw(i, x + len);
+    }
+    return insertBlocks(i, add);
   }
   const lines = e.clipboardData.getData('text/plain').replace(/\r/g,'').split('\n');
   if (lines.length < 2) return;
@@ -4186,7 +4212,7 @@ document.addEventListener('pointercancel', () => { msTap = null; });
 document.addEventListener('mousedown', e => { if (ms && !e.shiftKey && e.target.closest?.('#blocks > .b.sel')) e.preventDefault(); });
 const msRange = () => ms ? [Math.min(ms.a, ms.b), Math.max(ms.a, ms.b)] : null;
 const msBlockAt = y => { const bs = [...document.querySelectorAll('#blocks > .b')]; if (!bs.length) return -1; for (const b of bs) if (y < b.getBoundingClientRect().bottom) return +b.dataset.i; return +bs.at(-1).dataset.i; };
-const MS_COPYABLE = b => b.type !== 'page' && b.type !== 'img'; // página não entra; foto não vai junto (a mesma foto em dois lugares se apagaria junto)
+const MS_COPYABLE = b => b.type !== 'page'; // página não entra; a foto vai junto e vira uma cópia própria ao colar
 function msBlocks(){ const n = note(), r = msRange(); return n && r ? n.blocks.slice(r[0], r[1] + 1).filter(MS_COPYABLE) : []; }
 function msText(){ // texto simples com marcadores (- , 1. , [ ] , # ), que também fazem sentido fora do app
   const nums = []; // numeração por nível de recuo
@@ -4224,6 +4250,35 @@ function msSet(a, b){
   if (document.activeElement?.closest?.('#blocks .tx')) document.activeElement.blur();
   getSelection()?.removeAllRanges(); msPaint();
 }
+function putClip(data, t, h, blocks){
+  data.setData('text/plain', t); data.setData('text/html', h);
+  try { localStorage.setItem('mente-copia', JSON.stringify({t, b:blocks})); } catch {}
+}
+const clipHtml = (blocks, t) => `<span data-mente="${btoa(unescape(encodeURIComponent(JSON.stringify(blocks))))}"></span>` + t.split('\n').map(l => `<p>${esc(l)}</p>`).join('');
+function onCopy(e){
+  if (ms){ e.preventDefault(); putClip(e.clipboardData, msText(), msHtml(), msBlocks()); if (e.type === 'cut') msDelete(); return; }
+  const sel = getSelection(), el = sel.anchorNode?.parentElement?.closest('#blocks .tx') || sel.anchorNode?.closest?.('#blocks .tx');
+  if (!el || !el.contains(sel.focusNode) || sel.isCollapsed) return;
+  const b = note()?.blocks[+el.parentElement.dataset.i]; if (!b) return;
+  const [x, z] = caretOf(el), whole = x === 0 && z >= (b.text || '').length;
+  const bold = cutBold(b.bold, x, z);
+  const copy = whole ? JSON.parse(JSON.stringify(b)) : {type:'p', text:(b.text || '').slice(x, z), done:false, ...(bold.length ? {bold} : {})};
+  if (!copy.bold && !copy.pri && copy.type === 'p') return; // texto comum: o navegador copia sozinho
+  e.preventDefault();
+  const t = (b.text || '').slice(x, z);
+  putClip(e.clipboardData, t, clipHtml([copy], t), [copy]);
+  if (e.type === 'cut' && !note().trashed) document.execCommand('delete');
+}
+document.addEventListener('copy', onCopy);
+document.addEventListener('cut', onCopy);
+// teclado do celular que "digita" o que está copiado (sem evento de colar): se for a última cópia feita aqui, volta com a estrutura
+document.addEventListener('beforeinput', e => {
+  const t = e.target;
+  if (!e.cancelable || !t.classList?.contains('tx') || !['insertText', 'insertReplacementText', 'insertFromPaste'].includes(e.inputType)) return;
+  const text = e.data ?? e.dataTransfer?.getData('text/plain'); if (!text || text.length < 3) return;
+  const add = clipBlocks({getData:k => k === 'text/plain' ? text : ''}); if (!add) return;
+  e.preventDefault(); insertBlocks(+t.parentElement.dataset.i, add);
+}, true);
 async function msCopy(){
   const t = msText(), h = msHtml();
   try { localStorage.setItem('mente-copia', JSON.stringify({t, b:msBlocks()})); } catch {}
@@ -4448,7 +4503,7 @@ function atMidnight(){
 atMidnight();
 
 // atualização automática: se o app estiver rodando uma cópia antiga (foi aberto sem internet, ou ficou parado em segundo plano), quando houver internet ele confere o site, baixa a versão nova e recarrega
-const BUILD = '20270102012745'; // o carimbo é trocado a cada publicação
+const BUILD = '20270102013053'; // o carimbo é trocado a cada publicação
 function reloadApp(){ location.reload(); }
 let updBusy = false;
 async function checkUpdate(){
